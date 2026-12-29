@@ -49,6 +49,7 @@ import { UrgentDraftsService } from './services/urgent-drafts.service.js';
     CaseQueriesService,
     ConversationsService,
     DraftsService,
+    ResolutionsService,
     SubmissionService,
   ],
 })

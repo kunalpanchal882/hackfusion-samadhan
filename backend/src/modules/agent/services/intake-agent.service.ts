@@ -90,15 +90,16 @@ export class IntakeAgentService {
       // The last step must be an answer, not another tool call.
       prepareStep: ({ stepNumber }) =>
         stepNumber === INTAKE_MAX_STEPS - 1 ? { toolChoice: 'none' } : {},
-      onStepEnd: (step) =>
-        this.runs.recordStep(runId, sequence++, {
+      onStepEnd: async (step) => {
+        await this.runs.recordStep(runId, sequence++, {
           agent: 'INTAKE',
           model: step.model.modelId,
           input: { prompt: INTAKE_PROMPT_VERSION },
           tools: step.toolCalls.map((call) => call.toolName),
           inputTokens: step.usage.inputTokens,
           outputTokens: step.usage.outputTokens,
-        }),
+        });
+      },
     });
     const result = await agent.stream({
       messages: toModelMessages(

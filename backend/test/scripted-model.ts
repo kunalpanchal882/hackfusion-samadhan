@@ -1,4 +1,4 @@
-import { MockLanguageModelV4 } from 'ai/test';
+import { MockEmbeddingModelV4, MockLanguageModelV4 } from 'ai/test';
 
 type Stream = Awaited<ReturnType<MockLanguageModelV4['doStream']>>['stream'];
 type Part = Stream extends ReadableStream<infer P> ? P : never;
@@ -64,3 +64,39 @@ export function scriptedModel(...script: ScriptStep[]) {
     },
   });
 }
+
+/** Answers each structured request with the next value. Throws an entry that is an error. */
+export function structuredModel(...answers: (object | Error)[]) {
+  let position = 0;
+  return new MockLanguageModelV4({
+    modelId: 'scripted',
+    doGenerate: () => {
+      const answer = answers[position++];
+      if (!answer) throw new Error('The script has no more answers');
+      if (answer instanceof Error) throw answer;
+      return Promise.resolve({
+        content: [{ type: 'text', text: JSON.stringify(answer) }],
+        finishReason: { unified: 'stop', raw: undefined },
+        usage,
+        warnings: [],
+      });
+    },
+  });
+}
+
+const TOPICS = ['water', 'road', 'certificate'];
+
+/** Texts about the same topic get nearly the same vector. */
+export const vectorFor = (text: string): number[] => {
+  const vector = new Array<number>(1536).fill(0);
+  const topic = TOPICS.findIndex((word) => text.toLowerCase().includes(word));
+  vector[topic + 1] = 1;
+  vector[100 + (text.length % 50)] = 0.2;
+  return vector;
+};
+
+export const topicEmbedding = () =>
+  new MockEmbeddingModelV4({
+    doEmbed: ({ values }) =>
+      Promise.resolve({ embeddings: values.map(vectorFor), warnings: [] }),
+  });

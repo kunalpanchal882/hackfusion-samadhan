@@ -68,6 +68,14 @@ export class CaseChangesService {
     });
   }
 
+  /** For background work. The caller must check everything it relies on. */
+  async bySystem(
+    id: string,
+    apply: (tx: Tx, rules: PolicyRules, item: Grievance) => Promise<void>,
+  ) {
+    await this.change(id, apply);
+  }
+
   async notifyCitizen(
     tx: Tx,
     grievanceId: string,

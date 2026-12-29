@@ -1,8 +1,15 @@
 import { Module } from '@nestjs/common';
 import { CasesModule } from '../cases/cases.module.js';
 import { PolicyModule } from '../policy/policy.module.js';
+import { AiReviewController } from './controllers/ai-review.controller.js';
 import { ChatController } from './controllers/chat.controller.js';
 import { LiveController } from './controllers/live.controller.js';
+import { AiReviewService } from './services/ai-review.service.js';
+import { CaseAssessmentService } from './services/case-assessment.service.js';
+import { CaseSearchService } from './services/case-search.service.js';
+import { TriageChangesService } from './services/triage-changes.service.js';
+import { TriageWorkerService } from './services/triage-worker.service.js';
+import { TriageService } from './services/triage.service.js';
 import { AgentRunsService } from './services/agent-runs.service.js';
 import { CallSessionsService } from './services/call-sessions.service.js';
 import { ChatService } from './services/chat.service.js';
@@ -13,9 +20,15 @@ import { LiveSessionsService } from './services/live-sessions.service.js';
 
 @Module({
   imports: [CasesModule, PolicyModule],
-  controllers: [ChatController, LiveController],
+  controllers: [ChatController, LiveController, AiReviewController],
   providers: [
     AgentRunsService,
+    AiReviewService,
+    CaseAssessmentService,
+    CaseSearchService,
+    TriageChangesService,
+    TriageService,
+    TriageWorkerService,
     CallSessionsService,
     ChatService,
     IntakeAgentService,

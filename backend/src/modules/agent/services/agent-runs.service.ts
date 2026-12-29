@@ -5,13 +5,15 @@ import { PrismaService } from '../../../prisma/prisma.service.js';
 
 export interface StepRecord {
   agent: AgentKind;
-  model: string;
+  model?: string;
   /** Versions and counts only. Never prompt text or citizen text. */
   input: Prisma.InputJsonObject;
   /** Tool names only. */
-  tools: string[];
+  tools?: string[];
   inputTokens?: number;
   outputTokens?: number;
+  /** Findings to keep with the step. Redact any free text first. */
+  details?: Partial<Prisma.AgentStepUncheckedCreateInput>;
 }
 
 /** The durable record of what the assistant did. Holds no citizen text. */
@@ -49,22 +51,32 @@ export class AgentRunsService {
     });
   }
 
-  async recordStep(runId: string, sequence: number, step: StepRecord) {
+  async recordStep(
+    runId: string,
+    sequence: number,
+    step: StepRecord,
+  ): Promise<string> {
     const now = new Date();
-    await this.prisma.agentStep.create({
-      data: {
-        runId,
-        sequence,
-        agent: step.agent,
-        status: 'SUCCEEDED',
-        model: step.model,
-        input: step.input,
-        toolCalls: step.tools,
-        inputTokens: step.inputTokens,
-        outputTokens: step.outputTokens,
-        finishedAt: now,
-      },
+    const data = {
+      ...step.details,
+      runId,
+      sequence,
+      agent: step.agent,
+      status: 'SUCCEEDED' as const,
+      model: step.model,
+      input: step.input,
+      toolCalls: step.tools,
+      inputTokens: step.inputTokens,
+      outputTokens: step.outputTokens,
+      finishedAt: now,
+    };
+    // A repeated attempt overwrites a step that other records already point to.
+    const { id } = await this.prisma.agentStep.upsert({
+      where: { runId_sequence: { runId, sequence } },
+      create: data,
+      update: data,
     });
+    return id;
   }
 
   /** `error` is a class name or code. Provider messages can repeat citizen text. */

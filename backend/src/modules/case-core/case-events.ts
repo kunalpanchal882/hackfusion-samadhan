@@ -32,6 +32,13 @@ export async function notify(
   await announceInbox(tx, recipients);
 }
 
+/** Marks agent runs that check a newly submitted case. */
+export const TRIAGE_TRIGGER = 'CASE_SUBMITTED';
+
+/** Queues the checks in the same transaction as the submission, so none is ever lost. */
+export const queueTriage = (tx: Tx, grievanceId: string) =>
+  tx.agentRun.create({ data: { grievanceId, trigger: TRIAGE_TRIGGER } });
+
 export const INBOX_CHANNEL = 'inbox_changed';
 
 /** Tells the citizen's open pages that a conversation or its draft changed. */

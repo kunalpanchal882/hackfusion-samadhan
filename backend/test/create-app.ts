@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { LanguageModel } from 'ai';
+import type { EmbeddingModel, LanguageModel } from 'ai';
 import { AppModule } from '../src/app.module.js';
 import {
   type EmailMessage,
@@ -24,6 +24,7 @@ import { setupApp } from '../src/setup-app.js';
 /** The real app with only the outgoing SMS and email providers replaced. */
 export async function createTestApp() {
   const model: { current: LanguageModel | null } = { current: null };
+  const embedding: { current: EmbeddingModel | null } = { current: null };
   const live = new FakeLiveVoice();
   const sms: SmsMessage[] = [];
   const emails: EmailMessage[] = [];
@@ -46,7 +47,10 @@ export async function createTestApp() {
       },
     })
     .overrideProvider(ModelRegistry)
-    .useValue({ language: () => model.current, embedding: () => null })
+    .useValue({
+      language: () => model.current,
+      embedding: () => embedding.current,
+    })
     .overrideProvider(LiveVoiceProvider)
     .useValue(live)
     .overrideProvider(WhatsAppSender)
@@ -64,6 +68,7 @@ export async function createTestApp() {
   return {
     app,
     model,
+    embedding,
     live,
     sms,
     emails,

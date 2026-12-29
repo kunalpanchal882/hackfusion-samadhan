@@ -20,6 +20,7 @@
     "db:down": "docker compose down",
     "db:migrate": "bun run --filter @hackfusion/backend db:migrate",
     "db:seed": "bun run --filter @hackfusion/backend db:seed",
+    "db:embed": "bun run --filter @hackfusion/backend db:embed",
     "db:studio": "bun run --filter @hackfusion/backend db:studio",
     "postinstall": "bun run build:shared && bun run --filter @hackfusion/backend db:generate"
   },

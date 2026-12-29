@@ -75,6 +75,72 @@ export class ResolutionsService {
     return this.queries.getAfterStaffChange(actor, id);
   }
 
+  /**
+   * Answers a routine case that the policy gate allowed. Checks again under the lock, because a
+   * person or a policy update may have changed the case since. The citizen can still dispute it.
+   */
+  async resolveAutomatically(
+    id: string,
+    description: string,
+    policyStepId: string,
+  ): Promise<boolean> {
+    let resolved = false;
+    await this.changes.bySystem(id, async (tx, rules, item) => {
+      const policy = rules.find(item.categoryId!, item.taluka);
+      const tasks = await tx.departmentTask.findMany({
+        where: { grievanceId: id },
+      });
+      const untouched =
+        item.status === 'ASSIGNED' &&
+        !item.reviewRequired &&
+        tasks.length === 1 &&
+        tasks[0].status === 'PENDING' &&
+        !tasks[0].heldAt;
+      if (!untouched || !policy || policy.reviewRequired) return;
+      const now = this.clock.now();
+      await tx.departmentTask.update({
+        where: { id: tasks[0].id },
+        data: {
+          status: 'COMPLETED',
+          completedAt: now,
+          completionNote: 'Answered automatically under the active policy',
+          progressVersion: { increment: 1 },
+        },
+      });
+      const resolution = await tx.resolution.create({
+        data: {
+          grievanceId: id,
+          actor: 'AI_SYSTEM',
+          policyStepId,
+          description,
+          resolvedAt: now,
+        },
+      });
+      const updated = await tx.grievance.update({
+        where: { id },
+        data: { status: 'RESOLVED', replyRequestedAt: now, replyReminders: 0 },
+      });
+      await recordHistory(tx, updated, now, 'Answered automatically.');
+      await this.changes.notifyCitizen(tx, id, 'case.resolved', resolution.id, {
+        resolutionId: resolution.id,
+      });
+      await tx.auditLog.create({
+        data: {
+          actor: 'AI_SYSTEM',
+          stepId: policyStepId,
+          action: 'CASE_RESOLVED',
+          entityType: 'Grievance',
+          entityId: id,
+          grievanceId: id,
+          summary: 'Answered a routine case that the policy gate allowed',
+          createdAt: now,
+        },
+      });
+      resolved = true;
+    });
+    return resolved;
+  }
+
   /** Only the citizen can accept or dispute, and each resolution takes one answer. */
   async respond(
     actor: Actor,

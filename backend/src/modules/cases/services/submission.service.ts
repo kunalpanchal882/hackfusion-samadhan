@@ -3,7 +3,11 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { SILENT_REASON, VERY_URGENT } from '../../../constants/cases.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { pickDutyOfficer } from '../../case-core/assignment.js';
-import { notify, recordHistory } from '../../case-core/case-events.js';
+import {
+  queueTriage,
+  notify,
+  recordHistory,
+} from '../../case-core/case-events.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { findUnanswered, indiaDate } from '../../policy/domain/policy-rules.js';
@@ -92,6 +96,7 @@ export class SubmissionService {
         },
       });
       await this.planning.openPrimaryTask(tx, id);
+      await queueTriage(tx, id);
       await recordHistory(tx, submitted, now, 'Submitted by the citizen.');
       await notify(tx, [actor.userId], {
         topic: 'case.registered',

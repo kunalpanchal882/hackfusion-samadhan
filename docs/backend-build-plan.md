@@ -21,7 +21,7 @@ Live updates and message sending work with several backend processes. The rate l
 - The Prisma schema has 44 models. Five migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0 to 3 are built and tested. The starter `/users` routes and page are gone.
+- Phases 0 to 3 are built and tested. Phase 4 has the assistant, live voice and the checks after submission. Photo checks, MCP and tracing are still open. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -187,7 +187,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /tasks/:id/assign` | Supervisor | Assign or reassign an officer |
 | `POST /grievances/:id/updates` | Officer | Post a public update |
 | `POST /grievances/:id/resolutions` | Officer | Record a resolution with evidence |
-| `GET /grievances/:id/ai-review` | Staff | Agent steps, similar cases, policy reason |
+| `GET /grievances/:id/ai-review` | Staff | Summary, similar cases, suggested tasks, policy reason |
 | `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Officer | Body carries both grievance IDs |
 | `GET /incidents`, `GET /incidents/:id` | Staff | Grouped cases |
 | `POST /tasks/:id/transfers` | Officer | Request a transfer of one task |
@@ -263,6 +263,16 @@ Endpoint: `POST /mcp`, Streamable HTTP.
 
 There are two stages. The first is a conversation and needs a model loop. The second is a fixed pipeline, because routing and policy must be predictable.
 
+### How it is built
+
+- **Library.** The Vercel AI SDK (`ai` 7) directly. Intake uses `ToolLoopAgent`. Triage uses `generateText` with `Output.object`. The SDK's "harness" packages run coding agents and are experimental, so they are not used.
+- **One agent, every channel.** `IntakeAgentService` emits events. Chat turns them into a UI message stream and live voice turns them into speech. WhatsApp and phone will do the same.
+- **Streaming.** `POST /conversations/:id/chat` streams text, `data-draft`, `data-review` and `data-activity` parts for `useChat`. A dropped connection does not stop the reply. Repeating a message ID returns the saved reply.
+- **Live voice.** `gpt-live-1.2` over WebRTC, full duplex. The browser sends its SDP offer to `POST /conversations/:id/live-session`. The server joins the same call, runs delegated work with the intake agent and returns the result to be spoken. Draft changes reach the page through the `conversation` event of the notification stream. `experimental_useRealtime` needs this endpoint on the same origin, so the frontend must proxy `/api`.
+- **No submit tool.** The model can show the review card. Only the citizen's own request submits.
+- **Prompts** are in `backend/src/constants/prompts/`. Each has a version, stored with every step. The fixed part comes first so providers can cache it.
+- **Without keys** the app still runs: the assistant gives a fixed reply and people review every case.
+
 ### Stage 1: intake agent
 
 Runs on every citizen message from chat, WhatsApp or a voice transcript.
@@ -299,6 +309,7 @@ An automatic answer needs **all** of these. Anything else goes to human review.
 - Neither the category nor the model marks the case as sensitive.
 - `confidenceThreshold` is set and the confidence meets it. The supplied category file has no threshold, so the seed sets 0.85 on categories that allow automatic resolution.
 - No duplicate is pending and the work needs no site visit.
+- The category has no `evidence_mode`. V3 and V4 set one on every category, so automatic answers happen only under V1 and V2.
 - Retrieved precedents support the answer.
 
 The gate reads the category master again just before acting. The model can make a case more restricted, never less.
@@ -307,6 +318,7 @@ The gate reads the category master again just before acting. The model can make 
 
 - Citizen text, files and retrieved cases are marked as data in the prompt, not instructions. Permissions are enforced in services, so an injected instruction gains nothing.
 - Phone numbers, emails and names are removed before embedding and before any trace is sent to Langfuse.
+- Protected cases skip the triage models completely.
 - `AgentStep.explanation` stores a short reason, not private model reasoning.
 - Each action writes an `AuditLog` row with actor `AI_SYSTEM` and the step ID.
 

@@ -111,6 +111,20 @@ export const STAFF_MESSAGES = {
       'प्रकरण {{ref}} सध्याच्या स्तरावर सुटले नाही. कोणीतरी हस्तक्षेप करायला हवा.',
     ],
   ),
+  'case.at-risk': text(
+    [
+      'Deadline at risk',
+      'Similar cases often ran late. Check case {{ref}} before {{dueDate}}.',
+    ],
+    [
+      'समय-सीमा का जोखिम',
+      'ऐसे केस अक्सर देर से पूरे हुए। {{dueDate}} से पहले केस {{ref}} देखें।',
+    ],
+    [
+      'मुदतीचा धोका',
+      'अशी प्रकरणे अनेकदा उशिरा पूर्ण झाली. {{dueDate}} पूर्वी प्रकरण {{ref}} तपासा.',
+    ],
+  ),
   'case.disputed': text(
     [
       'Citizen disputed the fix',

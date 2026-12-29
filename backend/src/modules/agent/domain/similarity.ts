@@ -1,0 +1,81 @@
+import {
+  AT_RISK_PROBABILITY,
+  DUPLICATE_WEIGHTS,
+  DUPLICATE_WINDOW_DAYS,
+  MIN_DUPLICATE_MEANING,
+  MIN_DUPLICATE_SCORE,
+  MIN_FORECAST_CASES,
+} from '../../../constants/triage.js';
+
+const DAY_MS = 86_400_000;
+
+interface Report {
+  locality: string | null;
+  submittedAt: Date;
+}
+
+export interface DuplicateScore {
+  meaning: number;
+  place: number;
+  minutesApart: number;
+  combined: number;
+}
+
+const normalize = (place: string) =>
+  place
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+
+/** Null when the two reports are not close enough to show to an officer. */
+export function scoreDuplicate(
+  a: Report,
+  b: Report,
+  meaning: number,
+): DuplicateScore | null {
+  const minutesApart = Math.round(
+    Math.abs(a.submittedAt.getTime() - b.submittedAt.getTime()) / 60_000,
+  );
+  const place =
+    !a.locality || !b.locality
+      ? 0.5
+      : normalize(a.locality) === normalize(b.locality)
+        ? 1
+        : 0;
+  // The same words in two places that are known to differ are two problems.
+  if (place === 0) return null;
+  const time = Math.max(0, 1 - minutesApart / (DUPLICATE_WINDOW_DAYS * 1440));
+  const combined =
+    meaning * DUPLICATE_WEIGHTS.meaning +
+    place * DUPLICATE_WEIGHTS.place +
+    time * DUPLICATE_WEIGHTS.time;
+  return meaning >= MIN_DUPLICATE_MEANING && combined >= MIN_DUPLICATE_SCORE
+    ? { meaning, place, minutesApart, combined }
+    : null;
+}
+
+export interface Forecast {
+  breachProbability: number;
+  predictedResolutionAt: Date;
+  sampleSize: number;
+  atRisk: boolean;
+}
+
+/** From how long similar settled cases took. Null when there are too few to say anything. */
+export function forecast(
+  submittedAt: Date,
+  slaDays: number,
+  pastDays: number[],
+): Forecast | null {
+  if (pastDays.length < MIN_FORECAST_CASES) return null;
+  const sorted = [...pastDays].sort((x, y) => x - y);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const breachProbability =
+    pastDays.filter((days) => days > slaDays).length / pastDays.length;
+  return {
+    breachProbability,
+    predictedResolutionAt: new Date(submittedAt.getTime() + median * DAY_MS),
+    sampleSize: pastDays.length,
+    atRisk: breachProbability >= AT_RISK_PROBABILITY,
+  };
+}
