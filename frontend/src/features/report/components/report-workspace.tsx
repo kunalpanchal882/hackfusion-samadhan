@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { FormLists } from "../queries";
 import { createReportSession } from "../report-session";
 import { ChatPane } from "./chat-pane";
+import { ContinueOnWhatsApp } from "./continue-on-whatsapp";
 import { DraftPanel } from "./draft-panel";
 import { type Pane, PaneSwitch } from "./pane-switch";
 
@@ -16,11 +17,14 @@ export function ReportWorkspace({
   current,
   lists,
   signedIn,
+  whatsapp,
   starter,
 }: {
   current: CurrentConversation;
   lists: FormLists;
   signedIn: boolean;
+  /** The citizen can go on there. */
+  whatsapp: boolean;
   starter: string;
 }) {
   const { text, language } = useText();
@@ -69,6 +73,9 @@ export function ReportWorkspace({
             setDraft(null);
           }}
         />
+        {whatsapp && draft && !draft.identityProtected && (
+          <ContinueOnWhatsApp conversationId={session.conversationId} />
+        )}
       </div>
       </div>
     </div>

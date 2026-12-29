@@ -236,3 +236,15 @@ export interface ClockState {
   /** False when this server does not allow moving the clock. */
   enabled: boolean;
 }
+
+/** The WhatsApp account that Samadhan sends from. */
+export interface WhatsAppLink {
+  /** "mock" only logs. "unlinked" needs an admin to scan a code. */
+  state: "off" | "mock" | "unlinked" | "scan" | "connecting" | "connected";
+  /** Text of the QR code to draw while `state` is "scan". A new one replaces it every few seconds. */
+  qr: string | null;
+  /** Number of the linked account. */
+  phone: string | null;
+  /** Why the last link ended, when an admin must act. */
+  problem: "logged_out" | "refused" | "used_elsewhere" | "code_expired" | null;
+}

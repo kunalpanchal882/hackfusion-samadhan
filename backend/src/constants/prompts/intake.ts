@@ -1,7 +1,9 @@
 import { GUARDRAILS } from './guardrails.js';
 
 /** Increase on every wording change. The version is stored with each agent step. */
-export const INTAKE_PROMPT_VERSION = 'intake-1';
+export const INTAKE_PROMPT_VERSION = 'intake-2';
+
+export type ReplyStyle = 'chat' | 'voice' | 'whatsapp';
 
 export interface IntakePromptInput {
   /** One line per category: ID, name and what it covers. */
@@ -10,8 +12,16 @@ export interface IntakePromptInput {
   signedIn: boolean;
   /** Short JSON of the current draft, or null. */
   draft: string | null;
-  spoken: boolean;
+  style: ReplyStyle;
 }
+
+const STYLE_NOTE: Record<ReplyStyle, string> = {
+  chat: '',
+  voice:
+    '- Your answer will be spoken aloud. Use one or two short sentences, no lists and no symbols.',
+  whatsapp:
+    '- You are answering on WhatsApp. Use plain text without headings, tables or links. There are no buttons: after show_review the citizen gets a summary and replies with a number. A photo or voice note can be sent here.',
+};
 
 /**
  * Order matters: the fixed part comes first so providers can cache it, and the parts that change
@@ -56,4 +66,4 @@ ${input.talukas.join(', ')}
 # Now
 - The citizen is ${input.signedIn ? 'signed in' : 'not signed in. They can finish the draft, and must verify their phone before submitting'}.
 - Current draft: ${input.draft ?? 'none yet'}
-${input.spoken ? '- Your answer will be spoken aloud. Use one or two short sentences, no lists and no symbols.' : ''}`;
+${STYLE_NOTE[input.style]}`;

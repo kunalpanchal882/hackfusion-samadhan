@@ -48,6 +48,7 @@
     "@prisma/adapter-pg": "~7.10.1",
     "@prisma/client": "~7.10.1",
     "ai": "^7.1.22",
+    "baileys": "7.3.1",
     "csv-parse": "^7.0.3",
     "dotenv": "^17.0.0",
     "exifr": "^7.1.3",

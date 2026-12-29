@@ -3,6 +3,7 @@ import type { CaseDetail } from '@hackfusion/shared';
 import { HttpException, Injectable } from '@nestjs/common';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
+import type { ReplyStyle } from '../../../constants/prompts/intake.js';
 import { VERY_URGENT } from '../../../constants/cases.js';
 import type { Viewer } from '../../cases/decorators/viewer.js';
 import { CaseQueriesService } from '../../cases/services/case-queries.service.js';
@@ -17,6 +18,8 @@ export interface IntakeContext {
   conversationId: string;
   language: 'EN' | 'HI' | 'MR';
   emit: Emit;
+  /** Where the answer goes. It decides the wording and what may be shown. */
+  style: ReplyStyle;
 }
 
 const answersInput = z
@@ -168,8 +171,8 @@ export class IntakeToolsService {
     return {
       shown: true,
       next: ctx.viewer.actor
-        ? 'Ask them to check the summary and press submit'
-        : 'Ask them to verify their phone, then press submit',
+        ? NEXT_STEP[ctx.style]
+        : 'Ask them to verify their phone, then submit',
     };
   }
 
@@ -182,20 +185,25 @@ export class IntakeToolsService {
       limit: 10,
     });
     const submitted = items.filter((item) => item.reference).slice(0, 5);
+    const details = await Promise.all(
+      submitted.map(({ id }) => this.queries.get(ctx.viewer, id)),
+    );
+    // WhatsApp and calls are not private enough for protected complaints.
+    const shown = details.filter(
+      (item) => ctx.style === 'chat' || !item.identityProtected,
+    );
     return {
-      complaints: await Promise.all(
-        submitted.map(async ({ id }) => {
-          const item = await this.queries.get(ctx.viewer, id);
-          return {
-            reference: item.reference,
-            problem: item.category?.subcategory,
-            status: item.status,
-            department: item.department?.name,
-            targetDate: item.dueAt?.slice(0, 10),
-            openQuestions: questionsOf(item),
-          };
-        }),
-      ),
+      ...(shown.length < details.length && {
+        note: 'Some complaints are private. They can be read after signing in on the website',
+      }),
+      complaints: shown.map((item) => ({
+        reference: item.reference,
+        problem: item.category?.subcategory,
+        status: item.status,
+        department: item.department?.name,
+        targetDate: item.dueAt?.slice(0, 10),
+        openQuestions: questionsOf(item),
+      })),
     };
   }
 
@@ -254,3 +262,10 @@ const questionsOf = (item: CaseDetail) =>
     ...(question.options.length > 0 && { choices: question.options }),
     ...(question.min !== null && { min: question.min, max: question.max }),
   }));
+
+const NEXT_STEP: Record<ReplyStyle, string> = {
+  chat: 'Ask them to check the summary and press submit',
+  whatsapp:
+    'The summary with reply numbers follows your message. Only say it is coming',
+  voice: 'Ask them to check the summary and press submit',
+};

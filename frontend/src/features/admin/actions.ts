@@ -7,6 +7,7 @@ import type {
   PolicyImportResult,
   UpdateStaffInput,
   User,
+  WhatsAppLink,
 } from "@hackfusion/shared";
 import { request } from "@/lib/api/client";
 
@@ -34,3 +35,9 @@ export const checkDeadlines = () =>
 
 export const resendMessage = (id: string) =>
   request<unknown>(`/admin/deliveries/${id}/retry`, { method: "POST" });
+
+export const linkWhatsApp = () =>
+  request<WhatsAppLink>("/admin/whatsapp/link", { method: "POST" });
+
+export const unlinkWhatsApp = () =>
+  request<WhatsAppLink>("/admin/whatsapp/link", { method: "DELETE" });

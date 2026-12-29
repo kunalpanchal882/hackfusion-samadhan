@@ -21,7 +21,14 @@ export const STAFF_EMAIL_TOPICS: ReadonlySet<string> = new Set<Topic>([
   'case.disputed',
   'case.citizen-silent',
   'draft.very-urgent',
+  'whatsapp.unlinked',
 ]);
+
+/** Messages that ask whether the problem is fixed. On WhatsApp a number can answer them. */
+export const RESOLUTION_TOPICS: string[] = [
+  'case.resolved',
+  'reminder.resolution',
+] satisfies Topic[];
 
 /** One consent covers all updates about a citizen's own complaints. */
 export const CASE_UPDATES = 'case-updates';

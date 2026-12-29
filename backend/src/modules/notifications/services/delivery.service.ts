@@ -1,4 +1,4 @@
-import type { ExternalChannel } from '@hackfusion/shared';
+import type { ExternalChannel, Language } from '@hackfusion/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
 import { ENV } from '../../../config/config.module.js';
@@ -8,7 +8,11 @@ import {
   DELIVERY_LEASE_MS,
   RETRY_AFTER_MS,
 } from '../../../constants/notifications/delivery.js';
-import { STAFF_EMAIL_TOPICS } from '../../../constants/notifications/topics.js';
+import {
+  RESOLUTION_TOPICS,
+  STAFF_EMAIL_TOPICS,
+} from '../../../constants/notifications/topics.js';
+import { WHATSAPP_TEXT } from '../../../constants/whatsapp-messages.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { EmailSender } from '../../../integrations/email/email.sender.js';
 import { SmsSender } from '../../../integrations/sms/sms.sender.js';
@@ -136,7 +140,12 @@ export class DeliveryService {
       case 'WHATSAPP':
         return {
           provider: 'whatsapp',
-          ...(await this.whatsapp.send({ to, body: message })),
+          ...(await this.whatsapp.send({
+            to,
+            body: [message, ...replyHint(template.language, notification)].join(
+              '\n\n',
+            ),
+          })),
         };
       case 'EMAIL':
         await this.email.send({ to, subject: template.subject!, message });
@@ -186,3 +195,14 @@ export class DeliveryService {
     });
   }
 }
+
+/** A protected complaint is only answered on the website, after signing in. */
+const replyHint = (
+  language: Language,
+  { topic, grievance }: Delivery['notification'],
+): string[] =>
+  RESOLUTION_TOPICS.includes(topic) &&
+  !grievance?.sensitive &&
+  !grievance?.identityHiding
+    ? [WHATSAPP_TEXT[language].resolutionChoices]
+    : [];

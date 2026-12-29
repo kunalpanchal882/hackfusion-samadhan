@@ -2,7 +2,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { EmbeddingModel, LanguageModel } from 'ai';
+import type { EmbeddingModel, LanguageModel, TranscriptionModel } from 'ai';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
 
@@ -10,6 +10,7 @@ import type { Env } from '../../config/env.js';
 export type ModelRole = 'main' | 'fast';
 
 export const EMBEDDING_MODEL = 'gemini-embedding-2';
+const TRANSCRIPTION_MODEL = 'gpt-4o-transcribe';
 export const EMBEDDING_DIMENSIONS = 1536;
 
 /** The one place that knows which provider and model are in use. */
@@ -43,6 +44,15 @@ export class ModelRegistry {
           ? createGoogleGenerativeAI({ apiKey: env.GEMINI_API_KEY })(name)
           : null;
     }
+  }
+
+  /** Turns voice notes into text. Null without an OpenAI key. */
+  transcription(): TranscriptionModel | null {
+    return this.env.OPENAI_API_KEY
+      ? createOpenAI({ apiKey: this.env.OPENAI_API_KEY }).transcription(
+          TRANSCRIPTION_MODEL,
+        )
+      : null;
   }
 
   /** Always Gemini, because past and new cases must use the same embedding model. */

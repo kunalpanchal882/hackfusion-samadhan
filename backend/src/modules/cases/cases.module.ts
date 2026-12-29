@@ -52,6 +52,7 @@ import { UrgentDraftsService } from './services/urgent-drafts.service.js';
     UrgentDraftsService,
   ],
   exports: [
+    AttachmentsService,
     CaseQueriesService,
     CaseReviewService,
     ConversationsService,

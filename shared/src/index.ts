@@ -10,3 +10,4 @@ export * from "./notifications.js";
 export * from "./policy.js";
 export * from "./tasks.js";
 export * from "./user.js";
+export * from "./whatsapp.js";

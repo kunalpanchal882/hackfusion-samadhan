@@ -74,11 +74,13 @@ export class ChatService {
         };
         if (runId) {
           // Not tied to the connection: a dropped phone still gets its answer saved.
-          const text = await this.agent.run(
-            runId,
-            { viewer, conversationId, language, emit },
-            { spoken: false },
-          );
+          const text = await this.agent.run(runId, {
+            viewer,
+            conversationId,
+            language,
+            emit,
+            style: 'chat',
+          });
           await this.conversations.addReply(conversationId, question.id, text);
         } else {
           emit({ type: 'text', delta: earlier! });

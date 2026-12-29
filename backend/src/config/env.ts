@@ -39,8 +39,8 @@ const envSchema = z
     TWILIO_FROM: z.string().optional(),
     TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
 
-    /** `off` hides the channel. The real connection comes with the WhatsApp phase. */
-    WHATSAPP_DRIVER: z.enum(['off', 'mock']).default('mock'),
+    /** `off` hides the channel. `baileys` uses an account that an admin links with a QR code. */
+    WHATSAPP_DRIVER: z.enum(['off', 'mock', 'baileys']).default('mock'),
 
     /** Provider and models for chat and case sorting. Embeddings always use Gemini. */
     AGENT_PROVIDER: z.enum(['openai', 'google', 'anthropic']).default('openai'),

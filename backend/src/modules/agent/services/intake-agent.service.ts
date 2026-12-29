@@ -42,11 +42,7 @@ export class IntakeAgentService {
   ) {}
 
   /** Always resolves with something to tell the citizen, even when the model fails. */
-  async run(
-    runId: string,
-    ctx: IntakeContext,
-    { spoken }: { spoken: boolean },
-  ): Promise<string> {
+  async run(runId: string, ctx: IntakeContext): Promise<string> {
     let text = '';
     const say = (delta: string) => {
       text += delta;
@@ -54,7 +50,7 @@ export class IntakeAgentService {
     };
     try {
       await this.runs.traced(runId, 'intake', async () => {
-        for await (const delta of this.stream(runId, ctx, spoken)) say(delta);
+        for await (const delta of this.stream(runId, ctx)) say(delta);
       });
       if (!text.trim()) throw new EmptyReplyError();
       await this.runs.finish(runId, null);
@@ -70,7 +66,6 @@ export class IntakeAgentService {
   private async *stream(
     runId: string,
     ctx: IntakeContext,
-    spoken: boolean,
   ): AsyncGenerator<string> {
     const model = this.models.language('main');
     if (!model) throw new NoModelError();
@@ -78,7 +73,7 @@ export class IntakeAgentService {
     const agent = new ToolLoopAgent({
       id: 'intake',
       model,
-      instructions: await this.instructions(ctx, spoken),
+      instructions: await this.instructions(ctx),
       tools: this.tools.create(ctx),
       stopWhen: isStepCount(INTAKE_MAX_STEPS),
       maxOutputTokens: INTAKE_MAX_OUTPUT_TOKENS,
@@ -116,7 +111,7 @@ export class IntakeAgentService {
     }
   }
 
-  private async instructions(ctx: IntakeContext, spoken: boolean) {
+  private async instructions(ctx: IntakeContext) {
     const [rules, departments, draft] = await Promise.all([
       this.policy.activeRules(),
       this.prisma.department.findMany({
@@ -125,7 +120,7 @@ export class IntakeAgentService {
       this.queries.findDraft(ctx.viewer, ctx.conversationId),
     ]);
     return intakePrompt({
-      spoken,
+      style: ctx.style,
       signedIn: ctx.viewer.actor !== undefined,
       categories: rules
         .list()

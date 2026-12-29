@@ -205,6 +205,20 @@ export const STAFF_MESSAGES = {
       'जिथे समस्या पुन्हा पुन्हा येत आहे अशी नवीन ठिकाणे तुमच्या पुनरावलोकनासाठी तयार आहेत.',
     ],
   ),
+  'whatsapp.unlinked': text(
+    [
+      'WhatsApp is disconnected',
+      'Citizens get no WhatsApp messages. Link the account again on the overview page.',
+    ],
+    [
+      'WhatsApp का संपर्क टूट गया',
+      'नागरिकों को WhatsApp संदेश नहीं मिल रहे। अवलोकन पृष्ठ पर खाता फिर से जोड़ें।',
+    ],
+    [
+      'WhatsApp चा संपर्क तुटला',
+      'नागरिकांना WhatsApp संदेश मिळत नाहीत. आढावा पानावर खाते पुन्हा जोडा.',
+    ],
+  ),
   'delivery.failed': text(
     [
       'Messages are failing',

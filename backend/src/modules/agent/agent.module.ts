@@ -40,6 +40,6 @@ import { LiveSessionsService } from './services/live-sessions.service.js';
     LiveDelegationService,
     LiveSessionsService,
   ],
-  exports: [AiReviewService],
+  exports: [AgentRunsService, AiReviewService, IntakeAgentService],
 })
 export class AgentModule {}

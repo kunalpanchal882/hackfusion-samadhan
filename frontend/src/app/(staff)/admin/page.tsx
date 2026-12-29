@@ -4,6 +4,7 @@ import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Connections } from "@/features/admin/components/connections";
 import { DemoClock } from "@/features/admin/components/demo-clock";
+import { WhatsAppAccount } from "@/features/admin/components/whatsapp-account";
 import { requireStaff } from "@/features/auth/queries";
 import { getText } from "@/lib/i18n/server";
 
@@ -23,6 +24,7 @@ async function Overview() {
   return (
     <PageFrame title={text.staff.admin.title} className="grid grid-cols-1 gap-10">
       <Connections />
+      <WhatsAppAccount />
       <DemoClock />
     </PageFrame>
   );

@@ -12,6 +12,7 @@ import {
 import type { z } from 'zod';
 import { CryptoService } from '../../../common/crypto.service.js';
 import type {
+  CommunicationChannel as Channel,
   Conversation as ConversationRecord,
   Message,
 } from '../../../generated/prisma/client.js';
@@ -31,13 +32,14 @@ export class ConversationsService {
   async start(
     viewer: Viewer,
     language: Language,
+    origin: Channel = 'WEB',
   ): Promise<{ conversation: Conversation; guestToken: string | null }> {
     if (viewer.actor) {
       if (viewer.actor.role !== 'CITIZEN') {
         throw new ForbiddenException('Staff cannot start a complaint');
       }
       const created = await this.prisma.conversation.create({
-        data: { citizenId: viewer.actor.userId, language },
+        data: { citizenId: viewer.actor.userId, language, origin },
       });
       return { conversation: toConversation(created), guestToken: null };
     }
@@ -49,7 +51,11 @@ export class ConversationsService {
     }
     const guestToken = this.crypto.randomToken();
     const created = await this.prisma.conversation.create({
-      data: { language, guestTokenHash: this.crypto.hashToken(guestToken) },
+      data: {
+        language,
+        origin,
+        guestTokenHash: this.crypto.hashToken(guestToken),
+      },
     });
     return { conversation: toConversation(created), guestToken };
   }
@@ -107,7 +113,36 @@ export class ConversationsService {
     return reply?.content ?? null;
   }
 
-  async addReply(id: string, replyToId: string, content: string) {
+  /**
+   * A new secret for an unclaimed conversation, to open it in a browser. The old one stops working.
+   * Null once a citizen owns it.
+   */
+  async handOver(id: string): Promise<string | null> {
+    const token = this.crypto.randomToken();
+    const { count } = await this.prisma.conversation.updateMany({
+      where: { id, citizenId: null },
+      data: { guestTokenHash: this.crypto.hashToken(token) },
+    });
+    return count > 0 ? token : null;
+  }
+
+  /** Gives an unclaimed conversation to a verified citizen. Does nothing once someone owns it. */
+  async claim(
+    which: { id: string } | { guestTokenHash: string },
+    citizenId: string,
+  ): Promise<void> {
+    await this.prisma.conversation.updateMany({
+      where: { ...which, citizenId: null },
+      data: { citizenId, guestTokenHash: null },
+    });
+  }
+
+  async addReply(
+    id: string,
+    replyToId: string,
+    content: string,
+    channel: Channel = 'WEB',
+  ) {
     const { language } = await this.prisma.conversation.update({
       where: { id },
       data: { updatedAt: new Date() },
@@ -119,6 +154,7 @@ export class ConversationsService {
         role: 'ASSISTANT',
         direction: 'OUTBOUND',
         language,
+        channel,
         content,
       },
     });
@@ -128,10 +164,11 @@ export class ConversationsService {
     viewer: Viewer,
     id: string,
     { content, clientMessageId }: z.output<typeof addMessageSchema>,
+    channel: Channel = 'WEB',
   ): Promise<ChatMessage> {
     const { language } = await this.assertOwn(viewer, id);
     const key = {
-      provider: 'web',
+      provider: channel.toLowerCase(),
       // Scoped to the conversation, so one device's ID can never match another's message.
       providerMessageId: `${id}:${clientMessageId}`,
     };
@@ -144,6 +181,7 @@ export class ConversationsService {
         role: 'CITIZEN',
         direction: 'INBOUND',
         language,
+        channel,
         content,
       },
       update: {},

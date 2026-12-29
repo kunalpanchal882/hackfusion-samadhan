@@ -23,6 +23,7 @@ import { McpServerModule } from './modules/mcp/mcp-server.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PolicyModule } from './modules/policy/policy.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
 
 @Module({
@@ -48,6 +49,7 @@ import { TasksModule } from './modules/tasks/tasks.module.js';
     HotspotsModule,
     IncidentsModule,
     InsightsModule,
+    WhatsAppModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: HttpThrottlerGuard },

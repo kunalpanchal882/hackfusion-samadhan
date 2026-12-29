@@ -46,3 +46,7 @@ export async function loadQuestions(categoryId: string, taluka: string) {
   const { questions } = await request<PolicyDecision>(`/policies/evaluate?${query}`);
   return questions;
 }
+
+/** Sends a WhatsApp message to the citizen's own number. Answering it continues this conversation. */
+export const moveToWhatsApp = (conversationId: string) =>
+  request<unknown>(`/conversations/${conversationId}/handoff/whatsapp`, { method: "POST" });

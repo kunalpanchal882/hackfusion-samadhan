@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { EmbeddingModel, LanguageModel } from 'ai';
+import type { EmbeddingModel, LanguageModel, TranscriptionModel } from 'ai';
 import { AppModule } from '../src/app.module.js';
 import {
   type EmailMessage,
@@ -11,12 +11,10 @@ import {
   type SmsMessage,
   SmsSender,
 } from '../src/integrations/sms/sms.sender.js';
-import {
-  type WhatsAppMessage,
-  WhatsAppSender,
-} from '../src/integrations/whatsapp/whatsapp.sender.js';
+import { WhatsAppSender } from '../src/integrations/whatsapp/whatsapp.sender.js';
 import { ModelRegistry } from '../src/integrations/ai/model-registry.js';
 import { LiveVoiceProvider } from '../src/integrations/live-voice/live-voice.provider.js';
+import { FakeWhatsApp } from './fake-whatsapp.js';
 import { FakeLiveVoice } from './fake-live-voice.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
@@ -28,7 +26,10 @@ export async function createTestApp() {
   const live = new FakeLiveVoice();
   const sms: SmsMessage[] = [];
   const emails: EmailMessage[] = [];
-  const whatsapps: WhatsAppMessage[] = [];
+  const whatsapp = new FakeWhatsApp();
+  const transcription: { current: TranscriptionModel | null } = {
+    current: null,
+  };
   const failing = { sms: false };
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(SmsSender)
@@ -50,17 +51,12 @@ export async function createTestApp() {
     .useValue({
       language: () => model.current,
       embedding: () => embedding.current,
+      transcription: () => transcription.current,
     })
     .overrideProvider(LiveVoiceProvider)
     .useValue(live)
     .overrideProvider(WhatsAppSender)
-    .useValue({
-      available: true,
-      send: (message: WhatsAppMessage) => {
-        whatsapps.push(message);
-        return Promise.resolve({ providerMessageId: randomUUID() });
-      },
-    })
+    .useValue(whatsapp)
     .compile();
   const app = module.createNestApplication<NestExpressApplication>();
   setupApp(app);
@@ -72,7 +68,9 @@ export async function createTestApp() {
     live,
     sms,
     emails,
-    whatsapps,
+    whatsapp,
+    whatsapps: whatsapp.sent,
+    transcription,
     failing,
     prisma: app.get(PrismaService),
   };

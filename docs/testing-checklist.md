@@ -106,6 +106,20 @@ Needs the browser page, a microphone and HTTPS or localhost.
 - [ ] With `STORAGE_DRIVER=r2`, a photo appears in the bucket after upload and opens in the app
 - [ ] The same photo cannot be opened from the bucket without signing in
 
+## 9c. WhatsApp
+
+Use a spare number. Set `WHATSAPP_DRIVER=baileys`, restart, then link it under Overview as an admin.
+
+- [ ] A restart of the backend reconnects without a new scan
+- [ ] A complaint in English, Hindi and Marathi, from first message to reference number
+- [ ] A photo, a PDF and a voice note from Android and iPhone
+- [ ] Start on the website, press “Continue on WhatsApp”, finish there
+- [ ] Someone who never signed in opens the private link on the same phone
+- [ ] Accept one resolution and dispute another by replying to the message
+- [ ] STOP ends updates. START brings them back.
+- [ ] Unlink the device on the phone. The admin gets a message.
+- [ ] Read the Hindi and Marathi texts in `backend/src/constants/whatsapp-messages.ts` with a native speaker
+
 ## 10. Screens
 
 All five roles were checked in Edge against a test database. Still to check:

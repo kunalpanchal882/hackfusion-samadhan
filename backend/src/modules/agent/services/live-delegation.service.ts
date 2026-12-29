@@ -24,18 +24,15 @@ export class LiveDelegationService {
       return AGENT_FALLBACK[language];
     }
     let changed = false;
-    const text = await this.agent.run(
-      runId,
-      {
-        viewer: { actor },
-        conversationId,
-        language,
-        emit: (event) => {
-          changed ||= event.type === 'data' && event.name !== 'activity';
-        },
+    const text = await this.agent.run(runId, {
+      viewer: { actor },
+      conversationId,
+      language,
+      style: 'voice',
+      emit: (event) => {
+        changed ||= event.type === 'data' && event.name !== 'activity';
       },
-      { spoken: true },
-    );
+    });
     // Audio has no place for a draft card, so tell the open page to load it.
     if (changed) {
       await announceConversation(this.prisma, actor.userId, conversationId);

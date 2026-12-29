@@ -137,6 +137,8 @@ export const en = {
     discardTitle: "Delete this draft?",
     discardText: "Your answers and photos will no longer be available.",
     keep: "Keep it",
+    whatsapp: "Continue on WhatsApp",
+    whatsappSent: "We sent you a message on WhatsApp. Answer it to go on with this complaint.",
   },
   cases: {
     steps: { sent: "Sent", department: "Department", work: "Work", confirm: "You confirm" },

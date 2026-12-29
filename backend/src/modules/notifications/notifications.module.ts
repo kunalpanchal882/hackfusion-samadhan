@@ -31,5 +31,6 @@ import { TemplatesService } from './services/templates.service.js';
     RecipientsService,
     TemplatesService,
   ],
+  exports: [PreferencesService],
 })
 export class NotificationsModule {}

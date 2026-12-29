@@ -138,6 +138,8 @@ export const hi: Text = {
     discardTitle: "यह ड्राफ़्ट हटाएँ?",
     discardText: "आपके जवाब और फ़ोटो फिर उपलब्ध नहीं होंगे।",
     keep: "रहने दें",
+    whatsapp: "WhatsApp पर जारी रखें",
+    whatsappSent: "हमने आपको WhatsApp पर संदेश भेजा है। इस शिकायत को आगे बढ़ाने के लिए उसका उत्तर दें।",
   },
   cases: {
     steps: { sent: "भेजी गई", department: "विभाग", work: "काम", confirm: "आपकी पुष्टि" },

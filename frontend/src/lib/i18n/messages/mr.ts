@@ -138,6 +138,8 @@ export const mr: Text = {
     discardTitle: "हा मसुदा हटवायचा?",
     discardText: "तुमची उत्तरे आणि फोटो पुन्हा उपलब्ध होणार नाहीत.",
     keep: "राहू द्या",
+    whatsapp: "WhatsApp वर पुढे जा",
+    whatsappSent: "आम्ही तुम्हाला WhatsApp वर संदेश पाठवला आहे. ही तक्रार पुढे नेण्यासाठी त्याला उत्तर द्या.",
   },
   cases: {
     steps: { sent: "पाठवली", department: "विभाग", work: "काम", confirm: "तुमची पुष्टी" },

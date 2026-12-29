@@ -154,7 +154,21 @@ export class DeadlineChecksService {
     const key = `${item.id}:${item.replyRequestedAt.toISOString()}:${stage}`;
     const citizenId = await citizenOf(tx, item.id);
     if (citizenId) {
-      await notify(tx, [citizenId], { topic, key, grievanceId: item.id });
+      const resolution =
+        topic === 'reminder.resolution'
+          ? await tx.resolution.findFirst({
+              where: { grievanceId: item.id },
+              orderBy: { resolvedAt: 'desc' },
+              select: { id: true },
+            })
+          : null;
+      await notify(tx, [citizenId], {
+        topic,
+        key,
+        grievanceId: item.id,
+        // A reply on WhatsApp must answer exactly this resolution.
+        variables: resolution ? { resolutionId: resolution.id } : {},
+      });
     }
     const flag =
       item.submittedAt !== null &&

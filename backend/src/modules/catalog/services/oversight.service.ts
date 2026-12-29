@@ -5,6 +5,7 @@ import type {
   listAgentRunsSchema,
   listAuditSchema,
   Page,
+  WhatsAppLink,
 } from '@hackfusion/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -15,6 +16,7 @@ import {
   ModelRegistry,
 } from '../../../integrations/ai/model-registry.js';
 import { LiveVoiceProvider } from '../../../integrations/live-voice/live-voice.provider.js';
+import { WhatsAppSender } from '../../../integrations/whatsapp/whatsapp.sender.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 
 /** What admins need to keep the system healthy. Contains no complaint text. */
@@ -24,6 +26,7 @@ export class OversightService {
     private readonly prisma: PrismaService,
     private readonly models: ModelRegistry,
     private readonly voice: LiveVoiceProvider,
+    private readonly whatsapp: WhatsAppSender,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -126,7 +129,7 @@ export class OversightService {
       },
       {
         name: 'WhatsApp',
-        mode: env.WHATSAPP_DRIVER,
+        mode: whatsappMode(this.whatsapp.status().state),
         detail: failures('WHATSAPP'),
       },
       {
@@ -152,3 +155,10 @@ export class OversightService {
     ];
   }
 }
+
+const whatsappMode = (
+  state: WhatsAppLink['state'],
+): IntegrationStatus['mode'] => {
+  if (state === 'mock') return 'mock';
+  return state === 'connected' ? 'live' : 'off';
+};

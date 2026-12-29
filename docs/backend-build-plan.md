@@ -21,7 +21,7 @@ Live updates and message sending work with several backend processes. The rate l
 - The Prisma schema has 44 models. Five migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0 to 4 and 6 are built. Phase 5, WhatsApp and phone calls, is left. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
+- Phases 0 to 4 and 6 are built. In phase 5 WhatsApp is built and phone calls are left. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -104,7 +104,7 @@ WhatsApp does not go through MCP. Its socket runs inside the backend, so it call
 
 The structure and coding rules are in [backend/AGENTS.md](../backend/AGENTS.md). Lint enforces the size limits and import directions.
 
-Phase 5 adds the real WhatsApp and Vapi connections under `src/integrations/`.
+`integrations/whatsapp` holds the Baileys connection. `modules/whatsapp` decides what to answer. Phase 5 adds Vapi in the same way.
 
 Each prompt file exports a `version` string. The version is saved in `AgentStep.input`, so any past decision can be traced to its exact prompt.
 
@@ -158,7 +158,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /conversations`, `GET /conversations`, `GET /conversations/:id/messages` | Start, list, read |
 | `GET /conversations/current` | The conversation to continue, with its messages and unsent draft. Empty after a complaint is sent. |
 | `POST /conversations/:id/chat` | Send a message and stream the agent reply |
-| `POST /conversations/:id/handoff/whatsapp` | Continue on WhatsApp, with consent |
+| `POST /conversations/:id/handoff/whatsapp` | Citizen: continue on WhatsApp, at their own verified number |
 | `POST /conversations/:id/live-session` | Create a GPT-Live browser voice session |
 | `GET /grievances`, `GET /grievances/:id`, `GET /grievances/:id/timeline` | Scoped by role. The list takes `search` (part of a complaint number). Staff get open cases by deadline. `overdue` and `dueToday` follow the original deadline and the demo clock, also after a case was raised. |
 | `PATCH /grievances/:id/draft` | Edit; increments `draftVersion` |
@@ -207,7 +207,9 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `/admin/users`, `/admin/departments`, `/admin/categories`, `/admin/templates` | List, create, update, disable |
 | `GET /admin/deliveries`, `POST /admin/deliveries/:id/retry` | Failed notifications |
 | `GET /admin/audit`, `GET /admin/agent-runs` | Oversight |
-| `GET /admin/integrations`, `POST /admin/integrations/whatsapp/pair` | Health and pairing |
+| `GET /admin/integrations` | Health of each outside service |
+| `GET /admin/whatsapp`, `POST /admin/whatsapp/link`, `DELETE /admin/whatsapp/link` | State, QR code to scan, link and unlink the helpline number |
+| `GET /whatsapp/continue?token=` | Opens the conversation from a private link in WhatsApp |
 | `GET /grievances/:id/evidence-reviews`, `POST /evidence-reviews/:id/decide` | Staff: see the photo check. Supervisor: accept or reject. |
 | `POST /webhooks/vapi` | Signed call events |
 | `POST /admin/deadline-checks` | Run deadline and reminder checks now |
@@ -274,7 +276,7 @@ There are two stages. The first is a conversation and needs a model loop. The se
 ### How it is built
 
 - **Library.** The Vercel AI SDK (`ai` 7) directly. Intake uses `ToolLoopAgent`. Triage uses `generateText` with `Output.object`. The SDK's "harness" packages run coding agents and are experimental, so they are not used.
-- **One agent, every channel.** `IntakeAgentService` emits events. Chat turns them into a UI message stream and live voice turns them into speech. WhatsApp and phone will do the same.
+- **One agent, every channel.** `IntakeAgentService` emits events. Chat turns them into a UI message stream and live voice turns them into speech. WhatsApp sends whole messages. Phone calls will do the same as live voice.
 - **Streaming.** `POST /conversations/:id/chat` streams text, `data-draft`, `data-review` and `data-activity` parts for `useChat`. A dropped connection does not stop the reply. Repeating a message ID returns the saved reply.
 - **Live voice.** `gpt-live-1.2` over WebRTC, full duplex. The browser sends its SDP offer to `POST /conversations/:id/live-session`. The server joins the same call, runs delegated work with the intake agent and returns the result to be spoken. Draft changes reach the page through the `conversation` event of the notification stream. `experimental_useRealtime` needs this endpoint on the same origin, so the frontend must proxy `/api`.
 - **No submit tool.** The model can show the review card. Only the citizen's own request submits.
@@ -389,7 +391,15 @@ One `transition()` function owns every change. In a single transaction it checks
 - **Protected cases** hide the citizen from staff and remove phone numbers and emails from the text. Names typed in the text are not detected yet.
 - **Files** are identified by content and stored privately in `UPLOAD_DIR`, or in a private Cloudflare R2 bucket when `STORAGE_DRIVER=r2`.
 
-WhatsApp and voice confirmations will use `ConfirmationRequest` and call the same `submit` and `respond` services.
+### WhatsApp (built)
+
+- **Who is writing.** WhatsApp has checked the sender's number. If a citizen verified the same number with us, the chat works on their account and on the same draft as the website. Anyone else is a guest: they can prepare a draft and get a private link to verify and send it. A number never opens a staff account.
+- **Order of handling.** File, then command (`STATUS`, `START`, `STOP`, `HELP`, language), then a numbered answer, then the assistant. Voice notes become text for the assistant, but never confirm or command.
+- **Numbers.** The summary asks for 1 Submit, 2 Edit, 3 Cancel, and is saved as a `ConfirmationRequest` for one draft version and 24 hours. A resolution message asks for 1 accept, 2 dispute. A bare number counts only if one complaint is waiting and nothing was said since. Otherwise the citizen is asked to reply to the message they mean.
+- **Once each.** Every message is recorded in `InboundEvent` without its text, so a repeat does nothing. Messages of one person are answered in order, 30 per 5 minutes at most.
+- **Protected complaints** are never shown, listed or confirmed on WhatsApp. The citizen gets a link to the website.
+- **The account.** An admin links it with a QR code on the overview page. The session is stored encrypted in `ProviderCredential`, so a restart reconnects by itself. A Postgres lock keeps a second server from using the same number. If WhatsApp ends the link, admins get a message.
+- **Messages from the last 12 hours** are answered after an outage. Older ones are ignored. A message being answered while the server stops is not answered again.
 
 ## 10. Notifications
 
@@ -476,7 +486,7 @@ Phase 2 comes before the agent on purpose. The agent then calls a workflow that 
 | Twilio account SID, API key and secret, and a sender number or messaging service | Before real SMS (a mock driver works until then) |
 | EmailJS service ID, template ID, public and private keys | Before real email (a mock driver works until then) |
 | OpenAI key, Gemini key, Langfuse keys | Phase 4 |
-| Dedicated WhatsApp number, Vapi account | Phase 5 |
+| Spare phone with WhatsApp to scan the QR code (`WHATSAPP_DRIVER=baileys`), Vapi account | Phase 5 |
 
 ## 14. Risks
 
