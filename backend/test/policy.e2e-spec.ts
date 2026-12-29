@@ -1,6 +1,6 @@
 import type { PolicyDecision, PolicyImportResult } from '@hackfusion/shared';
 import request from 'supertest';
-import { PolicyService } from '../src/policy/policy.service.js';
+import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { badMasters, policyFiles, v1 } from './policy-fixtures.js';
 import { resetDatabase } from './reset-database.js';
@@ -44,7 +44,7 @@ describe('Live policy updates (e2e)', () => {
   beforeAll(async () => {
     ctx = await createTestApp();
     await resetDatabase(ctx.prisma);
-    await ctx.app.get(PolicyService).import('V1', v1, null);
+    await ctx.app.get(PolicyImportService).import('V1', v1, null);
     admin = (await signedIn(ctx.app, 'ADMIN')).cookie;
     citizen = await signedIn(ctx.app, 'CITIZEN');
     await signedIn(ctx.app, 'OFFICER', 'D001');

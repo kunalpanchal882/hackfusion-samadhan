@@ -1,0 +1,114 @@
+import type { Grievance, Prisma } from '../../generated/prisma/client.js';
+import type { Actor } from '../auth/decorators/actor.js';
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Adds in-app notifications in the same transaction as the change. Repeating an event for the
+ * same person has no effect. Never put complaint text or identity details in `variables`.
+ */
+export function notify(
+  tx: Tx,
+  recipientIds: string[],
+  event: {
+    topic: string;
+    key: string;
+    grievanceId: string;
+    variables?: Prisma.InputJsonObject;
+  },
+) {
+  return tx.notification.createMany({
+    skipDuplicates: true,
+    data: [...new Set(recipientIds)].map((recipientId) => ({
+      recipientId,
+      topic: event.topic,
+      deduplicationKey: event.key,
+      grievanceId: event.grievanceId,
+      variables: event.variables ?? {},
+    })),
+  });
+}
+
+/** Queues one mock webhook call. The key is unique, so a repeat never creates a second order. */
+export async function queueWorkOrder(
+  tx: Tx,
+  order: {
+    key: string;
+    kind: 'ROUTE' | 'TRANSFER';
+    grievanceId: string;
+    taskId: string;
+    departmentId: string;
+    dueAt: Date;
+  },
+) {
+  const { mockWebhookId } = await tx.department.findUniqueOrThrow({
+    where: { id: order.departmentId },
+    select: { mockWebhookId: true },
+  });
+  await tx.workOrder.createMany({
+    skipDuplicates: true,
+    data: {
+      deduplicationKey: order.key,
+      kind: order.kind,
+      grievanceId: order.grievanceId,
+      taskId: order.taskId,
+      departmentId: order.departmentId,
+      mockWebhookId,
+      payload: {
+        taskId: order.taskId,
+        departmentId: order.departmentId,
+        dueAt: order.dueAt.toISOString(),
+      },
+    },
+  });
+}
+
+/** Appends a snapshot of the case as it is now. Never put complaint text in `reason`. */
+export const recordHistory = (
+  tx: Tx,
+  item: Grievance,
+  now: Date,
+  reason: string,
+  extra: { dueAt?: Date | null; publicUpdate?: string } = {},
+) =>
+  tx.grievanceHistory.create({
+    data: {
+      grievanceId: item.id,
+      status: item.status,
+      departmentId: item.departmentId,
+      assigneeId: item.assigneeId,
+      dueAt: item.escalationDueAt ?? item.dueAt,
+      policyVersionId: item.policyVersionId,
+      escalationLevel: item.escalationLevel,
+      reason,
+      createdAt: now,
+      ...extra,
+    },
+  });
+
+/** One row per action by a signed-in person. Never put complaint text or contact details in it. */
+export const recordAudit = (
+  tx: Tx,
+  event: {
+    actor: Actor;
+    action: string;
+    entityType: 'Grievance' | 'DepartmentTask';
+    entityId: string;
+    grievanceId: string;
+    metadata?: Prisma.InputJsonObject;
+    now: Date;
+  },
+) =>
+  tx.auditLog.create({
+    data: {
+      actor: event.actor.role === 'CITIZEN' ? 'CITIZEN' : 'HUMAN_OFFICER',
+      userId: event.actor.userId,
+      action: event.action,
+      entityType: event.entityType,
+      entityId: event.entityId,
+      grievanceId: event.grievanceId,
+      summary: `${event.action} by ${event.actor.role}`,
+      metadata: event.metadata ?? {},
+      createdAt: event.now,
+    },
+  });

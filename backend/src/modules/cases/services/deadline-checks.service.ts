@@ -1,0 +1,171 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Interval } from '@nestjs/schedule';
+import { ClockService } from '../../clock/services/clock.service.js';
+import { ENV } from '../../../config/config.module.js';
+import type { Env } from '../../../config/env.js';
+import {
+  REMINDER_AFTER_MS,
+  SILENT_REASON,
+  URGENT_PRIORITIES,
+} from '../../../constants/cases.js';
+import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
+import type { PolicyRules } from '../../policy/domain/policy-rules.js';
+import { PolicyService } from '../../policy/services/policy.service.js';
+import { PrismaService } from '../../../prisma/prisma.service.js';
+import { activeStaff, citizenOf } from '../../case-core/assignment.js';
+import { FINISHED_CASE, isFinished } from '../../case-core/case-status.js';
+import { lockCase } from '../../case-core/case-lock.js';
+import { notify } from '../../case-core/case-events.js';
+import { EscalationService } from './escalation.service.js';
+
+type Tx = Prisma.TransactionClient;
+
+/** Finds missed deadlines and unanswered requests. Safe to run at any time and any number of times. */
+@Injectable()
+export class DeadlineChecksService {
+  private readonly logger = new Logger(DeadlineChecksService.name);
+  private running = false;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly policy: PolicyService,
+    private readonly escalation: EscalationService,
+    private readonly clock: ClockService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Interval(60_000)
+  async onInterval() {
+    // Tests call `run` themselves, so timing never decides their result.
+    if (this.env.NODE_ENV === 'test' || this.running) return;
+    this.running = true;
+    try {
+      await this.run();
+    } catch (error) {
+      this.logger.error(`Deadline checks failed: ${String(error)}`);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  async run() {
+    const now = this.clock.now();
+    const late = await this.prisma.grievance.findMany({
+      where: {
+        submittedAt: { not: null },
+        status: { notIn: [...FINISHED_CASE] },
+        OR: [
+          { escalationLevel: 'OFFICER', dueAt: { lt: now } },
+          { escalationLevel: { not: 'OFFICER' }, escalationDueAt: { lt: now } },
+        ],
+      },
+      select: { id: true },
+    });
+    const silent = await this.prisma.grievance.findMany({
+      where: {
+        replyRequestedAt: {
+          lte: new Date(now.getTime() - REMINDER_AFTER_MS[0]),
+        },
+        replyReminders: { lt: REMINDER_AFTER_MS.length },
+        status: { notIn: ['CLOSED', 'CANCELLED'] },
+      },
+      select: { id: true },
+    });
+    return {
+      escalated: await this.each(late, (tx, rules, item) =>
+        this.missedDeadline(tx, rules, item, now),
+      ),
+      reminded: await this.each(silent, (tx, _rules, item) =>
+        this.remind(tx, item, now),
+      ),
+    };
+  }
+
+  /** One transaction per case, so one failure does not stop the others. */
+  private async each(
+    found: { id: string }[],
+    apply: (tx: Tx, rules: PolicyRules, item: Grievance) => Promise<boolean>,
+  ): Promise<number> {
+    let count = 0;
+    for (const { id } of found) {
+      try {
+        const done = await this.prisma.$transaction(async (tx) => {
+          const rules = await this.policy.activeRules(tx);
+          await lockCase(tx, id);
+          // Reload after locking: someone may have acted since the search.
+          const item = await tx.grievance.findUniqueOrThrow({ where: { id } });
+          return apply(tx, rules, item);
+        });
+        if (done) count++;
+      } catch (error) {
+        this.logger.error(`Check failed for case ${id}: ${String(error)}`);
+      }
+    }
+    return count;
+  }
+
+  private async missedDeadline(
+    tx: Tx,
+    rules: PolicyRules,
+    item: Grievance,
+    now: Date,
+  ) {
+    const deadline =
+      item.escalationLevel === 'OFFICER' ? item.dueAt : item.escalationDueAt;
+    if (isFinished(item.status) || !deadline || deadline >= now) return false;
+    return this.escalation.escalate(tx, rules, item, {
+      trigger: 'DEADLINE_MISSED',
+      key: `missed:${item.id}:${item.escalationLevel}:${deadline.toISOString()}`,
+      reason: `The ${item.escalationLevel.toLowerCase().replace('_', ' ')} deadline was missed.`,
+      now,
+    });
+  }
+
+  private async remind(tx: Tx, item: Grievance, now: Date) {
+    if (!item.replyRequestedAt) return false;
+    const waited = now.getTime() - item.replyRequestedAt.getTime();
+    const stage = REMINDER_AFTER_MS.filter((after) => waited >= after).length;
+    if (stage <= item.replyReminders) return false;
+
+    const topic =
+      item.status === 'DRAFT'
+        ? 'reminder.draft'
+        : item.status === 'RESOLVED'
+          ? 'reminder.resolution'
+          : 'reminder.details';
+    const key = `${item.id}:${item.replyRequestedAt.toISOString()}:${stage}`;
+    const citizenId = await citizenOf(tx, item.id);
+    if (citizenId) {
+      await notify(tx, [citizenId], { topic, key, grievanceId: item.id });
+    }
+    const flag =
+      item.submittedAt !== null &&
+      !item.attentionFlaggedAt &&
+      (item.sensitive || URGENT_PRIORITIES.includes(item.priority ?? ''));
+    await tx.grievance.update({
+      where: { id: item.id },
+      data: {
+        replyReminders: stage,
+        ...(flag && {
+          attentionFlaggedAt: now,
+          attentionReason: SILENT_REASON,
+        }),
+      },
+    });
+    if (flag) {
+      const supervisors = await activeStaff(
+        tx,
+        'SUPERVISOR',
+        item.departmentId!,
+      );
+      await notify(
+        tx,
+        [item.assigneeId, ...supervisors.map(({ id }) => id)].filter(
+          (id) => id !== null,
+        ),
+        { topic: 'case.citizen-silent', key, grievanceId: item.id },
+      );
+    }
+    return true;
+  }
+}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PolicyFiles } from '@hackfusion/shared';
-import type { PolicySource } from '../src/policy/policy-files.js';
+import type { PolicySource } from '../src/modules/policy/domain/policy-csv.js';
 
 const data = join(import.meta.dirname, '../prisma/data');
 const read = (...path: string[]) => readFileSync(join(data, ...path), 'utf8');

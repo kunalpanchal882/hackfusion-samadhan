@@ -1,3 +1,63 @@
+# Frontend rules
+
+Read the [project rules](../AGENTS.md) first. Take colours, spacing, type and motion from [the design study](../docs/airbnb-design-study.md), section 12.
+
+## Folder structure
+
+```
+src/
+  app/                    routes only
+    (citizen)/            citizen pages and their layout
+    (staff)/              officer, supervisor, senior officer and admin pages
+    (auth)/               sign-in pages
+  features/
+    <feature>/            cases, tasks, notifications, policy, auth ...
+      components/         used by this feature only
+      hooks/
+      queries.ts          reads, for Server Components
+      actions.ts          writes, called from the browser
+      store.ts            browser-only state, if needed
+  components/
+    ui/                   buttons, inputs, dialogs. No knowledge of cases.
+    layout/               header, sidebar, page frame
+  lib/
+    api/                  client.ts and server.ts, the only places that call fetch
+```
+
+**Allowed imports.** `app` → `features` → `components` → `lib`. A feature does not import another feature. Compose them in the page, or move the shared part to `components`. No `index.ts` barrel files.
+
+## Pages and components
+
+- `page.tsx` reads params, composes features and stops there. Keep it under about 60 lines.
+- Server Components by default. Add `'use client'` to the smallest leaf that needs state, events or browser APIs, never to a page or layout.
+- Pass a Client Component only the fields it shows. Everything passed is visible in the browser.
+- One component per file. Props are typed in the same file. More than about seven props usually means two components.
+- Each route with data has loading, error and empty states. Use `notFound()` for a missing case.
+
+## Data
+
+- NestJS owns data, permissions and rules. Next.js never talks to the database and never decides who may see something. Hiding a button is not security.
+- Reads happen in Server Components through `queries.ts`. Writes go from the browser to the API through `actions.ts`, because offline retry needs them there. Do not add Server Actions as a second path.
+- `cacheComponents` is on. Wrap anything that reads cookies, params or live data in `<Suspense>` with a skeleton the size of the final content.
+- Never put `use cache` on personal data. It is for public, shared content only, with a `cacheLife`.
+- Use Zustand for browser state such as an unsent draft. Do not copy server data into a store.
+- Do not fetch in `useEffect`. The exception is a subscription, such as the notification stream.
+- Send a `clientSubmissionId` or `clientMessageId` with every create, and reuse it on retry.
+
+## Interface
+
+- Use design tokens through Tailwind classes. No hex values and no arbitrary pixel sizes in components.
+- All visible text comes from a language file. English, Hindi and Marathi ship together.
+- Use real elements: `button`, `a`, `label`, `dialog`. Every icon-only button has a name.
+- Touch targets are at least 44px. Focus is visible. Status never depends on colour alone.
+- Animate `transform` and `opacity`, and respect reduced motion.
+
+## Tests
+
+- Test what a person sees and does. Do not test class names or component internals.
+
+---
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

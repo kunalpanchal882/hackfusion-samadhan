@@ -1,3 +1,72 @@
+# Backend rules
+
+Read the [project rules](../AGENTS.md) first.
+
+## Folder structure
+
+```
+src/
+  main.ts, app.module.ts, setup-app.ts
+  common/            helpers with no knowledge of cases or users
+  config/            environment, validated at startup
+  constants/         prompts/, notifications/, and tunable numbers
+  prisma/            database client
+  integrations/      one folder per outside service: sms/, email/, storage/
+  modules/
+    <feature>/
+      <feature>.module.ts
+      controllers/   HTTP only
+      services/      use cases and transactions
+      domain/        pure rules, no NestJS and no database
+      mappers/       database record to API shape
+      decorators/, guards/    only where needed
+```
+
+Create a subfolder only when it has a file. `modules/case-core` holds what several case features share: access, locking, assignment and events.
+
+**Allowed imports.** `controllers` → `services` → `domain`. A feature uses another feature only through a service its module exports, its `domain` or `decorators`, or `case-core`. `common`, `constants` and `integrations` never import from `modules`. `domain` imports only types and other pure code.
+
+## What goes where
+
+| Layer | Does | Never does |
+|---|---|---|
+| Controller | Route, role, schema, one service call | Queries, rules, `try`/`catch` |
+| Service | One use case: load, check, change, record | Read the request, build HTML or SMS text |
+| Domain | Decide, from plain values. Has unit tests. | Import NestJS, Prisma client or the clock |
+| Mapper | List every field that leaves the API | Spread a database record |
+| Integration | Speak to one provider behind an abstract class | Know why a message is sent |
+
+- One service per use-case group, such as `drafts`, `submission` and `resolutions`. Not one `cases.service.ts` with everything.
+- MCP and agent tools follow the controller rules: check input, call one service.
+
+## Requests and permissions
+
+- Every route needs a session unless marked `@Public()` or `@AllowGuest()`.
+- Validate with `@Body({ schema })`, `@Query({ schema })`. A body without a schema is not validated.
+- Pass the `Actor` to the service. Never accept a user ID, role or department as proof of identity.
+- Filter by `caseScope` in the query. Answer 404, not 403, when someone may not know a record exists.
+
+## Data and transactions
+
+- A change to a case runs in one transaction: policy lock, case lock, reload, check, change, then history, audit and notifications. Use the `changes` services. Do not repeat the steps by hand.
+- Nothing slow inside a transaction: no HTTP, model call or file upload.
+- Every action that can be retried has a unique key in the database. A check in code alone is not enough.
+- Case deadlines use `ClockService`. Sign-in, sessions and tokens use real time.
+- Change the schema through a new migration. Never edit an applied one.
+
+## Errors
+
+- Throw NestJS exceptions with a message a person can act on. Do not leak internals.
+- Catch only to translate a known error, to clean up, or to keep a background loop alive.
+
+## Tests
+
+- `*.spec.ts` beside pure code. `test/*.e2e-spec.ts` for behaviour through HTTP with a real database.
+- Replace only outside providers. Do not mock our own services or Prisma.
+- Test the failure too: wrong role, stale version, double click, parallel request.
+
+---
+
 # AGENTS.md
 
 ## NestJS

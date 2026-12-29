@@ -1,0 +1,102 @@
+import type {
+  CaseDetail,
+  CaseSummary,
+  listCasesSchema,
+  Page,
+  TimelineEntry,
+} from '@hackfusion/shared';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import type { z } from 'zod';
+import type { Prisma } from '../../../generated/prisma/client.js';
+import { PrismaService } from '../../../prisma/prisma.service.js';
+import type { Actor } from '../../auth/decorators/actor.js';
+import { assertCaseVisible } from '../../case-core/case-access.js';
+import { ClockService } from '../../clock/services/clock.service.js';
+import { PolicyService } from '../../policy/services/policy.service.js';
+import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
+import {
+  detailInclude,
+  summaryInclude,
+  toDetail,
+  toSummary,
+} from '../mappers/case.mapper.js';
+
+const FILTERS: Record<
+  z.output<typeof listCasesSchema>['filter'],
+  Prisma.GrievanceWhereInput
+> = {
+  all: { status: { not: 'CANCELLED' } },
+  drafts: { status: 'DRAFT' },
+  open: { status: { notIn: ['DRAFT', 'RESOLVED', 'CLOSED', 'CANCELLED'] } },
+  resolved: { status: 'RESOLVED' },
+  closed: { status: 'CLOSED' },
+};
+
+@Injectable()
+export class CaseQueriesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly policy: PolicyService,
+    private readonly clock: ClockService,
+  ) {}
+
+  async list(
+    actor: Actor,
+    { filter, cursor, limit }: z.output<typeof listCasesSchema>,
+  ): Promise<Page<CaseSummary>> {
+    const items = await this.prisma.grievance.findMany({
+      where: { AND: [visibleCases({ actor }), FILTERS[filter]] },
+      include: summaryInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+    });
+    const page = items.slice(0, limit);
+    return {
+      items: page.map((item) => toSummary(item, this.clock.now())),
+      nextCursor: items.length > limit ? page[page.length - 1].id : null,
+    };
+  }
+
+  async get(viewer: Viewer, id: string): Promise<CaseDetail> {
+    const [item, rules] = await Promise.all([
+      this.prisma.grievance.findFirst({
+        where: { AND: [{ id }, visibleCases(viewer)] },
+        include: detailInclude,
+      }),
+      this.policy.activeRules(),
+    ]);
+    if (!item) throw new NotFoundException('Case not found');
+    return toDetail(item, rules, isStaff(viewer), this.clock.now());
+  }
+
+  async timeline(viewer: Viewer, id: string): Promise<TimelineEntry[]> {
+    await assertCaseVisible(this.prisma, id, visibleCases(viewer));
+    const entries = await this.prisma.grievanceHistory.findMany({
+      where: { grievanceId: id },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      include: { department: { select: { id: true, name: true } } },
+    });
+    return entries.map((entry) => ({
+      at: entry.createdAt.toISOString(),
+      status: entry.status,
+      department: entry.department,
+      dueAt: entry.dueAt?.toISOString() ?? null,
+      escalationLevel: entry.escalationLevel,
+      publicUpdate: entry.publicUpdate,
+      reason: isStaff(viewer) ? entry.reason : null,
+    }));
+  }
+
+  /** A correction can move a case out of the reviewer's department, so skip the scope check. */
+  async getAfterStaffChange(actor: Actor, id: string): Promise<CaseDetail> {
+    const [item, rules] = await Promise.all([
+      this.prisma.grievance.findUniqueOrThrow({
+        where: { id },
+        include: detailInclude,
+      }),
+      this.policy.activeRules(),
+    ]);
+    return toDetail(item, rules, isStaff({ actor }), this.clock.now());
+  }
+}

@@ -104,27 +104,9 @@ WhatsApp does not go through MCP. Its socket runs inside the backend, so it call
 
 ### Folders
 
-```
-backend/src/
-  constants/
-    prompts/          intake, classification, duplicate-rationale, resolution-draft,
-                      sla-explanation, shared-guardrails, index
-    notifications/    topics, templates (EN, HI, MR)
-    policy.ts         thresholds, weights, limits
-  config/             environment validated with Zod at startup
-  common/             actor context, guards, encryption, hashing, errors
-  auth/               OTP, staff login, sessions
-  conversations/      messages, handoff, guest sessions
-  grievances/         drafts, confirmation, state machine, history
-  attachments/  departments/  categories/  users/
-  duplicates/         matches and incidents
-  resolutions/  transfers/  escalations/  work-orders/  map/  reports/  audit/
-  agent/              harness, tools, pipeline steps, model registry, tracing
-  mcp/                tool classes, token verifier
-  notifications/      inbox, dispatcher, SSE, channel adapters
-  integrations/       baileys, vapi, sms, email, openai-live, storage
-  jobs/               pollers and scheduled checks
-```
+The structure and coding rules are in [backend/AGENTS.md](../backend/AGENTS.md). Lint enforces the size limits and import directions.
+
+Features still to add under `src/modules/`: `notifications`, `agent`, `mcp`, `incidents`, `map` and `reports`. New providers go under `src/integrations/`: `whatsapp`, `vapi` and `openai-live`.
 
 Each prompt file exports a `version` string. The version is saved in `AgentStep.input`, so any past decision can be traced to its exact prompt.
 
@@ -366,8 +348,9 @@ One `transition()` function owns every change. In a single transaction it checks
 
 - **Drafts never expire.** The citizen can resume at any time and gets reminders after 1, 3 and 7 days.
 - **Guests** can draft before sign-in. Verifying a phone on the same device moves the draft to their account.
-- **Missing answers** block an ordinary submission. A critical or identity-protected case goes through and is followed up.
+- **Missing answers block every submission**, urgent or not. The draft is kept. New questions from a later policy or a corrected category are asked without stopping a submitted case.
 - **Silence never closes a case.** It stays `RESOLVED`. High-priority, critical and sensitive cases are flagged to staff after the first reminder.
+- **Sensitive cases need review first.** No department starts work before an officer in the lead department reviews the case.
 - **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. After a dispute, the lead task reopens and a new "after" photo is needed.
 - **Protected cases** hide the citizen from staff and remove phone numbers and emails from the text. Names typed in the text are not detected yet.
 - **Files** are identified by content and stored privately in `UPLOAD_DIR`.

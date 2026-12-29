@@ -22,3 +22,5 @@ export const ALLOWED_UPLOADS = new Set([
   'video/mp4',
   'video/webm',
 ]);
+
+export const SILENT_REASON = 'The citizen has not replied on an urgent case';

@@ -1,9 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
-import { dueAt } from '../src/policy/policy-rules.js';
-import { PolicyService } from '../src/policy/policy.service.js';
+import { dueAt } from '../src/modules/policy/domain/policy-rules.js';
+import { PolicyService } from '../src/modules/policy/services/policy.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { pickDutyOfficer } from '../src/tasks/case-support.js';
-import { TasksService } from '../src/tasks/tasks.service.js';
+import { pickDutyOfficer } from '../src/modules/case-core/assignment.js';
+import { TaskPlanningService } from '../src/modules/tasks/services/task-planning.service.js';
 
 /** Stands in for the submission endpoint, which phase 2 adds. */
 export function submitCase(
@@ -48,7 +48,7 @@ export function submitCase(
         },
       },
     });
-    await app.get(TasksService).openPrimaryTask(tx, item.id);
+    await app.get(TaskPlanningService).openPrimaryTask(tx, item.id);
     return item;
   });
 }

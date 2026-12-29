@@ -5,11 +5,12 @@ import { emailSchema, passwordSchema } from '@hackfusion/shared';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
-import { ClockService } from '../src/clock/clock.service.js';
+import { ClockService } from '../src/modules/clock/services/clock.service.js';
 import { CryptoService } from '../src/common/crypto.service.js';
 import { parseEnv } from '../src/config/env.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { PolicyService } from '../src/policy/policy.service.js';
+import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
+import { PolicyRolloutService } from '../src/modules/policy/services/policy-rollout.service.js';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
 
 // Safe to repeat: rows that already exist are left alone, so admin edits survive a reseed.
@@ -69,7 +70,9 @@ async function seedDatasets() {
     const file = (name: string) =>
       readFileSync(join(import.meta.dirname, 'data', name), 'utf8');
     const service = prisma as PrismaService;
-    await new PolicyService(service, new ClockService(service, env)).import(
+    const clock = new ClockService(service, env);
+    const rollout = new PolicyRolloutService(clock);
+    await new PolicyImportService(service, clock, rollout).import(
       'V1',
       {
         'department_directory.csv': file('department_directory.csv'),

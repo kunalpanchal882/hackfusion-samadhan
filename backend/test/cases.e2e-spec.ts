@@ -6,8 +6,8 @@ import type {
   TimelineEntry,
 } from '@hackfusion/shared';
 import request from 'supertest';
-import { ClockService } from '../src/clock/clock.service.js';
-import { PolicyService } from '../src/policy/policy.service.js';
+import { ClockService } from '../src/modules/clock/services/clock.service.js';
+import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { policyFiles, v1 } from './policy-fixtures.js';
 import { resetDatabase } from './reset-database.js';
@@ -114,7 +114,7 @@ describe('Complaint from draft to closure (e2e)', () => {
   beforeAll(async () => {
     ctx = await createTestApp();
     await resetDatabase(ctx.prisma);
-    const policy = ctx.app.get(PolicyService);
+    const policy = ctx.app.get(PolicyImportService);
     await policy.import('V1', v1, null);
     for (const version of ['V2', 'V3', 'V4'] as const) {
       await policy.import(version, policyFiles(version), null);
@@ -237,20 +237,46 @@ describe('Complaint from draft to closure (e2e)', () => {
       });
     });
 
-    it('accepts an urgent case at once and follows up on missing details', async () => {
-      const item = await submitted({
+    it('holds even an urgent case until every answer is given, then protects it', async () => {
+      const item = await draft({
         categoryId: 'C017',
         description: 'Harassment near the stop. Call me on 98765 43210.',
         answers: {},
       });
-      expect(item).toMatchObject({
+      const blocked = await post(citizen, `/grievances/${item.id}/submit`, {
+        draftVersion: 1,
+      }).expect(409);
+      expect((blocked.body as { message: string }).message).toMatch(
+        /^Answer these questions first: /,
+      );
+      expect((await load(citizen, item.id)).status).toBe('DRAFT');
+
+      const answers = Object.fromEntries(
+        item.openQuestions.map((q) => [
+          q.fieldId,
+          {
+            TEXT: 'Bus stop',
+            INTEGER: q.min,
+            BOOLEAN: true,
+            ENUM: q.options[0],
+          }[q.type],
+        ]),
+      );
+      await http()
+        .patch(`${API}/grievances/${item.id}/draft`)
+        .set('Cookie', citizen.cookie)
+        .send({ answers })
+        .expect(200);
+      const sent = await post(citizen, `/grievances/${item.id}/submit`, {
+        draftVersion: 2,
+      }).expect(200);
+      expect(sent.body).toMatchObject({
         status: 'HUMAN_REVIEW',
         identityProtected: true,
       });
-      expect(item.openQuestions.length).toBeGreaterThan(0);
-      expect(await told(citizen, 'details.requested', item.id)).toBe(1);
 
-      const cell = await signedIn(ctx.app, 'OFFICER', item.department!.id);
+      const { department } = sent.body as CaseDetail;
+      const cell = await signedIn(ctx.app, 'OFFICER', department!.id);
       const seen = await load(cell, item.id);
       expect(seen.staff!.citizen).toBeNull();
       expect(seen.description).toBe(
@@ -261,13 +287,16 @@ describe('Complaint from draft to closure (e2e)', () => {
         .set('Cookie', officer.cookie)
         .expect(404);
 
-      // No reply for a day: remind the citizen and flag the case for a person.
-      await advance(25 * HOUR);
-      await runChecks();
-      expect(await told(citizen, 'reminder.details', item.id)).toBe(1);
-      expect((await load(cell, item.id)).staff!.attentionReason).toMatch(
-        /not replied|can take this case/,
-      );
+      // Nobody starts work on a sensitive case before a person reviews it.
+      const task = await ctx.prisma.departmentTask.findFirstOrThrow({
+        where: { grievanceId: item.id },
+      });
+      const lead = await signedIn(ctx.app, 'SUPERVISOR', department!.id);
+      await post(lead, `/tasks/${task.id}/start`).expect(409);
+      await post(lead, `/grievances/${item.id}/review`, {
+        note: 'Reviewed in private',
+      }).expect(200);
+      await post(lead, `/tasks/${task.id}/start`).expect(200);
     });
 
     it('lets staff correct the category before work starts', async () => {
@@ -287,6 +316,11 @@ describe('Complaint from draft to closure (e2e)', () => {
         where: { grievanceId: id },
       });
       expect(task).toMatchObject({ categoryId: 'C003', departmentId: 'D022' });
+
+      // The correction asked for new details. A day without a reply brings a reminder.
+      await advance(25 * HOUR);
+      await runChecks();
+      expect(await told(citizen, 'reminder.details', id)).toBe(1);
     });
   });
 

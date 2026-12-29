@@ -4,7 +4,7 @@ import type {
   SeniorOfficerOverview,
 } from '@hackfusion/shared';
 import request from 'supertest';
-import { PolicyService } from '../src/policy/policy.service.js';
+import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { policyFiles, v1 } from './policy-fixtures.js';
 import { resetDatabase } from './reset-database.js';
@@ -83,7 +83,7 @@ describe('One case across departments (e2e)', () => {
   beforeAll(async () => {
     ctx = await createTestApp();
     await resetDatabase(ctx.prisma);
-    const policy = ctx.app.get(PolicyService);
+    const policy = ctx.app.get(PolicyImportService);
     await policy.import('V1', v1, null);
     await policy.import('V2', policyFiles('V2'), null);
     lightCategory = (
@@ -281,7 +281,9 @@ describe('One case across departments (e2e)', () => {
   it('moves only the affected task when the policy changes', async () => {
     const { id, pipe, roadTask, lightTask } = await split();
     await post(water, `/tasks/${pipe.id}/start`).expect(200);
-    await ctx.app.get(PolicyService).import('V3', policyFiles('V3'), null);
+    await ctx.app
+      .get(PolicyImportService)
+      .import('V3', policyFiles('V3'), null);
 
     // V3 adds a local rule that gives water leaks in Nanded to D002, with one day to act.
     const { tasks } = await tasksOf(road, id);
