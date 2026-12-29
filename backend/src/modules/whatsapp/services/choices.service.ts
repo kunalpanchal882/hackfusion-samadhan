@@ -49,7 +49,7 @@ export class ChoicesService {
       contact.viewer,
       contact.conversationId,
       { content: message.text, clientMessageId: message.id },
-      'WHATSAPP',
+      { channel: 'WHATSAPP' },
     );
     if (!found || found === 'unclear') {
       const text = found === 'unclear' ? 'whichOne' : 'alreadyDone';

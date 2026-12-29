@@ -1,9 +1,9 @@
 import { GUARDRAILS } from './guardrails.js';
 
 /** Increase on every wording change. The version is stored with each agent step. */
-export const INTAKE_PROMPT_VERSION = 'intake-2';
+export const INTAKE_PROMPT_VERSION = 'intake-3';
 
-export type ReplyStyle = 'chat' | 'voice' | 'whatsapp';
+export type ReplyStyle = 'chat' | 'voice' | 'whatsapp' | 'phone';
 
 export interface IntakePromptInput {
   /** One line per category: ID, name and what it covers. */
@@ -19,6 +19,8 @@ const STYLE_NOTE: Record<ReplyStyle, string> = {
   chat: '',
   voice:
     '- Your answer will be spoken aloud. Use one or two short sentences, no lists and no symbols.',
+  phone:
+    '- This is a phone call and your answer is spoken aloud. There is no screen. Use one or two short sentences, no lists and no symbols, and ask one question at a time. After show_review the system reads the summary and asks for a key. The system also checks the phone with a code. Never ask for a code, a phone number or a key yourself. A photo can only be sent on WhatsApp: use offer_whatsapp if they want that.',
   whatsapp:
     '- You are answering on WhatsApp. Use plain text without headings, tables or links. There are no buttons: after show_review the citizen gets a summary and replies with a number. A photo or voice note can be sent here.',
 };

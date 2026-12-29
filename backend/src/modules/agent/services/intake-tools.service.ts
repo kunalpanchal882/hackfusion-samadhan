@@ -48,6 +48,7 @@ export class IntakeToolsService {
 
   create(ctx: IntakeContext): ToolSet {
     return {
+      ...(ctx.style === 'phone' && { offer_whatsapp: offerWhatsApp(ctx) }),
       save_details: tool({
         description:
           'Save what the citizen told you about the problem. Use null for anything they did not say or change. Returns what is still missing.',
@@ -170,15 +171,25 @@ export class IntakeToolsService {
     });
     return {
       shown: true,
-      next: ctx.viewer.actor
-        ? NEXT_STEP[ctx.style]
-        : 'Ask them to verify their phone, then submit',
+      next:
+        ctx.viewer.actor || ctx.style === 'phone'
+          ? NEXT_STEP[ctx.style]
+          : 'Ask them to verify their phone, then submit',
     };
   }
 
   private async myComplaints(ctx: IntakeContext) {
     const { actor } = ctx.viewer;
-    if (!actor) return { problem: 'The citizen must sign in first' };
+    if (!actor) {
+      if (ctx.style !== 'phone') {
+        return { problem: 'The citizen must sign in first' };
+      }
+      ctx.emit({ type: 'step', step: 'verify-phone' });
+      return {
+        problem:
+          'Their phone is not checked yet. A private step for that starts after your message. Only say it is coming',
+      };
+    }
     ctx.emit({ type: 'data', name: 'activity', data: { label: 'checking' } });
     const { items } = await this.queries.list(actor, {
       filter: 'all',
@@ -188,9 +199,10 @@ export class IntakeToolsService {
     const details = await Promise.all(
       submitted.map(({ id }) => this.queries.get(ctx.viewer, id)),
     );
-    // WhatsApp and calls are not private enough for protected complaints.
+    // Someone else may see a WhatsApp chat or hear a browser call. A caller has just typed a code.
+    const isPrivate = ctx.style === 'chat' || ctx.style === 'phone';
     const shown = details.filter(
-      (item) => ctx.style === 'chat' || !item.identityProtected,
+      (item) => isPrivate || !item.identityProtected,
     );
     return {
       ...(shown.length < details.length && {
@@ -268,4 +280,20 @@ const NEXT_STEP: Record<ReplyStyle, string> = {
   whatsapp:
     'The summary with reply numbers follows your message. Only say it is coming',
   voice: 'Ask them to check the summary and press submit',
+  phone:
+    'The summary is read out after your message, and they answer with a key. Only say it is coming',
 };
+
+/** Consent is asked by the system, with a key, and not by the model. */
+const offerWhatsApp = (ctx: IntakeContext) =>
+  tool({
+    description:
+      'Offer to go on with this complaint on WhatsApp, for example to send a photo.',
+    inputSchema: z.object({}),
+    execute: () => {
+      ctx.emit({ type: 'step', step: 'offer-whatsapp' });
+      return {
+        next: 'The system asks for their permission after your message. Only say it is coming',
+      };
+    },
+  });

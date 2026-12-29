@@ -120,6 +120,20 @@ Use a spare number. Set `WHATSAPP_DRIVER=baileys`, restart, then link it under O
 - [ ] Unlink the device on the phone. The admin gets a message.
 - [ ] Read the Hindi and Marathi texts in `backend/src/constants/whatsapp-messages.ts` with a native speaker
 
+## 9d. Phone calls
+
+Follow the steps for `VAPI_WEBHOOK_SECRET` in `backend/.env.example`. Calls cost Vapi credits, and the free number is a US number.
+
+- [ ] A complaint in English, Hindi and Marathi, from the greeting to the reference number
+- [ ] Marathi and mixed speech are understood on a noisy line, and the voice sounds natural
+- [ ] The wait before an answer is acceptable
+- [ ] The code typed on the keypad arrives, also in two parts
+- [ ] The caller interrupts the summary, then has to hear it again before sending
+- [ ] Press 4, answer on WhatsApp and finish the same complaint there
+- [ ] The Vapi dashboard shows no recording and no transcript, and the typed code is nowhere
+- [ ] A hidden number is told that the complaint cannot be sent
+- [ ] Read the Hindi and Marathi texts in `backend/src/constants/phone-messages.ts` with a native speaker
+
 ## 10. Screens
 
 All five roles were checked in Edge against a test database. Still to check:

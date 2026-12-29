@@ -14,14 +14,14 @@ How to build the Samadhan backend described in [PROJECT.md](../PROJECT.md): REST
 | Background jobs | Postgres tables polled by the backend. No queue server. |
 | Prompts | All in `backend/src/constants/prompts/` |
 
-Live updates and message sending work with several backend processes. The rate limits and demo clock are per process, and only one process may hold the WhatsApp socket.
+Live updates and message sending work with several backend processes. The rate limits and demo clock are per process, only one process may hold the WhatsApp socket, and all requests of one phone call must reach the same process.
 
 ## 2. Current state
 
 - The Prisma schema has 44 models. Five migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0 to 4 and 6 are built. In phase 5 WhatsApp is built and phone calls are left. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
+- All phases are built. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -83,8 +83,9 @@ CREATE UNIQUE INDEX "EscalationAlert_open_key"
 flowchart LR
   WEB["Next.js web app"] -->|REST + session cookie| REST["REST controllers"]
   WEB -->|EventSource| SSE["SSE stream"]
-  EXT["GPT-Live, Vapi, external agents"] -->|Streamable HTTP + token| MCP["MCP server /mcp"]
+  EXT["External agents"] -->|Streamable HTTP + token| MCP["MCP server /mcp"]
   WA["WhatsApp · Baileys socket"] --> CONV["Conversation service"]
+  TEL["Phone calls · Vapi"] -->|Webhook + token per call| CONV
   REST --> CONV
   REST --> SVC["Domain services · permissions, policy, transactions"]
   MCP --> SVC
@@ -98,13 +99,13 @@ flowchart LR
 
 **Core rule.** Controllers, MCP tools and agent tools contain no business logic. Each builds an `ActorContext` (user, role, department, channel, conversation) and calls the same service. The service enforces permission, row scope and state rules, so no channel can bypass them.
 
-WhatsApp does not go through MCP. Its socket runs inside the backend, so it calls the conversation service directly.
+WhatsApp and phone calls do not go through MCP. The WhatsApp socket runs inside the backend, and Vapi asks our backend for every answer, so both call the services directly.
 
 ### Folders
 
 The structure and coding rules are in [backend/AGENTS.md](../backend/AGENTS.md). Lint enforces the size limits and import directions.
 
-`integrations/whatsapp` holds the Baileys connection. `modules/whatsapp` decides what to answer. Phase 5 adds Vapi in the same way.
+`integrations/whatsapp` holds the Baileys connection. `modules/whatsapp` decides what to answer. `integrations/vapi` and `modules/phone` split phone calls in the same way.
 
 Each prompt file exports a `version` string. The version is saved in `AgentStep.input`, so any past decision can be traced to its exact prompt.
 
@@ -211,7 +212,8 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /admin/whatsapp`, `POST /admin/whatsapp/link`, `DELETE /admin/whatsapp/link` | State, QR code to scan, link and unlink the helpline number |
 | `GET /whatsapp/continue?token=` | Opens the conversation from a private link in WhatsApp |
 | `GET /grievances/:id/evidence-reviews`, `POST /evidence-reviews/:id/decide` | Staff: see the photo check. Supervisor: accept or reject. |
-| `POST /webhooks/vapi` | Signed call events |
+| `POST /webhooks/vapi` | Vapi: a new call and changes of its state. Needs the shared secret or the token of that call. |
+| `POST /webhooks/vapi/llm/chat/completions` | Vapi: the answer to what a caller said or typed, as a stream. Needs the token of that call. |
 | `POST /admin/deadline-checks` | Run deadline and reminder checks now |
 | `GET /health` | Process and database |
 
@@ -249,7 +251,7 @@ Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 - `POST /mcp-tokens` gives a signed-in citizen or staff member a token for one hour. It names their session, so signing out ends it. Admins get none.
 - Tools never accept a user ID or role. Rights are read again on every request.
 - No tool submits, resolves, approves or accepts evidence. People do that in the app.
-- Chat, live voice and WhatsApp run inside the backend and call the services directly. Whether Vapi can use MCP is still to be checked in phase 5.
+- Chat, live voice, WhatsApp and phone calls use the services directly.
 
 ## 7A. Policy engine (built)
 
@@ -276,7 +278,7 @@ There are two stages. The first is a conversation and needs a model loop. The se
 ### How it is built
 
 - **Library.** The Vercel AI SDK (`ai` 7) directly. Intake uses `ToolLoopAgent`. Triage uses `generateText` with `Output.object`. The SDK's "harness" packages run coding agents and are experimental, so they are not used.
-- **One agent, every channel.** `IntakeAgentService` emits events. Chat turns them into a UI message stream and live voice turns them into speech. WhatsApp sends whole messages. Phone calls will do the same as live voice.
+- **One agent, every channel.** `IntakeAgentService` emits events. Chat turns them into a UI message stream and live voice turns them into speech. WhatsApp sends whole messages. Phone calls stream the text to Vapi, which speaks it.
 - **Streaming.** `POST /conversations/:id/chat` streams text, `data-draft`, `data-review` and `data-activity` parts for `useChat`. A dropped connection does not stop the reply. Repeating a message ID returns the saved reply.
 - **Live voice.** `gpt-live-1.2` over WebRTC, full duplex. The browser sends its SDP offer to `POST /conversations/:id/live-session`. The server joins the same call, runs delegated work with the intake agent and returns the result to be spoken. Draft changes reach the page through the `conversation` event of the notification stream. `experimental_useRealtime` needs this endpoint on the same origin, so the frontend must proxy `/api`.
 - **No submit tool.** The model can show the review card. Only the citizen's own request submits.
@@ -401,6 +403,17 @@ One `transition()` function owns every change. In a single transaction it checks
 - **The account.** An admin links it with a QR code on the overview page. The session is stored encrypted in `ProviderCredential`, so a restart reconnects by itself. A Postgres lock keeps a second server from using the same number. If WhatsApp ends the link, admins get a message.
 - **Messages from the last 12 hours** are answered after an outage. Older ones are ignored. A message being answered while the server stops is not answered again.
 
+### Phone calls (built)
+
+- **Vapi only listens and speaks.** It treats our backend as its language model, so a call uses the same assistant, prompts and rules as the website. It is told to keep no recording, transcript or log.
+- **Two checks.** A new call needs the secret from the Vapi dashboard. Everything after that needs a token made for that one call.
+- **Who is calling.** Caller ID can be faked, so it opens nothing. A caller can prepare a complaint. Sending it, or hearing about earlier ones, needs a code sent by SMS and typed on the keypad. The code is never saved or shown to the assistant, and a spoken code is refused.
+- **Keys.** 1, 2 or 3 chooses Marathi, Hindi or English, or the caller just speaks. The summary is read aloud: 1 send, 2 change, 3 cancel, 4 go on with it on WhatsApp. A clear yes or no also counts. A summary that was cut off cannot be confirmed.
+- **Moving to WhatsApp.** The caller agrees, gets a message, and the first answer within 24 hours continues the same draft. A protected complaint cannot be moved.
+- **Once each.** A call has one `CallSession`. Repeated and late events change nothing, and a repeated request gets the same answer.
+- **After a restart** a running call goes on as conversation. The caller hears the summary again before confirming.
+- **Not built:** passing a call to a person.
+
 ## 10. Notifications
 
 ### Flow
@@ -472,7 +485,7 @@ Each phase ends with something that can be run and tested.
 | **2B. Core case flow** (done) | Conversations, drafts, answers, confirmation, state machine, attachments, resolution, dispute, escalation, retry-safe submission, reminders | Demo checks for extensions 5 and 7 pass through REST with no AI |
 | **3. Notifications** (done) | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
 | **4. Agent and MCP** (done) | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
-| **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
+| **5. WhatsApp and voice** (done) | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
 | **6. Operations** (done) | Duplicates, incidents, hotspots, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end. The demo check for extension 6 passes. |
 
 Phase 2 comes before the agent on purpose. The agent then calls a workflow that already works, and the demo still functions if a model provider is down.
@@ -486,7 +499,8 @@ Phase 2 comes before the agent on purpose. The agent then calls a workflow that 
 | Twilio account SID, API key and secret, and a sender number or messaging service | Before real SMS (a mock driver works until then) |
 | EmailJS service ID, template ID, public and private keys | Before real email (a mock driver works until then) |
 | OpenAI key, Gemini key, Langfuse keys | Phase 4 |
-| Spare phone with WhatsApp to scan the QR code (`WHATSAPP_DRIVER=baileys`), Vapi account | Phase 5 |
+| Spare phone with WhatsApp to scan the QR code (`WHATSAPP_DRIVER=baileys`) | Before real WhatsApp |
+| Vapi account and phone number, a made-up `VAPI_WEBHOOK_SECRET`, and a public https address in `API_URL` | Before real calls. The steps are in `backend/.env.example`. |
 
 ## 14. Risks
 

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { fill } from '../../../common/fill.js';
 import { ENV } from '../../../config/config.module.js';
 import type { Env } from '../../../config/env.js';
 import {
@@ -7,7 +8,6 @@ import {
 } from '../../../constants/whatsapp-messages.js';
 import { WhatsAppSender } from '../../../integrations/whatsapp/whatsapp.sender.js';
 import { ConversationsService } from '../../cases/services/conversations.service.js';
-import { fill } from '../domain/summary.js';
 import type { Contact } from './contacts.service.js';
 
 /** Writes to a person in their language. */
@@ -45,7 +45,7 @@ export class RepliesService {
       contact.conversationId,
       questionId,
       body,
-      'WHATSAPP',
+      { channel: 'WHATSAPP' },
     );
     await this.send(contact, body);
   }

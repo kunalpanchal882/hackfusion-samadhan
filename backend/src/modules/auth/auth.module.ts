@@ -16,6 +16,6 @@ import { StaffAuthService } from './services/staff-auth.service.js';
     SessionsService,
     StaffAuthService,
   ],
-  exports: [SessionsService, StaffAuthService],
+  exports: [OtpService, SessionsService, StaffAuthService],
 })
 export class AuthModule {}

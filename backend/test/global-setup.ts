@@ -46,6 +46,7 @@ export default async function setup() {
     SMS_DRIVER: 'mock',
     EMAIL_DRIVER: 'mock',
     DEMO_CLOCK: 'true',
+    VAPI_WEBHOOK_SECRET: 'test-vapi-secret-with-32-characters',
     UPLOAD_DIR: join(tmpdir(), 'samadhan-test-uploads'),
   });
   execFileSync('bunx prisma migrate deploy', { shell: true, stdio: 'pipe' });

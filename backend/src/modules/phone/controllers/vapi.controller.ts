@@ -1,0 +1,49 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Post,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
+import type { Response } from 'express';
+import type { z } from 'zod';
+import { CompletionStream } from '../../../integrations/vapi/completion-stream.js';
+import {
+  vapiEventSchema,
+  type VapiTurn,
+  vapiTurnSchema,
+} from '../../../integrations/vapi/vapi-payloads.js';
+import { Public } from '../../auth/decorators/actor.js';
+import { VapiGuard } from '../guards/vapi.guard.js';
+import { CallsService } from '../services/calls.service.js';
+
+/** All calls arrive from Vapi's few addresses, so a limit per address would stop real callers. */
+@Public()
+@SkipThrottle()
+@UseGuards(VapiGuard)
+@Controller('webhooks/vapi')
+export class VapiController {
+  constructor(private readonly calls: CallsService) {}
+
+  @HttpCode(200)
+  @Post()
+  async event(
+    @Body({ schema: vapiEventSchema })
+    { message }: z.output<typeof vapiEventSchema>,
+  ) {
+    return (await this.calls.event(message)) ?? {};
+  }
+
+  /** Vapi treats this as a language model and speaks whatever it streams. */
+  @Post('llm/chat/completions')
+  async answer(
+    @Body({ schema: vapiTurnSchema }) turn: VapiTurn,
+    @Res() response: Response,
+  ) {
+    const stream = new CompletionStream(response, turn.call.id);
+    await this.calls.turn(turn, (text) => stream.say(text));
+    stream.end();
+  }
+}

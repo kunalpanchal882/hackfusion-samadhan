@@ -27,7 +27,11 @@ import {
   OTP_WINDOW_MS,
 } from '../../../constants/auth.js';
 import { otpSms } from '../../../constants/notifications/auth-messages.js';
-import type { User } from '../../../generated/prisma/client.js';
+import type {
+  OtpPurpose,
+  Prisma,
+  User,
+} from '../../../generated/prisma/client.js';
 import { SmsSender } from '../../../integrations/sms/sms.sender.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { type NewSession, SessionsService } from './sessions.service.js';
@@ -45,15 +49,15 @@ export class OtpService {
   ) {}
 
   /** Behaves the same whether or not the phone has an account. */
-  async request({
-    phone,
-    language,
-  }: z.output<typeof otpRequestSchema>): Promise<OtpChallengeResponse> {
+  async request(
+    { phone, language }: z.output<typeof otpRequestSchema>,
+    purpose: OtpPurpose = 'SIGN_IN',
+  ): Promise<OtpChallengeResponse> {
     if (!this.env.OTP_ALLOWED_PREFIXES.some((p) => phone.startsWith(p))) {
       throw new BadRequestException('This country code is not supported');
     }
     const code = this.crypto.randomOtp();
-    const challenge = await this.createChallenge(phone, code);
+    const challenge = await this.createChallenge(phone, code, purpose);
     await this.deliver(challenge.id, phone, language, code);
     return {
       challengeId: challenge.id,
@@ -62,16 +66,38 @@ export class OtpService {
   }
 
   /** Also gives the citizen any conversation they started as a guest on this device. */
-  async verify(
-    { challengeId, phone, code, language }: z.output<typeof otpVerifySchema>,
+  verify(
+    input: z.output<typeof otpVerifySchema>,
     guestTokenHash: string | null,
   ): Promise<{ user: User; session: NewSession }> {
+    return this.redeem(input, 'SIGN_IN', async (tx, user) => {
+      if (guestTokenHash) await claim(tx, { guestTokenHash }, user);
+      return { user, session: await this.sessions.create(user, tx) };
+    });
+  }
+
+  /** For a caller. Gives them this call's conversation, and no session. */
+  verifyCaller(
+    input: z.output<typeof otpVerifySchema>,
+    conversationId: string,
+  ): Promise<User> {
+    return this.redeem(input, 'CALL_VERIFICATION', async (tx, user) => {
+      await claim(tx, { id: conversationId }, user);
+      return user;
+    });
+  }
+
+  private async redeem<T>(
+    { challengeId, phone, code, language }: z.output<typeof otpVerifySchema>,
+    purpose: OtpPurpose,
+    accept: (tx: Prisma.TransactionClient, user: User) => Promise<T>,
+  ): Promise<T> {
     const invalid = () =>
       new UnauthorizedException('The code is wrong or has expired');
     const active = {
       id: challengeId,
       phoneHash: this.crypto.keyedHash('phone', phone),
-      purpose: 'SIGN_IN' as const,
+      purpose,
       consumedAt: null,
       invalidatedAt: null,
       expiresAt: { gt: new Date() },
@@ -112,17 +138,11 @@ export class OtpService {
           data: { phoneVerifiedAt: new Date() },
         });
       }
-      if (guestTokenHash) {
-        await tx.conversation.updateMany({
-          where: { guestTokenHash, citizenId: null },
-          data: { citizenId: user.id, guestTokenHash: null },
-        });
-      }
-      return { user, session: await this.sessions.create(user, tx) };
+      return accept(tx, user);
     });
   }
 
-  private createChallenge(phone: string, code: string) {
+  private createChallenge(phone: string, code: string, purpose: OtpPurpose) {
     const phoneHash = this.crypto.keyedHash('phone', phone);
     return this.prisma.$transaction(async (tx) => {
       // Serialize requests for one phone so parallel calls cannot pass the send limits.
@@ -153,7 +173,7 @@ export class OtpService {
         data: {
           id,
           phoneHash,
-          purpose: 'SIGN_IN',
+          purpose,
           codeHash: this.hashCode(id, code),
           createdAt: new Date(now),
           expiresAt: new Date(now + OTP_TTL_MS),
@@ -186,3 +206,13 @@ export class OtpService {
     return this.crypto.keyedHash('otp', `${challengeId}:${code}`);
   }
 }
+
+const claim = (
+  tx: Prisma.TransactionClient,
+  which: { guestTokenHash: string } | { id: string },
+  user: User,
+) =>
+  tx.conversation.updateMany({
+    where: { ...which, citizenId: null },
+    data: { citizenId: user.id, guestTokenHash: null },
+  });

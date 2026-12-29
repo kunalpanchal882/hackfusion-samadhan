@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { RequestMethod, StandardSchemaValidationPipe } from '@nestjs/common';
+import { json } from 'express';
 import { ENV } from './config/config.module.js';
 import type { Env } from './config/env.js';
 
@@ -9,6 +10,10 @@ export function setupApp(app: NestExpressApplication) {
   // Browsers reach the API through the Next.js server. Rate limits need the visitor's address,
   // and only a proxy on this machine or private network may state it.
   app.set('trust proxy', 'loopback, uniquelocal');
+  // Vapi repeats the whole call so far in every request.
+  app.use('/api/v1/webhooks/vapi', json({ limit: '2mb' }));
+  // Nest leaves out its own parser once it finds one, so the other routes need it here.
+  app.useBodyParser('json');
   app.enableCors({
     origin: new URL(env.FRONTEND_URL).origin,
     credentials: true,

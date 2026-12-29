@@ -55,6 +55,8 @@ export class ChatService {
               id: textId,
               delta: event.delta,
             });
+          } else if (event.type === 'step') {
+            return;
           } else if (event.name === 'activity') {
             writer.write({
               type: 'data-activity',

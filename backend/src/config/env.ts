@@ -42,6 +42,11 @@ const envSchema = z
     /** `off` hides the channel. `baileys` uses an account that an admin links with a QR code. */
     WHATSAPP_DRIVER: z.enum(['off', 'mock', 'baileys']).default('mock'),
 
+    /** Lets Vapi reach us for phone calls. Without it there is no phone channel. */
+    VAPI_WEBHOOK_SECRET: z.string().min(32).optional(),
+    /** Azure voice of the helpline. It must read Marathi, Hindi and English. */
+    PHONE_VOICE: z.string().default('mr-IN-AarohiNeural'),
+
     /** Provider and models for chat and case sorting. Embeddings always use Gemini. */
     AGENT_PROVIDER: z.enum(['openai', 'google', 'anthropic']).default('openai'),
     AGENT_MODEL: z.string().default('gpt-6-astra'),

@@ -1,13 +1,13 @@
 import type { Language } from '@hackfusion/shared';
 import { Injectable } from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
+import { guessLanguage } from '../../../common/language.js';
 import type { User } from '../../../generated/prisma/client.js';
 import type { InboundWhatsApp } from '../../../integrations/whatsapp/whatsapp.sender.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import type { Viewer } from '../../cases/decorators/viewer.js';
 import { ConversationsService } from '../../cases/services/conversations.service.js';
-import { guessLanguage } from '../domain/commands.js';
 import { HANDOFF_PROVIDER } from './handoff.service.js';
 
 const PROVIDER = 'whatsapp';
@@ -57,10 +57,7 @@ export class ContactsService {
     { viewer, conversationId }: Contact,
     language: Language,
   ): Promise<void> {
-    await this.prisma.conversation.update({
-      where: { id: conversationId },
-      data: { language },
-    });
+    await this.conversations.setLanguage(conversationId, language);
     if (viewer.actor) {
       await this.prisma.user.update({
         where: { id: viewer.actor.userId },

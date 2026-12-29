@@ -15,9 +15,17 @@ import type {
   CommunicationChannel as Channel,
   Conversation as ConversationRecord,
   Message,
+  MessageType,
 } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { conversationScope, type Viewer } from '../decorators/viewer.js';
+
+/** Where a message came in or went out, when that is not the website. */
+export interface MessageOrigin {
+  channel: Channel;
+  type?: MessageType;
+  callSessionId?: string;
+}
 
 const RESUME_WITHIN_MS = 24 * 3_600_000;
 
@@ -137,11 +145,18 @@ export class ConversationsService {
     });
   }
 
+  async setLanguage(id: string, language: Language): Promise<void> {
+    await this.prisma.conversation.update({
+      where: { id },
+      data: { language },
+    });
+  }
+
   async addReply(
     id: string,
     replyToId: string,
     content: string,
-    channel: Channel = 'WEB',
+    origin: MessageOrigin = { channel: 'WEB' },
   ) {
     const { language } = await this.prisma.conversation.update({
       where: { id },
@@ -154,8 +169,8 @@ export class ConversationsService {
         role: 'ASSISTANT',
         direction: 'OUTBOUND',
         language,
-        channel,
         content,
+        ...origin,
       },
     });
   }
@@ -164,11 +179,11 @@ export class ConversationsService {
     viewer: Viewer,
     id: string,
     { content, clientMessageId }: z.output<typeof addMessageSchema>,
-    channel: Channel = 'WEB',
+    origin: MessageOrigin = { channel: 'WEB' },
   ): Promise<ChatMessage> {
     const { language } = await this.assertOwn(viewer, id);
     const key = {
-      provider: channel.toLowerCase(),
+      provider: origin.channel.toLowerCase(),
       // Scoped to the conversation, so one device's ID can never match another's message.
       providerMessageId: `${id}:${clientMessageId}`,
     };
@@ -181,8 +196,8 @@ export class ConversationsService {
         role: 'CITIZEN',
         direction: 'INBOUND',
         language,
-        channel,
         content,
+        ...origin,
       },
       update: {},
     });

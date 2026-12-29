@@ -1,6 +1,7 @@
 import { ChatLimit } from './chat-limit.js';
-import { guessLanguage, readChoice, readCommand } from './commands.js';
-import { fill } from './summary.js';
+import { fill } from '../../../common/fill.js';
+import { guessLanguage } from '../../../common/language.js';
+import { readChoice, readCommand } from './commands.js';
 import { matchAnswer, type Waiting } from './waiting.js';
 
 describe('readCommand', () => {

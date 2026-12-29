@@ -133,6 +133,11 @@ export class OversightService {
         detail: failures('WHATSAPP'),
       },
       {
+        name: 'Phone calls',
+        mode: setUp(env.VAPI_WEBHOOK_SECRET),
+        detail: null,
+      },
+      {
         name: 'Assistant',
         mode: setUp(this.models.language('main')),
         detail: `${env.AGENT_PROVIDER}, ${env.AGENT_MODEL}`,

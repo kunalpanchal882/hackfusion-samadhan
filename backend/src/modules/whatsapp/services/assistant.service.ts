@@ -26,7 +26,7 @@ export class AssistantService {
       viewer,
       conversationId,
       { content: text.slice(0, 5000), clientMessageId: messageId },
-      'WHATSAPP',
+      { channel: 'WHATSAPP' },
     );
     let runId: string;
     try {
