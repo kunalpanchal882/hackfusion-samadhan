@@ -125,6 +125,25 @@ export const STAFF_MESSAGES = {
       'अशी प्रकरणे अनेकदा उशिरा पूर्ण झाली. {{dueDate}} पूर्वी प्रकरण {{ref}} तपासा.',
     ],
   ),
+  'evidence.review': text(
+    [
+      'Repair photos need review',
+      'The photo check on case {{ref}} was not conclusive. Please look at the photos.',
+    ],
+    [
+      'मरम्मत की तस्वीरों की जाँच करें',
+      'केस {{ref}} की तस्वीरों की जाँच निर्णायक नहीं रही। कृपया तस्वीरें देखें।',
+    ],
+    [
+      'दुरुस्तीचे फोटो तपासा',
+      'प्रकरण {{ref}} च्या फोटोंची तपासणी निर्णायक ठरली नाही. कृपया फोटो पाहा.',
+    ],
+  ),
+  'evidence.decided': text(
+    ['Photos reviewed', 'A supervisor reviewed your photos on case {{ref}}.'],
+    ['तस्वीरों की समीक्षा हुई', 'पर्यवेक्षक ने केस {{ref}} की आपकी तस्वीरें देख ली हैं।'],
+    ['फोटो तपासले', 'पर्यवेक्षकाने प्रकरण {{ref}} मधील तुमचे फोटो तपासले आहेत.'],
+  ),
   'case.disputed': text(
     [
       'Citizen disputed the fix',

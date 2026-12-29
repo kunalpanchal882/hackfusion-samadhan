@@ -44,13 +44,25 @@ export class SessionsService {
     return { token, expiresAt };
   }
 
-  /** Reads role and department fresh each time, so access changes apply at once. */
   async resolve(request: Request): Promise<Actor | null> {
     const token = readCookie(request, SESSION_COOKIE);
-    if (!token) return null;
+    return token
+      ? this.find({ tokenHash: this.crypto.hashToken(token) })
+      : null;
+  }
+
+  /** For a token that was issued from this session. Ends with the session. */
+  resolveById(sessionId: string): Promise<Actor | null> {
+    return this.find({ id: sessionId });
+  }
+
+  /** Reads role and department fresh each time, so access changes apply at once. */
+  private async find(
+    which: { tokenHash: string } | { id: string },
+  ): Promise<Actor | null> {
     const session = await this.prisma.session.findFirst({
       where: {
-        tokenHash: this.crypto.hashToken(token),
+        ...which,
         revokedAt: null,
         expiresAt: { gt: new Date() },
         user: { disabledAt: null },

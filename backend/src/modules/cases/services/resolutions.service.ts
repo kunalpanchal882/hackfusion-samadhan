@@ -17,6 +17,7 @@ import { isSettled } from '../../tasks/domain/task-rules.js';
 import { type Answers, awaitReply, policyTerms } from '../domain/case-rules.js';
 import { CaseChangesService } from './case-changes.service.js';
 import { CaseQueriesService } from './case-queries.service.js';
+import { assertEvidence } from './evidence-gate.js';
 import { EscalationService } from './escalation.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -49,7 +50,7 @@ export class ResolutionsService {
           `Finish these tasks first: ${unfinished.map((t) => t.title).join(', ')}`,
         );
       }
-      await this.assertEvidence(tx, item);
+      await assertEvidence(tx, item);
       const now = this.clock.now();
       const resolution = await tx.resolution.create({
         data: {
@@ -252,29 +253,5 @@ export class ResolutionsService {
       reason: 'The citizen disputed the resolution.',
       now,
     });
-  }
-
-  /** After a dispute, only photos taken for the new attempt count. */
-  private async assertEvidence(tx: Tx, item: Grievance) {
-    if (item.evidenceMode !== 'BEFORE_AFTER') return;
-    const last = await tx.resolution.findFirst({
-      where: { grievanceId: item.id },
-      orderBy: { resolvedAt: 'desc' },
-    });
-    const photos = await tx.attachment.findMany({
-      where: { grievanceId: item.id, mimeType: { startsWith: 'image/' } },
-      select: { purpose: true, createdAt: true },
-    });
-    const before = photos.some((p) => p.purpose === 'BEFORE_RESOLUTION');
-    const after = photos.some(
-      (p) =>
-        p.purpose === 'AFTER_RESOLUTION' &&
-        (!last || p.createdAt > last.resolvedAt),
-    );
-    if (!before || !after) {
-      throw new ConflictException(
-        `Add ${!before ? 'a "before" photo' : ''}${!before && !after ? ' and ' : ''}${!after ? 'a new "after" photo' : ''} first`,
-      );
-    }
   }
 }

@@ -39,6 +39,12 @@ export const TRIAGE_TRIGGER = 'CASE_SUBMITTED';
 export const queueTriage = (tx: Tx, grievanceId: string) =>
   tx.agentRun.create({ data: { grievanceId, trigger: TRIAGE_TRIGGER } });
 
+/** Marks agent runs that check repair photos. */
+export const EVIDENCE_TRIGGER = 'EVIDENCE_ADDED';
+
+export const queueEvidenceCheck = (tx: Tx, grievanceId: string) =>
+  tx.agentRun.create({ data: { grievanceId, trigger: EVIDENCE_TRIGGER } });
+
 export const INBOX_CHANNEL = 'inbox_changed';
 
 /** Tells the citizen's open pages that a conversation or its draft changed. */

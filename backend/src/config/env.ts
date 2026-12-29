@@ -7,6 +7,8 @@ const envSchema = z
       .default('development'),
     PORT: z.coerce.number().int().positive().default(3001),
     DATABASE_URL: z.string().min(1),
+    /** Public address of this server, without a path. */
+    API_URL: z.url().default('http://localhost:3001'),
     FRONTEND_URL: z.url().default('http://localhost:3000'),
     AUTH_SECRET: z.string().min(32),
     /** Comma-separated dialling prefixes allowed to receive codes. Limits SMS fraud. */
@@ -45,6 +47,11 @@ const envSchema = z
     /** Full-duplex browser voice. Uses OPENAI_API_KEY. */
     LIVE_MODEL: z.string().default('gpt-live-1.2'),
     LIVE_VOICE: z.string().default('marin'),
+
+    /** Traces of agent runs. They carry no complaint text. */
+    LANGFUSE_PUBLIC_KEY: z.string().optional(),
+    LANGFUSE_SECRET_KEY: z.string().optional(),
+    LANGFUSE_BASE_URL: z.url().default('https://cloud.langfuse.com'),
 
     EMAIL_DRIVER: z.enum(['mock', 'emailjs']).default('mock'),
     EMAILJS_SERVICE_ID: z.string().optional(),

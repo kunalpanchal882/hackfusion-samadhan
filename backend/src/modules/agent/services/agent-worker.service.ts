@@ -8,18 +8,25 @@ import {
 import { ENV } from '../../../config/config.module.js';
 import type { Env } from '../../../config/env.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
-import { TRIAGE_TRIGGER } from '../../case-core/case-events.js';
+import {
+  EVIDENCE_TRIGGER,
+  TRIAGE_TRIGGER,
+} from '../../case-core/case-events.js';
+import { EvidenceCheckService } from './evidence-check.service.js';
+import { AgentRunsService } from './agent-runs.service.js';
 import { TriageService } from './triage.service.js';
 
-/** Works through submitted cases. `AgentRun` is the queue. */
+/** Does background work on cases. `AgentRun` is the queue, and `trigger` names the job. */
 @Injectable()
-export class TriageWorkerService {
-  private readonly logger = new Logger(TriageWorkerService.name);
+export class AgentWorkerService {
+  private readonly logger = new Logger(AgentWorkerService.name);
   private running = false;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly runs: AgentRunsService,
     private readonly triage: TriageService,
+    private readonly evidence: EvidenceCheckService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -31,7 +38,7 @@ export class TriageWorkerService {
     try {
       while (await this.run());
     } catch (error) {
-      this.logger.error(`Triage worker failed: ${(error as Error).name}`);
+      this.logger.error(`Agent worker failed: ${(error as Error).name}`);
     } finally {
       this.running = false;
     }
@@ -41,28 +48,31 @@ export class TriageWorkerService {
   async run(): Promise<boolean> {
     const leaseUntil = new Date(Date.now() + TRIAGE_LEASE_MS);
     const [run] = await this.prisma.$queryRaw<
-      { id: string; grievanceId: string; attempts: number }[]
+      { id: string; grievanceId: string; trigger: string; attempts: number }[]
     >`
       UPDATE "AgentRun"
       SET status = 'RUNNING', attempts = attempts + 1, "leaseUntil" = ${leaseUntil},
           "startedAt" = coalesce("startedAt", now())
       WHERE id = (
         SELECT id FROM "AgentRun"
-        WHERE trigger = ${TRIAGE_TRIGGER}
+        WHERE trigger IN (${TRIAGE_TRIGGER}, ${EVIDENCE_TRIGGER})
           AND ((status = 'QUEUED' AND "nextAttemptAt" <= now())
             OR (status = 'RUNNING' AND "leaseUntil" < now()))
         ORDER BY "createdAt" LIMIT 1 FOR UPDATE SKIP LOCKED
       )
-      RETURNING id, "grievanceId", attempts`;
+      RETURNING id, "grievanceId", trigger, attempts`;
     if (!run) return false;
     try {
       // A new attempt replaces the steps of an interrupted one.
       if (run.attempts > 1) await this.clearSteps(run.id);
-      await this.triage.run(run.id, run.grievanceId);
+      const job = run.trigger === TRIAGE_TRIGGER ? this.triage : this.evidence;
+      await this.runs.traced(run.id, run.trigger.toLowerCase(), () =>
+        job.run(run.id, run.grievanceId),
+      );
       await this.finish(run.id, null, null);
     } catch (error) {
       const name = error instanceof Error ? error.name : 'UnknownError';
-      this.logger.warn(`Triage run ${run.id} failed: ${name}`);
+      this.logger.warn(`${run.trigger} run ${run.id} failed: ${name}`);
       const wait = TRIAGE_RETRY_AFTER_MS[run.attempts - 1];
       await this.finish(
         run.id,
@@ -80,6 +90,7 @@ export class TriageWorkerService {
       actions: { none: {} },
       alerts: { none: {} },
       resolutions: { none: {} },
+      evidenceReviews: { none: {} },
     };
     await this.prisma.$transaction(async (tx) => {
       await tx.retrievedCase.deleteMany({ where: { step: unused } });

@@ -16,9 +16,11 @@ import {
   MAX_FILES_PER_CASE,
 } from '../../../constants/cases.js';
 import type { Attachment } from '../../../generated/prisma/client.js';
+import { ImageInspector } from '../../../integrations/images/image-inspector.js';
 import { FileStorage } from '../../../integrations/storage/file-storage.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { isFinished } from '../../case-core/case-status.js';
+import { queueEvidenceCheck } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
 
@@ -32,6 +34,7 @@ export class AttachmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: FileStorage,
+    private readonly images: ImageInspector,
     private readonly clock: ClockService,
   ) {}
 
@@ -51,6 +54,8 @@ export class AttachmentsService {
     assertPurpose(viewer, purpose, taskId);
     const mimeType = await detectType(file.buffer, purpose);
 
+    const isImage = mimeType.startsWith('image/');
+    const facts = isImage ? await this.images.inspect(file.buffer) : {};
     const sha256 = createHash('sha256').update(file.buffer).digest('hex');
     const storageKey = await this.storage.save(file.buffer);
     let saved = false;
@@ -78,8 +83,9 @@ export class AttachmentsService {
           throw new ConflictException('This case has too many files');
         }
         if (taskId) assertOwnTask(viewer, item.tasks, taskId);
-        return tx.attachment.create({
+        const created = await tx.attachment.create({
           data: {
+            ...facts,
             grievanceId,
             taskId,
             purpose,
@@ -95,6 +101,8 @@ export class AttachmentsService {
             createdAt: this.clock.now(),
           },
         });
+        if (isRepairPhoto(purpose)) await queueEvidenceCheck(tx, grievanceId);
+        return created;
       });
       saved = attachment.storageKey === storageKey;
       return toAttachment(attachment);

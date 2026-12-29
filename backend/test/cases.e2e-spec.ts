@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type {
   CaseDetail,
   CaseTasks,
+  EvidenceReview,
   OtpChallengeResponse,
   TimelineEntry,
 } from '@hackfusion/shared';
 import request from 'supertest';
 import { ClockService } from '../src/modules/clock/services/clock.service.js';
+import { AgentWorkerService } from '../src/modules/agent/services/agent-worker.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { policyFiles, v1 } from './policy-fixtures.js';
@@ -87,6 +89,20 @@ describe('Complaint from draft to closure (e2e)', () => {
       note: 'Filled and rolled',
     }).expect(200);
   };
+  /** Runs the photo check. Without a model it cannot be sure, so a supervisor accepts. */
+  const acceptPhotos = async (id: string) => {
+    while (await ctx.app.get(AgentWorkerService).run());
+    const response = await http()
+      .get(`${API}/grievances/${id}/evidence-reviews`)
+      .set('Cookie', supervisor.cookie)
+      .expect(200);
+    const [latest] = response.body as EvidenceReview[];
+    expect(latest.verdict).toBe('NEEDS_MORE_EVIDENCE');
+    await post(supervisor, `/evidence-reviews/${latest.id}/decide`, {
+      accept: true,
+      note: 'Checked on site',
+    }).expect(200);
+  };
   const resolve = (who: Person, id: string) =>
     post(who, `/grievances/${id}/resolutions`, {
       description: 'The pothole was filled and levelled.',
@@ -96,6 +112,7 @@ describe('Complaint from draft to closure (e2e)', () => {
     await finishWork(officer, id);
     await upload(officer, id, 'BEFORE_RESOLUTION').expect(201);
     await upload(officer, id, 'AFTER_RESOLUTION').expect(201);
+    await acceptPhotos(id);
     const response = await resolve(officer, id).expect(200);
     return response.body as CaseDetail;
   };
@@ -360,6 +377,8 @@ describe('Complaint from draft to closure (e2e)', () => {
       expect((missing.body as { message: string }).message).toMatch(/photo/);
       await upload(officer, id, 'BEFORE_RESOLUTION').expect(201);
       await upload(officer, id, 'AFTER_RESOLUTION').expect(201);
+      await resolve(officer, id).expect(409);
+      await acceptPhotos(id);
       await resolve(officer, id).expect(200);
     });
 
@@ -491,6 +510,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       await finishWork(officer, item.id);
       await resolve(officer, item.id).expect(409);
       await upload(officer, item.id, 'AFTER_RESOLUTION').expect(201);
+      await acceptPhotos(item.id);
       const second = await resolve(officer, item.id).expect(200);
       const closed = await answer(second.body as CaseDetail, 'CONFIRM');
       expect(closed.body).toMatchObject({

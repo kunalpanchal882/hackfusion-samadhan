@@ -21,7 +21,7 @@ Live updates and message sending work with several backend processes. The rate l
 - The Prisma schema has 44 models. Five migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0 to 3 are built and tested. Phase 4 has the assistant, live voice and the checks after submission. Photo checks, MCP and tracing are still open. The starter `/users` routes and page are gone.
+- Phases 0 to 4 are built. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -203,6 +203,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /admin/deliveries`, `POST /admin/deliveries/:id/retry` | Failed notifications |
 | `GET /admin/audit`, `GET /admin/agent-runs` | Oversight |
 | `GET /admin/integrations`, `POST /admin/integrations/whatsapp/pair` | Health and pairing |
+| `GET /grievances/:id/evidence-reviews`, `POST /evidence-reviews/:id/decide` | Staff: see the photo check. Supervisor: accept or reject. |
 | `POST /webhooks/vapi` | Signed call events |
 | `POST /admin/deadline-checks` | Run deadline and reminder checks now |
 | `GET /health` | Process and database |
@@ -229,26 +230,19 @@ Category rules change only through policy versions, so `/admin/categories` edits
 
 ## 7. MCP server
 
-Endpoint: `POST /mcp`, Streamable HTTP.
+Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 
-| Tool | Scope |
+| Tool | For |
 |---|---|
-| `get_conversation_context` | `intake` |
-| `search_categories`, `search_departments`, `resolve_locality` | `intake` |
-| `create_or_update_draft`, `get_draft`, `cancel_draft` | `intake` |
-| `request_submission_confirmation`, `submit_draft` | `intake`, verified citizen |
-| `list_my_grievances`, `get_grievance_status` | `citizen:read`, verified |
-| `respond_to_resolution` | `citizen:write`, verified |
-| `request_whatsapp_handoff`, `request_human_help` | `intake` |
-| `list_queue`, `get_case`, `find_similar_cases` | `staff:read` |
-| `post_progress`, `propose_resolution`, `request_transfer` | `staff:write` |
+| `list_categories`, `list_complaints`, `get_complaint` | Citizen |
+| `create_draft`, `update_draft`, `answer_questions` | Citizen |
+| `list_tasks`, `get_case`, `get_ai_review` | Staff |
+| `publish_update`, `request_transfer` | Staff |
 
-- Tools never accept a user ID, role or phone number as input. Identity comes only from the token.
-- `submit_draft` needs an unexpired confirmation and the matching `draftVersion`. The model cannot submit on its own judgement.
-- No tool accepts or returns an OTP code. Phone callers enter it on the keypad, outside the AI transcript.
-- Tool results are redacted for the caller's scope.
-
-**To verify in phase 5:** whether Vapi passes a call identifier with each MCP request. We need it to know which conversation is calling. If it does not, Vapi uses its server-tools webhook, which calls the same services.
+- `POST /mcp-tokens` gives a signed-in citizen or staff member a token for one hour. It names their session, so signing out ends it. Admins get none.
+- Tools never accept a user ID or role. Rights are read again on every request.
+- No tool submits, resolves, approves or accepts evidence. People do that in the app.
+- Chat, live voice and WhatsApp run inside the backend and call the services directly. Whether Vapi can use MCP is still to be checked in phase 5.
 
 ## 7A. Policy engine (built)
 
@@ -321,6 +315,20 @@ The gate reads the category master again just before acting. The model can make 
 - Protected cases skip the triage models completely.
 - `AgentStep.explanation` stores a short reason, not private model reasoning.
 - Each action writes an `AuditLog` row with actor `AI_SYSTEM` and the step ID.
+
+### Repair photos (built)
+
+For `BEFORE_AFTER` categories, uploading a repair photo queues a check. A case cannot be resolved until the latest pair is plausible or a person accepts it.
+
+- **Facts first.** Exact and near copies in this and other cases, capture time and location come from the file. The vision model only adds what it sees, and cannot overrule a fact.
+- **Verdicts.** `SUSPICIOUS` for any contradiction. `PLAUSIBLE` needs a capture time and a clear comparison. Everything else is `NEEDS_MORE_EVIDENCE`. Missing data is never called suspicious.
+- **People decide.** A supervisor or senior officer accepts or rejects. Nobody reviews their own photo.
+- **Known limit.** On generated scenes, the copy check found every resized copy and light crop, 83% of crops to three quarters and few crops to half, with no false match in 1,770 unrelated pairs. Real photos still need a test.
+- Photos of protected cases go to no model. Other photos are sent without their location and camera data.
+
+### Tracing (built)
+
+With Langfuse keys, each run is one trace with model names, token counts and timing. Prompts, replies and tool data are not recorded.
 
 ### Model configuration
 
@@ -439,7 +447,7 @@ Each phase ends with something that can be run and tested.
 | **2A. Policy and tasks** (done) | Live policy versions, department tasks, loop stopping, senior officer role, demo clock | Demo checks for extensions 1 and 3 pass |
 | **2B. Core case flow** (done) | Conversations, drafts, answers, confirmation, state machine, attachments, resolution, dispute, escalation, retry-safe submission, reminders | Demo checks for extensions 5 and 7 pass through REST with no AI |
 | **3. Notifications** (done) | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
-| **4. Agent and MCP** | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
+| **4. Agent and MCP** (done) | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
 | **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
 | **6. Operations** | Duplicates, incidents, hotspots, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end. The demo check for extension 6 passes. |
 

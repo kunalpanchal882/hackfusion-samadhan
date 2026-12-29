@@ -8,7 +8,9 @@ import { AiReviewService } from './services/ai-review.service.js';
 import { CaseAssessmentService } from './services/case-assessment.service.js';
 import { CaseSearchService } from './services/case-search.service.js';
 import { TriageChangesService } from './services/triage-changes.service.js';
-import { TriageWorkerService } from './services/triage-worker.service.js';
+import { AgentWorkerService } from './services/agent-worker.service.js';
+import { EvidenceCheckService } from './services/evidence-check.service.js';
+import { PhotoComparisonService } from './services/photo-comparison.service.js';
 import { TriageService } from './services/triage.service.js';
 import { AgentRunsService } from './services/agent-runs.service.js';
 import { CallSessionsService } from './services/call-sessions.service.js';
@@ -28,7 +30,9 @@ import { LiveSessionsService } from './services/live-sessions.service.js';
     CaseSearchService,
     TriageChangesService,
     TriageService,
-    TriageWorkerService,
+    AgentWorkerService,
+    EvidenceCheckService,
+    PhotoComparisonService,
     CallSessionsService,
     ChatService,
     IntakeAgentService,
@@ -36,5 +40,6 @@ import { LiveSessionsService } from './services/live-sessions.service.js';
     LiveDelegationService,
     LiveSessionsService,
   ],
+  exports: [AiReviewService],
 })
 export class AgentModule {}

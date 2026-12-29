@@ -29,6 +29,8 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // MCP checks its own token and scopes before a tool runs. See modules/mcp.
+    if (context.getType<string>() === 'mcp') return true;
     const request = context.switchToHttp().getRequest<RequestWithActor>();
     const targets = [context.getHandler(), context.getClass()];
 

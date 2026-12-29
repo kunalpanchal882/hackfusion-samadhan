@@ -80,13 +80,21 @@ Needs the browser page, a microphone and HTTPS or localhost.
 - [ ] On V2, a routine question gets an automatic answer that is true and polite. Disputing it reopens the case.
 - [ ] Is a confidence limit of 0.85 right? Compare the model's confidence with ten human judgements.
 
-## 7. Privacy
+## 7. Photos and outside agents
+
+- [ ] A photo straight from an Android phone and an iPhone keeps its time and location after upload
+- [ ] Note what WhatsApp and the browser camera remove. Photos without a time always go to a supervisor.
+- [ ] Try ten real copies: resized, cropped, screenshot, photo of a screen. Write down the ones that are missed.
+- [ ] Try ten honest before and after pairs. Write down any that are called suspicious.
+- [ ] Connect an MCP client with a token from `POST /api/v1/mcp-tokens`. It can prepare a draft and cannot submit it.
+
+## 8. Privacy
 
 - [ ] Staff cannot see the citizen's name or phone on a protected case
 - [ ] The Langfuse trace shows no complaint text, name or phone number
 - [ ] The backend log shows no code, phone number or complaint text when real drivers are on
 
-## 8. Language review
+## 9. Language review
 
 - [ ] A native speaker checked the Hindi texts
 - [ ] A native speaker checked the Marathi texts

@@ -41,7 +41,7 @@ export class CryptoService {
   }
 
   /** `purpose` keeps hashes of the same value from matching across uses. */
-  keyedHash(purpose: 'phone' | 'email' | 'otp', value: string): string {
+  keyedHash(purpose: 'phone' | 'email' | 'otp' | 'mcp', value: string): string {
     return createHmac('sha256', this.env.AUTH_SECRET)
       .update(`${purpose}:${value}`)
       .digest('hex');

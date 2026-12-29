@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AiReview, CaseDetail } from '@hackfusion/shared';
 import request from 'supertest';
 import { EMBEDDING_MODEL } from '../src/integrations/ai/model-registry.js';
-import { TriageWorkerService } from '../src/modules/agent/services/triage-worker.service.js';
+import { AgentWorkerService } from '../src/modules/agent/services/agent-worker.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { v1 } from './policy-fixtures.js';
@@ -54,7 +54,7 @@ describe('Checks after submission (e2e)', () => {
     'Bhokar',
   ];
   const http = () => request(ctx.app.getHttpServer());
-  const work = () => ctx.app.get(TriageWorkerService).run();
+  const work = () => ctx.app.get(AgentWorkerService).run();
 
   const submit = async (fields: object = {}, who = citizen) => {
     const draft = await http()

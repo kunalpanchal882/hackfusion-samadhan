@@ -53,7 +53,9 @@ export class IntakeAgentService {
       ctx.emit({ type: 'text', delta });
     };
     try {
-      for await (const delta of this.stream(runId, ctx, spoken)) say(delta);
+      await this.runs.traced(runId, 'intake', async () => {
+        for await (const delta of this.stream(runId, ctx, spoken)) say(delta);
+      });
       if (!text.trim()) throw new EmptyReplyError();
       await this.runs.finish(runId, null);
     } catch (error) {
