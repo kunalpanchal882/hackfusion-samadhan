@@ -24,8 +24,13 @@ const envSchema = z
     /** Lets an admin shift case deadlines for a demo. */
     DEMO_CLOCK: z.stringbool().default(false),
 
-    /** Private folder for uploaded evidence. Never serve it directly. */
+    /** Where uploaded evidence is kept. Private in both cases. */
+    STORAGE_DRIVER: z.enum(['local', 'r2']).default('local'),
     UPLOAD_DIR: z.string().default('./uploads'),
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_BUCKET: z.string().optional(),
+    R2_ACCESS_KEY_ID: z.string().optional(),
+    R2_SECRET_ACCESS_KEY: z.string().optional(),
 
     SMS_DRIVER: z.enum(['mock', 'twilio']).default('mock'),
     TWILIO_ACCOUNT_SID: z.string().optional(),
@@ -71,6 +76,17 @@ const envSchema = z
         }
       }
     };
+    if (env.STORAGE_DRIVER === 'r2') {
+      requireKeys(
+        [
+          'R2_ACCOUNT_ID',
+          'R2_BUCKET',
+          'R2_ACCESS_KEY_ID',
+          'R2_SECRET_ACCESS_KEY',
+        ],
+        'STORAGE_DRIVER=r2',
+      );
+    }
     if (env.SMS_DRIVER === 'twilio') {
       requireKeys(
         ['TWILIO_ACCOUNT_SID', 'TWILIO_API_KEY', 'TWILIO_API_SECRET'],

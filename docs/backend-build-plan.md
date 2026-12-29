@@ -387,7 +387,7 @@ One `transition()` function owns every change. In a single transaction it checks
 - **Sensitive cases need review first.** No department starts work before an officer in the lead department reviews the case.
 - **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. After a dispute, the lead task reopens and a new "after" photo is needed.
 - **Protected cases** hide the citizen from staff and remove phone numbers and emails from the text. Names typed in the text are not detected yet.
-- **Files** are identified by content and stored privately in `UPLOAD_DIR`.
+- **Files** are identified by content and stored privately in `UPLOAD_DIR`, or in a private Cloudflare R2 bucket when `STORAGE_DRIVER=r2`.
 
 WhatsApp and voice confirmations will use `ConfirmationRequest` and call the same `submit` and `respond` services.
 

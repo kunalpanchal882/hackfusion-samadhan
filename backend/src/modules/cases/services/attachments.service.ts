@@ -122,7 +122,7 @@ export class AttachmentsService {
     return {
       mimeType: file.mimeType,
       sizeBytes: Number(file.sizeBytes),
-      content: this.storage.read(file.storageKey),
+      content: await this.storage.read(file.storageKey),
     };
   }
 }

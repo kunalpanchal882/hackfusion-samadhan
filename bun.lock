@@ -21,6 +21,7 @@
         "@nestjs/mcp": "^1.1.0",
         "@nestjs/platform-express": "^12.0.1",
         "@nestjs/schedule": "^12.0.5",
+        "@nestjs/storage": "^1.0.0",
         "@nestjs/throttler": "^6.8.0",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/sdk-node": "^0.303.0",
@@ -436,6 +437,8 @@
     "@nestjs/schedule": ["@nestjs/schedule@12.0.5", "", { "dependencies": { "cron": "4.4.0" }, "peerDependencies": { "@nestjs/common": "^11.0.0 || ^12.0.0", "@nestjs/core": "^11.0.0 || ^12.0.0" } }, "sha512-EgcsKCy/DqQyRkDlo8NYYbAKAq9GOIwVMnDhCWyOxvcYcHWJeDmY9FGsjXTpiLlwfHOFvhbudmMHbTWBZkBufQ=="],
 
     "@nestjs/schematics": ["@nestjs/schematics@12.1.0", "", { "dependencies": { "@angular-devkit/core": "22.3.0", "@angular-devkit/schematics": "22.3.0", "@babel/parser": "^8.1.9", "@babel/types": "^8.1.8", "comment-json": "5.0.0", "jsonc-parser": "3.3.1", "pluralize": "8.0.0" }, "peerDependencies": { "prettier": "^3.0.0" }, "optionalPeers": ["prettier"] }, "sha512-WfR+Cw8oGSpo9NnSmTjqRAq+21GmSzcCo1PzQVtw8YNK1aCARdiw54bYq0S0mUMDSriloftbcBZDulzptpfxoQ=="],
+
+    "@nestjs/storage": ["@nestjs/storage@1.0.0", "", { "peerDependencies": { "@nestjs/common": "^12.1.0", "@nestjs/core": "^12.1.0", "reflect-metadata": "^0.1.13 || ^0.2.0" } }, "sha512-eNJwXh++0FiDKW2ee/Xz3EOd4on05URXeLywIfW5LgOltLqkhl2VXoUKhGiPt7R+BiSqQW8q59OEhwTtkF6RlA=="],
 
     "@nestjs/testing": ["@nestjs/testing@12.7.6", "", { "dependencies": { "tslib": "2.9.1" }, "peerDependencies": { "@nestjs/common": "^12.0.0", "@nestjs/core": "^12.0.0", "@nestjs/microservices": "^12.0.0", "@nestjs/platform-express": "^12.0.0" }, "optionalPeers": ["@nestjs/microservices", "@nestjs/platform-express"] }, "sha512-Ljim5odS1Qbe2f51oFOn/RHPqvBg8Y2LTcqS8589sS+MrrJA8Svb8MwvdTWyDBqiXQdfQOAvMYbkAr8CHjiBGg=="],
 

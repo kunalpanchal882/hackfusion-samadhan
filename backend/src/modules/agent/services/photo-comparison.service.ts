@@ -33,7 +33,7 @@ export class PhotoComparisonService {
     if (!model) return null;
     const pictures = await Promise.all(
       [before, after].map(async ({ storageKey }) =>
-        this.images.forModel(await buffer(this.storage.read(storageKey))),
+        this.images.forModel(await buffer(await this.storage.read(storageKey))),
       ),
     );
     const result = await generateText({

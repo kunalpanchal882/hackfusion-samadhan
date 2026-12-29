@@ -101,6 +101,11 @@ Needs the browser page, a microphone and HTTPS or localhost.
 - [ ] The Langfuse trace shows no complaint text, name or phone number
 - [ ] The backend log shows no code, phone number or complaint text when real drivers are on
 
+## 9b. File storage (Cloudflare R2)
+
+- [ ] With `STORAGE_DRIVER=r2`, a photo appears in the bucket after upload and opens in the app
+- [ ] The same photo cannot be opened from the bucket without signing in
+
 ## 10. Screens
 
 All five roles were checked in Edge against a test database. Still to check:
