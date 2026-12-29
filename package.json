@@ -1,0 +1,31 @@
+{
+  "name": "hackfusion",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "bun run build:shared && bun run --parallel --filter \"*\" dev",
+    "dev:backend": "bun run build:shared && bun run --filter @hackfusion/backend dev",
+    "dev:frontend": "bun run build:shared && bun run --filter @hackfusion/frontend dev",
+    "build": "bun run build:shared && bun run --filter @hackfusion/backend build && bun run --filter @hackfusion/frontend build",
+    "build:shared": "bun run --filter @hackfusion/shared build",
+    "typecheck": "bun run build:shared && bun run --filter \"*\" typecheck",
+    "lint": "bun run build:shared && bun run --filter \"*\" lint",
+    "test": "bun run build:shared && bun run --filter @hackfusion/backend test && bun run --filter @hackfusion/backend test:e2e",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "bun run --filter @hackfusion/backend db:migrate",
+    "db:studio": "bun run --filter @hackfusion/backend db:studio",
+    "postinstall": "bun run build:shared && bun run --filter @hackfusion/backend db:generate"
+  },
+  "trustedDependencies": [
+    "@prisma/engines",
+    "prisma",
+    "sharp",
+    "unrs-resolver"
+  ]
+}
