@@ -4,7 +4,15 @@ import {
   draftFieldsSchema,
   submitDraftSchema,
 } from '@hackfusion/shared';
-import { Body, Controller, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import type { z } from 'zod';
 import {
   type Actor,
@@ -13,6 +21,7 @@ import {
   Roles,
 } from '../../auth/decorators/actor.js';
 import { CurrentViewer, type Viewer } from '../decorators/viewer.js';
+import { CaseQueriesService } from '../services/case-queries.service.js';
 import { DraftsService } from '../services/drafts.service.js';
 import { SubmissionService } from '../services/submission.service.js';
 
@@ -21,7 +30,15 @@ export class DraftsController {
   constructor(
     private readonly drafts: DraftsService,
     private readonly submission: SubmissionService,
+    private readonly queries: CaseQueriesService,
   ) {}
+
+  /** For the report page: the open conversation with its messages and draft. */
+  @AllowGuest()
+  @Get('conversations/current')
+  current(@CurrentViewer() viewer: Viewer) {
+    return this.queries.currentConversation(viewer);
+  }
 
   @AllowGuest()
   @Post('grievances')

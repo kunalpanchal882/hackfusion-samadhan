@@ -21,6 +21,12 @@ export class CatalogController {
   }
 
   @Public()
+  @Get('talukas')
+  talukas() {
+    return this.catalog.talukas();
+  }
+
+  @Public()
   @Get('departments')
   departments() {
     return this.catalog.departments();

@@ -18,6 +18,8 @@ import type {
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { conversationScope, type Viewer } from '../decorators/viewer.js';
 
+const RESUME_WITHIN_MS = 24 * 3_600_000;
+
 @Injectable()
 export class ConversationsService {
   constructor(
@@ -59,6 +61,27 @@ export class ConversationsService {
       take: 50,
     });
     return items.map(toConversation);
+  }
+
+  /**
+   * The conversation to continue: the newest one with an unsent draft, or a recent one that has no
+   * complaint yet. A finished complaint starts a new conversation.
+   */
+  async current(viewer: Viewer): Promise<Conversation | null> {
+    const found = await this.prisma.conversation.findFirst({
+      where: {
+        ...conversationScope(viewer),
+        OR: [
+          { tickets: { some: { grievance: { status: 'DRAFT' } } } },
+          {
+            tickets: { none: {} },
+            updatedAt: { gt: new Date(Date.now() - RESUME_WITHIN_MS) },
+          },
+        ],
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+    return found && toConversation(found);
   }
 
   async messages(viewer: Viewer, id: string): Promise<ChatMessage[]> {

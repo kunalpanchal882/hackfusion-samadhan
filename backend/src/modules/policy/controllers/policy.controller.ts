@@ -8,6 +8,7 @@ import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import {
   type Actor,
   CurrentActor,
+  Public,
   Roles,
 } from '../../auth/decorators/actor.js';
 import { PolicyImportService } from '../services/policy-import.service.js';
@@ -36,7 +37,8 @@ export class PolicyController {
     return this.imports.import(version, files, actor.userId);
   }
 
-  /** The current rule for a category and taluka. Any signed-in user may ask. */
+  /** The current rule for a category and taluka. Guests need the questions for the form. */
+  @Public()
   @Get('policies/evaluate')
   evaluate(
     @Query({ schema: evaluatePolicySchema }) query: EvaluatePolicyQuery,

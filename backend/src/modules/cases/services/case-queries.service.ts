@@ -1,5 +1,6 @@
 import type {
   CaseDetail,
+  CurrentConversation,
   CaseSummary,
   listCasesSchema,
   Page,
@@ -14,6 +15,7 @@ import { assertCaseVisible } from '../../case-core/case-access.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
 import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
+import { ConversationsService } from './conversations.service.js';
 import {
   detailInclude,
   summaryInclude,
@@ -37,6 +39,7 @@ export class CaseQueriesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly policy: PolicyService,
+    private readonly conversations: ConversationsService,
     private readonly clock: ClockService,
   ) {}
 
@@ -83,6 +86,16 @@ export class CaseQueriesService {
     ]);
     if (!item) throw new NotFoundException('Case not found');
     return toDetail(item, rules, isStaff(viewer), this.clock.now());
+  }
+
+  async currentConversation(viewer: Viewer): Promise<CurrentConversation> {
+    const conversation = await this.conversations.current(viewer);
+    if (!conversation) return { conversation: null, messages: [], draft: null };
+    const [messages, draft] = await Promise.all([
+      this.conversations.messages(viewer, conversation.id),
+      this.findDraft(viewer, conversation.id),
+    ]);
+    return { conversation, messages, draft };
   }
 
   /** The unsent complaint of a conversation. There is at most one being worked on. */

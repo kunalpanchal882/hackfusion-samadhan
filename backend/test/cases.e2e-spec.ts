@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   CaseDetail,
   CaseTasks,
+  CurrentConversation,
   EvidenceReview,
   OtpChallengeResponse,
   TimelineEntry,
@@ -199,6 +200,23 @@ describe('Complaint from draft to closure (e2e)', () => {
         .send({ draftVersion: 1 })
         .expect(401);
 
+      const resume = async (cookie: string) => {
+        const response = await http()
+          .get(`${API}/conversations/current`)
+          .set('Cookie', cookie)
+          .expect(200);
+        return response.body as CurrentConversation;
+      };
+      expect(await resume(guest)).toMatchObject({
+        conversation: { id: conversationId },
+        draft: { id },
+      });
+      expect(await resume('')).toEqual({
+        conversation: null,
+        messages: [],
+        draft: null,
+      });
+
       const phone = '+919111111111';
       const challenge = await http()
         .post(`${API}/auth/otp/request`)
@@ -222,6 +240,8 @@ describe('Complaint from draft to closure (e2e)', () => {
         .set('Cookie', session)
         .send({ draftVersion: 1 })
         .expect(200);
+      // A sent complaint is finished, so the next visit starts a new one.
+      expect((await resume(session)).conversation).toBeNull();
       // The guest cookie no longer opens the claimed case.
       await http()
         .get(`${API}/grievances/${id}`)

@@ -101,6 +101,13 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+/** What the report page needs to continue where the citizen left off. */
+export interface CurrentConversation {
+  conversation: Conversation | null;
+  messages: ChatMessage[];
+  draft: CaseDetail | null;
+}
+
 export interface CaseSummary {
   id: string;
   reference: string | null;

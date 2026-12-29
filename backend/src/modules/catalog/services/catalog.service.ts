@@ -22,6 +22,13 @@ export class CatalogService {
     });
   }
 
+  async talukas(): Promise<string[]> {
+    const rows = await this.prisma.department.findMany({
+      select: { jurisdictionMapping: true },
+    });
+    return [...new Set(rows.flatMap((row) => row.jurisdictionMapping))].sort();
+  }
+
   categories(): Promise<Category[]> {
     return this.prisma.grievanceCategory.findMany({
       where: { active: true },
