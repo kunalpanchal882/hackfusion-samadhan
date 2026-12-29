@@ -18,7 +18,7 @@ export function PaneSwitch({
   const { text } = useText();
   const labels = { chat: text.report.chatTab, draft: text.report.detailsTab };
   return (
-    <div className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-xl bg-secondary p-1 md:hidden">
+    <div className="grid shrink-0 grid-cols-2 rounded-full bg-card/60 p-1 md:hidden">
       {(["chat", "draft"] as const).map((option) => (
         <button
           key={option}
@@ -26,8 +26,8 @@ export function PaneSwitch({
           aria-pressed={pane === option}
           onClick={() => onChange(option)}
           className={cn(
-            "flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-200",
-            pane === option ? "bg-card shadow-raised" : "text-muted-foreground",
+            "flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-medium transition-colors duration-200",
+            pane === option ? "bg-card shadow-soft" : "text-muted-foreground",
           )}
         >
           {labels[option]}

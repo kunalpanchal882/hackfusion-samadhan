@@ -49,6 +49,7 @@ export class CaseQueriesService {
       filter,
       taluka,
       locality,
+      search,
       cursor,
       limit,
     }: z.output<typeof listCasesSchema>,
@@ -59,6 +60,9 @@ export class CaseQueriesService {
           visibleCases({ actor }),
           FILTERS[filter],
           { taluka },
+          search
+            ? { reference: { contains: search, mode: 'insensitive' } }
+            : {},
           locality
             ? { locality: { equals: locality, mode: 'insensitive' } }
             : {},

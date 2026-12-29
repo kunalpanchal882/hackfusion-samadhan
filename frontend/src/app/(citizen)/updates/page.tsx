@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Updates" };
 
 export default function UpdatesPage(props: PageProps<"/updates">) {
   return (
-    <Suspense fallback={<PageSkeleton narrow />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Updates {...props} />
     </Suspense>
   );
@@ -20,8 +20,7 @@ async function Updates({ searchParams }: PageProps<"/updates">) {
   await requireCitizen("/updates");
   const [{ cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame narrow>
-      <h1 className="text-3xl font-bold">{text.updates.title}</h1>
+    <PageFrame title={text.updates.title} narrow>
       <UpdateList
         path="/updates"
         casePath="/complaints"

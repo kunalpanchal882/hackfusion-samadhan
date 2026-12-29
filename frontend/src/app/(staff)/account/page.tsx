@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Profile" };
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<PageSkeleton narrow />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Account />
     </Suspense>
   );
@@ -22,13 +22,7 @@ async function Account() {
   const user = await requireStaff("/account", STAFF_ROLES);
   const { text } = await getText();
   return (
-    <PageFrame narrow className="grid gap-10">
-      <div>
-        <h1 className="text-3xl font-bold">{text.profile.title}</h1>
-        <p className="mt-1 text-muted-foreground">
-          {text.staff.roles[user.role]} · {user.email}
-        </p>
-      </div>
+    <PageFrame title={text.profile.title} note={`${text.staff.roles[user.role]} · ${user.email}`} narrow className="grid gap-10">
       <NameForm name={user.name ?? ""} />
       <div className="-ml-3 justify-self-start">
         <LanguageSwitch signedIn />

@@ -7,8 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Geist has no Devanagari, so Hindi and Marathi fall through to Noto. */
-  --font-sans: var(--font-geist-sans), var(--font-devanagari), sans-serif;
+  /* Urbanist has no Devanagari, so Hindi and Marathi fall through to Noto. */
+  --font-sans: var(--font-urbanist), var(--font-devanagari), sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -30,14 +30,7 @@
   --color-destructive: var(--destructive);
   --color-brand: var(--brand);
   --color-brand-tint: var(--brand-tint);
-  --color-topic-roads: var(--topic-roads);
-  --color-topic-water: var(--topic-water);
-  --color-topic-waste: var(--topic-waste);
-  --color-topic-drains: var(--topic-drains);
-  --color-topic-lights: var(--topic-lights);
-  --color-topic-health: var(--topic-health);
-  --color-topic-schools: var(--topic-schools);
-  --color-topic-ration: var(--topic-ration);
+  --color-ink: var(--ink);
   --color-primary-active: var(--primary-active);
   --color-success: var(--success);
   --color-success-tint: var(--success-tint);
@@ -48,7 +41,9 @@
   --breakpoint-md: 46.5rem;
   --breakpoint-lg: 59.375rem;
   --breakpoint-xl: 70.5rem;
-  --shadow-raised: 0 0 0 1px rgb(0 0 0 / 2%), 0 2px 6px rgb(0 0 0 / 4%), 0 4px 8px rgb(0 0 0 / 10%);
+  --shadow-raised: 0 2px 6px rgb(37 60 110 / 8%), 0 10px 28px rgb(37 60 110 / 14%);
+  --shadow-soft: 0 1px 2px rgb(37 60 110 / 5%), 0 4px 14px rgb(37 60 110 / 7%);
+  --shadow-frame: 0 24px 60px -12px rgb(37 60 110 / 22%);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.1, 0.9, 0.2, 1);
   --color-accent-foreground: var(--accent-foreground);
@@ -63,7 +58,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* Controls 8px, cards 14px, large surfaces 20px, dialogs 32px. */
+  /* Controls 12px, cards and sheets 20px, the frame 32px. Buttons are fully round. */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: var(--radius);
@@ -81,28 +76,30 @@
   --text-rating--letter-spacing: -0.0156em;
 }
 
-/* Light only. A pale canvas with white cards, one deep teal, and red kept for what is late. */
+/* Light only. White sheets on a soft blue panel, one blue, and red kept for what is late. */
 :root {
   color-scheme: light;
-  --background: #f4f7f6;
-  --foreground: #17211f;
+  --background: #f3f7fd;
+  --foreground: #1d2433;
   --card: #ffffff;
-  --card-foreground: #17211f;
+  --card-foreground: #1d2433;
   --popover: #ffffff;
-  --popover-foreground: #17211f;
+  --popover-foreground: #1d2433;
   /* Icons, progress and highlights. */
-  --brand: #0f766e;
-  --brand-tint: #dcefec;
-  /* Its darker step fills buttons and large areas: white on it has a contrast of 7.5 to 1. */
-  --primary: #0f5e5a;
-  --primary-active: #0a4744;
+  --brand: #3a74db;
+  /* The open place in the main menu. */
+  --ink: #252b38;
+  --brand-tint: #dfe9fb;
+  /* Its darker step fills buttons and large areas: white on it has a contrast of 6 to 1. */
+  --primary: #2c5fc0;
+  --primary-active: #234e9f;
   --primary-foreground: #ffffff;
-  --secondary: #e4ecea;
-  --secondary-foreground: #17211f;
-  --muted: #e8efed;
-  --muted-foreground: #52615d;
-  --accent: #e4ecea;
-  --accent-foreground: #17211f;
+  --secondary: #e6edf9;
+  --secondary-foreground: #1d2433;
+  --muted: #edf2fb;
+  --muted-foreground: #525d74;
+  --accent: #e6edf9;
+  --accent-foreground: #1d2433;
   /* Only for late work, errors and actions that cannot be undone. */
   --destructive: #b42318;
   --danger-tint: #fdeceb;
@@ -110,35 +107,44 @@
   --success-tint: #e2f4e6;
   --warning: #8a4b00;
   --warning-tint: #fff1dc;
-  --info-tint: #dcefec;
-  --border: #d5dedb;
+  --info-tint: #dfe9fb;
+  --border: #d5dff0;
   /* Dark enough to see the edge of a field (3:1). */
-  --input: #7a8985;
-  --ring: #0f5e5a;
-  /* White text on each of these has a contrast above 5.5 to 1. */
-  --topic-roads: #96580c;
-  --topic-water: #1f5fa8;
-  --topic-waste: #3c7430;
-  --topic-drains: #0e6b7c;
-  --topic-lights: #806000;
-  --topic-health: #b03060;
-  --topic-schools: #6a47a8;
-  --topic-ration: #a8480f;
+  --input: #8390a8;
+  --ring: #2c5fc0;
   /* 1 is in time, 2 is late. Checked for colour blindness as a pair. */
-  --chart-1: #2a9d8f;
+  --chart-1: #3a74db;
   --chart-2: #b42318;
-  --chart-3: #7a8985;
-  --chart-4: #b5c2be;
-  --chart-5: #e4ecea;
-  --radius: 0.5rem;
+  --chart-3: #8390a8;
+  --chart-4: #b3c0d8;
+  --chart-5: #e6edf9;
+  --radius: 0.75rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #17211f;
-  --sidebar-primary: #0f5e5a;
+  --sidebar-foreground: #1d2433;
+  --sidebar-primary: #2c5fc0;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e4ecea;
-  --sidebar-accent-foreground: #17211f;
-  --sidebar-border: #d5dedb;
-  --sidebar-ring: #0f5e5a;
+  --sidebar-accent: #e6edf9;
+  --sidebar-accent-foreground: #1d2433;
+  --sidebar-border: #d5dff0;
+  --sidebar-ring: #2c5fc0;
+}
+
+/* The layers of the app, from the back to the front. */
+@utility bg-frame {
+  background-image: linear-gradient(120deg, #e9ebee, #f3f2ef 55%, #e2eaf6);
+}
+@utility bg-panel {
+  background-image: linear-gradient(170deg, #eaf0fb, #d5e0f4 45%, #c5d5ef);
+}
+@utility bg-sheet {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 72%), rgb(255 255 255 / 86%));
+}
+/* Light under the place where someone writes. */
+@utility bg-glow {
+  background-image:
+    radial-gradient(60% 34% at 22% 100%, rgb(116 163 255 / 45%), transparent),
+    radial-gradient(60% 30% at 75% 100%, rgb(150 196 255 / 40%), transparent),
+    linear-gradient(180deg, rgb(255 255 255 / 78%), rgb(255 255 255 / 70%));
 }
 
 /* Lists arrive one after another, once. */
@@ -188,5 +194,7 @@
   }
   html {
     @apply font-sans;
+    /* Urbanist is thin at 400. */
+    font-weight: 500;
   }
 }

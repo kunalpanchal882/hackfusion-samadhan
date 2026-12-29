@@ -34,7 +34,7 @@ export async function PerformanceSummary({ total }: { total: Performance }) {
           </>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-soft sm:grid-cols-4 lg:grid-cols-7">
         {stats.map(([label, value]) => (
           <div
             key={label}

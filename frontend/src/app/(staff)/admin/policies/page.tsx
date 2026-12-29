@@ -29,10 +29,9 @@ async function Policies() {
   const { admin } = text.staff;
   const active = versions.find(({ status }) => status === "ACTIVE");
   return (
-    <PageFrame className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-5">
+    <PageFrame title={admin.policyTitle} className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-5">
       <div className="lg:col-span-5">
-        <h1 className="text-3xl font-bold">{admin.policyTitle}</h1>
-        <p className="mt-6 text-rating font-bold">{active?.id ?? "—"}</p>
+        <p className="text-rating font-bold">{active?.id ?? "—"}</p>
         <p className="font-semibold">{admin.activeVersion}</p>
         {active?.activatedAt && (
           <p className="text-muted-foreground">

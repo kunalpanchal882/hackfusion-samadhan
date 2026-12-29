@@ -29,7 +29,7 @@ export async function RaisedCases({ title, items }: { title: string; items: Esca
   };
   return (
     <section>
-      <h2 className="text-xl font-semibold">
+      <h2 className="text-xl font-medium">
         {title} <span className="text-muted-foreground">{items.length}</span>
       </h2>
       <ul className="mt-2 divide-y">

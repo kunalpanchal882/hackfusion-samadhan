@@ -29,3 +29,11 @@ export function byUrgency(tasks: DepartmentTask[], filter: TaskFilter): Departme
     .filter((task) => matchesFilter(task, filter))
     .toSorted((a, b) => rank(a) - rank(b));
 }
+
+export const countByFilter = (tasks: DepartmentTask[]) =>
+  Object.fromEntries(
+    TASK_FILTERS.map((name) => [
+      name,
+      tasks.filter((task) => matchesFilter(task, name)).length,
+    ]),
+  ) as Record<TaskFilter, number>;

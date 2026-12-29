@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageFrame } from "@/components/layout/page-frame";
+import { PlainFrame } from "@/components/layout/plain-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { SplitView } from "@/components/layout/split-view";
 import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
@@ -37,21 +37,23 @@ async function Today({ searchParams }: PageProps<"/work">) {
   const first = phone ? undefined : byUrgency(tasks, filter)[0]?.grievanceId;
   const openCase = typeof query.case === "string" ? query.case : first;
   return (
-    <PageFrame className="grid grid-cols-1 gap-8 md:py-8">
-      <h1 className="text-3xl font-bold">
-        {fill(text.staff.today.welcome, { name: user.name ?? text.staff.roles[user.role] })}
-      </h1>
-      {user.role === "SENIOR_OFFICER" && <SeniorDesk viewer={user} />}
-      <TransfersToDecide tasks={tasks} viewer={user} />
+    <PlainFrame
+      title={fill(text.staff.today.welcome, { name: user.name ?? text.staff.roles[user.role] })}
+      note={text.staff.roles[user.role]}
+    >
       <SplitView
         label={text.staff.nav.cases}
         list={
+          <div className="grid grid-cols-1 gap-8">
+      {user.role === "SENIOR_OFFICER" && <SeniorDesk viewer={user} />}
+      <TransfersToDecide tasks={tasks} viewer={user} />
           <MyTasks tasks={tasks} viewer={user} filter={filter} openCase={openCase} />
+      {user.role === "SUPERVISOR" && <Team />}
+          </div>
         }
       >
         <CaseBeside id={openCase} viewer={user} />
       </SplitView>
-      {user.role === "SUPERVISOR" && <Team />}
-    </PageFrame>
+    </PlainFrame>
   );
 }

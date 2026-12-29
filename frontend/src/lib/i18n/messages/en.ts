@@ -3,6 +3,8 @@ import { staffEn } from "./staff-en";
 export const en = {
   staff: staffEn,
   app: {
+    hideSide: "Hide side menu",
+    showSide: "Show side menu",
     name: "Samadhan",
     tagline: "Nanded district helpline",
     skip: "Skip to content",
@@ -43,10 +45,12 @@ export const en = {
     notFound: "It may have moved, or it belongs to another account.",
   },
   home: {
-    title: "Tell us the problem",
+    ask: "What would you like to report?",
+    assistant: "Samadhan assistant",
+    languages: "Answers in English, Hindi and Marathi",
+    newReport: "New complaint",
+    signInFirst: "Sign in to see your complaints here.",
     subtitle: "Use your own words. We send it to the right department and keep you informed.",
-    example: "For example: the water pipe near the school has been leaking for three days.",
-    start: "Continue",
     photo: "Add a photo",
     removePhoto: "Remove photo {name}",
     topics: "Or choose a common problem",

@@ -23,12 +23,12 @@ function useIsActive(links: NavLink[]) {
   return (href: string) => longest?.href === href;
 }
 
-/** Tabs in the centre of the header, with a line under the open one. */
+/** The places of the app in the header pill. */
 export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
   const isActive = useIsActive(links);
   return (
-    <nav aria-label={label} className="hidden h-full gap-1 md:flex lg:gap-3">
-      {links.map(({ href, label: name, Icon, badge }) => {
+    <nav aria-label={label} className="hidden items-center gap-1 md:flex">
+      {links.map(({ href, label: name, badge }) => {
         const active = isActive(href);
         return (
           <Link
@@ -36,24 +36,12 @@ export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative flex items-center gap-2 px-2.5 text-sm font-semibold transition-colors duration-200 lg:text-base",
-              active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+              "flex h-11 items-center rounded-full px-4 text-sm transition-colors duration-200 lg:px-5",
+              active ? "bg-ink text-white" : "hover:bg-muted",
             )}
           >
-            <Icon
-              className="hidden size-6 transition-transform duration-300 ease-enter group-hover:scale-110 lg:block"
-              strokeWidth={active ? 2 : 1.5}
-              aria-hidden="true"
-            />
             {name}
             {badge}
-            <span
-              className={cn(
-                "absolute inset-x-2.5 bottom-0 h-0.5 origin-center rounded-full bg-brand transition-transform duration-300 ease-enter",
-                active ? "scale-x-100" : "scale-x-0",
-              )}
-              aria-hidden="true"
-            />
           </Link>
         );
       })}

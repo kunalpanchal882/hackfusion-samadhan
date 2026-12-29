@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Profile" };
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<PageSkeleton narrow />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Profile />
     </Suspense>
   );
@@ -23,11 +23,7 @@ async function Profile() {
   const user = await requireCitizen("/profile");
   const { text } = await getText();
   return (
-    <PageFrame narrow className="grid gap-10">
-      <div>
-        <h1 className="text-3xl font-bold">{text.profile.title}</h1>
-        <p className="mt-1 text-muted-foreground">{user.phone}</p>
-      </div>
+    <PageFrame title={text.profile.title} note={user.phone} narrow className="grid gap-10">
       <NameForm name={user.name ?? ""} />
       <ChannelSettings saved={await listChannels()} />
       <SignOutButton />

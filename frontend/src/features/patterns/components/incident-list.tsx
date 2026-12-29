@@ -14,7 +14,7 @@ export async function IncidentList() {
   const { patterns } = text.staff;
 
   const card = ({ id, summary, locality, taluka, startedAt, reports }: Incident) => (
-    <li key={id} className="rounded-xl border bg-card p-5">
+    <li key={id} className="rounded-2xl bg-card shadow-soft p-5">
       <h3 className="font-semibold break-words">{summary}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
         {[
@@ -44,7 +44,7 @@ export async function IncidentList() {
 
   return (
     <section className="grid grid-cols-1 gap-4">
-      <h2 className="text-xl font-semibold">{patterns.incidents}</h2>
+      <h2 className="text-xl font-medium">{patterns.incidents}</h2>
       {incidents.length > 0 ? (
         <ul className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           {incidents.map(card)}

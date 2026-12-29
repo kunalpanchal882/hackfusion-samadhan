@@ -27,14 +27,11 @@ async function Workspace({ searchParams }: PageProps<"/report">) {
   const topics: Record<string, { starter: string } | undefined> = text.topics;
   const starter = (typeof topic === "string" && topics[topic]?.starter) || "";
   return (
-    <>
-      <h1 className="sr-only">{text.report.title}</h1>
       <ReportWorkspace
         current={current}
         lists={lists}
         signedIn={user !== null}
         starter={starter}
       />
-    </>
   );
 }

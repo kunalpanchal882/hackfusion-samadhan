@@ -32,9 +32,9 @@ export async function AiSuggestions({
     new Intl.NumberFormat(LANGUAGES[language].locale, { style: "percent" }).format(share);
 
   return (
-    <section className="rounded-xl bg-muted p-5 md:p-6">
+    <section className="rounded-2xl bg-muted p-5 md:p-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <h2 className="flex items-center gap-2 text-xl font-medium">
           <SparklesIcon className="size-5" aria-hidden="true" />
           {ai.title}
         </h2>

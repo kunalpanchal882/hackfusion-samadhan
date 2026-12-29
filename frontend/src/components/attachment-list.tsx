@@ -31,7 +31,7 @@ export function AttachmentList({
               href={`${API_BASE}/attachments/${id}/content`}
               target="_blank"
               rel="noreferrer"
-              className="relative flex aspect-square flex-col items-center justify-center gap-2 overflow-hidden rounded-xl bg-muted text-sm"
+              className="relative flex aspect-square flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-muted text-sm"
             >
               {isShown(mimeType) ? (
                 <Image

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Updates" };
 
 export default function StaffUpdatesPage(props: PageProps<"/work/updates">) {
   return (
-    <Suspense fallback={<PageSkeleton narrow />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Updates {...props} />
     </Suspense>
   );
@@ -21,8 +21,7 @@ async function Updates({ searchParams }: PageProps<"/work/updates">) {
   const { role } = await requireStaff("/work/updates", STAFF_ROLES);
   const [{ cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame narrow>
-      <h1 className="text-3xl font-bold">{text.updates.title}</h1>
+    <PageFrame title={text.updates.title} narrow>
       <UpdateList
         path="/work/updates"
         // Admins look after the system and cannot open cases.

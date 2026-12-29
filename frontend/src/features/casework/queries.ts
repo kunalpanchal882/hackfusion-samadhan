@@ -13,8 +13,9 @@ import { cache } from "react";
 import { read, readOrNull } from "@/lib/api/server";
 
 /** Open tasks, the most urgent first. The API limits them to what this person works on. */
-export const listTasks = async () =>
-  (await read<Page<DepartmentTask>>("/tasks?limit=100")).items;
+export const listTasks = cache(
+  async () => (await read<Page<DepartmentTask>>("/tasks?limit=100")).items,
+);
 
 export const getSeniorOverview = () =>
   read<SeniorOfficerOverview>("/senior-officer/overview");

@@ -31,7 +31,7 @@ export function ResetPasswordForm() {
         });
       }}
     >
-      <h1 className="text-3xl font-bold">{text.staff.signIn.newPassword}</h1>
+      <h1 className="text-3xl font-medium">{text.staff.signIn.newPassword}</h1>
       <Field>
         <FieldLabel htmlFor="password">{text.staff.signIn.password}</FieldLabel>
         <Input

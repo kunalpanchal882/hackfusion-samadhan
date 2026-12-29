@@ -30,7 +30,7 @@ export async function PerformanceTable({
   return (
     <section className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-xl font-medium">{title}</h2>
         <p className="text-sm text-muted-foreground">{reports.legend}</p>
       </div>
       <Table className="text-base">

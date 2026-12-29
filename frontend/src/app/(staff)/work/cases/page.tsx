@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { InboxIcon } from "lucide-react";
 import { Suspense } from "react";
 import { EmptyPanel } from "@/components/empty-panel";
-import { PageFrame } from "@/components/layout/page-frame";
+import { PlainFrame } from "@/components/layout/plain-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
+import { Panel } from "@/components/layout/panel";
 import { SplitView } from "@/components/layout/split-view";
 import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
 import { CaseFilters } from "@/features/cases/components/case-filters";
@@ -33,17 +34,20 @@ async function Cases({ searchParams }: PageProps<"/work/cases">) {
     getTalukas(),
     isPhone(),
   ]);
-  const filter = toFilter(query.filter ?? "open");
+  const search = typeof query.search === "string" ? query.search : undefined;
+  // A search looks through every case, finished ones too.
+  const filter = toFilter(query.filter ?? (search ? "all" : "open"));
   const taluka = talukas.find((name) => name === query.taluka);
   const cursor = typeof query.cursor === "string" ? query.cursor : undefined;
-  const page = await listCases({ filter, taluka, cursor });
+  const page = await listCases({ filter, taluka, search, cursor });
   const first = phone ? undefined : page.items[0]?.id;
   const openCase = typeof query.case === "string" ? query.case : first;
-  const kept = { filter, ...(taluka && { taluka }), ...(cursor && { cursor }) };
+  const kept = { filter, ...(taluka && { taluka }), ...(search && { search }), ...(cursor && { cursor }) };
   return (
-    <PageFrame className="grid grid-cols-1 gap-6 md:py-8">
-      <h1 className="text-3xl font-bold">{text.staff.nav.cases}</h1>
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <PlainFrame
+      title={text.staff.nav.cases}
+      actions={
+        <div className="flex max-w-full flex-col gap-4 md:flex-row md:items-end">
         <CaseFilters
           base="/work/cases"
           filters={STAFF_FILTERS}
@@ -53,9 +57,13 @@ async function Cases({ searchParams }: PageProps<"/work/cases">) {
         <div className="md:w-64">
           <TalukaFilter talukas={talukas} taluka={taluka} filter={filter} />
         </div>
-      </div>
+        </div>
+      }
+    >
       {page.items.length === 0 ? (
-        <EmptyPanel Icon={InboxIcon} title={text.staff.case.none} />
+        <Panel>
+          <EmptyPanel Icon={InboxIcon} title={text.staff.case.none} />
+        </Panel>
       ) : (
         <SplitView
           label={text.staff.nav.cases}
@@ -70,6 +78,6 @@ async function Cases({ searchParams }: PageProps<"/work/cases">) {
           <CaseBeside id={openCase} viewer={user} />
         </SplitView>
       )}
-    </PageFrame>
+    </PlainFrame>
   );
 }

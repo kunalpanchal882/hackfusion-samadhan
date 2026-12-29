@@ -60,14 +60,14 @@ export function ImportPolicy() {
 
   return (
     <form
-      className="grid gap-5 rounded-xl border bg-card p-5 md:p-6"
+      className="grid gap-5 rounded-2xl bg-card shadow-soft p-5 md:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         submit(String(new FormData(event.currentTarget).get("version")).trim().toUpperCase());
       }}
     >
       <div>
-        <h2 className="text-xl font-semibold">{admin.importTitle}</h2>
+        <h2 className="text-xl font-medium">{admin.importTitle}</h2>
         <p className="mt-1 text-muted-foreground">{admin.importText}</p>
       </div>
       <Field>

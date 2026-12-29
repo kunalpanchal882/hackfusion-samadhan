@@ -13,7 +13,7 @@ export async function TaskCard({ task, viewer }: { task: DepartmentTask; viewer:
   const { text, language } = await getText();
   const { task: words } = text.staff;
   return (
-    <article className="flex h-full flex-col gap-4 rounded-xl border bg-card p-5 transition-shadow duration-200 ease-standard hover:shadow-raised">
+    <article className="flex h-full flex-col gap-4 rounded-2xl bg-card shadow-soft p-5 transition-shadow duration-200 ease-standard hover:shadow-raised">
       <div className="flex items-start justify-between gap-3">
         <TaskStatus task={task} />
         <Deadline

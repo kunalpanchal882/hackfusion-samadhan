@@ -21,7 +21,7 @@ export function BubbleMap({
   const summary = (bubble: Bubble) =>
     `${map.problems}: ${bubble.problems}, ${map.open}: ${bubble.open}, ${map.overdue}: ${bubble.overdue}`;
   return (
-    <figure className="relative rounded-2xl border bg-card">
+    <figure className="relative rounded-2xl bg-card shadow-soft">
       <svg
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         role="group"

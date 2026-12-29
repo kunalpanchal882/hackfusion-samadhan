@@ -50,7 +50,7 @@ export async function CategoryTable() {
   return (
     <section className="grid grid-cols-1 gap-4">
       <div>
-        <h2 className="text-xl font-semibold">{admin.categories}</h2>
+        <h2 className="text-xl font-medium">{admin.categories}</h2>
         <p className="mt-1 text-muted-foreground">{admin.categoriesText}</p>
       </div>
       <Table className="text-base">

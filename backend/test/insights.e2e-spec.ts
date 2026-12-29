@@ -265,7 +265,7 @@ describe('Incidents, hotspots and insights (e2e)', () => {
         where: { id: secret },
       });
       const cell = await signedIn(ctx.app, 'OFFICER', departmentId);
-      expect(await read(cell, '/map/areas', query)).toEqual({
+      expect(await read(cell, '/map/areas', query)).toMatchObject({
         areas: [],
         protectedCases: 1,
       });

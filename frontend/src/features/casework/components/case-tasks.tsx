@@ -36,7 +36,7 @@ export async function CaseTasks({
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">{words.title}</h2>
+        <h2 className="text-xl font-medium">{words.title}</h2>
         {canSplit && (
           <AddTask
             caseId={caseId}
@@ -47,7 +47,7 @@ export async function CaseTasks({
           />
         )}
       </div>
-      <ul className="mt-4 divide-y rounded-xl border bg-card">
+      <ul className="mt-4 divide-y rounded-2xl bg-card shadow-soft">
         {tasks.map((task) => (
           <li key={task.id} className="grid gap-3 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">

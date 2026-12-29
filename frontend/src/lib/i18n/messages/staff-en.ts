@@ -3,6 +3,9 @@ import { adminEn } from "./admin-en";
 /** Text of the staff screens. */
 export const staffEn = {
   nav: {
+    system: "System",
+    queue: "Work queue",
+    find: "Complaint number",
     today: "Today",
     cases: "Cases",
     patterns: "Patterns",

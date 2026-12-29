@@ -16,12 +16,12 @@ export function ChannelSettings({ saved }: { saved: ChannelPreference[] }) {
   return (
     <section className="grid gap-4" aria-labelledby="channels-title">
       <div>
-        <h2 id="channels-title" className="text-xl font-semibold">
+        <h2 id="channels-title" className="text-xl font-medium">
           {text.profile.channels}
         </h2>
         <p className="mt-1 text-muted-foreground">{text.profile.channelsHint}</p>
       </div>
-      <ul className="divide-y rounded-xl border bg-card px-5">
+      <ul className="divide-y rounded-2xl bg-card shadow-soft px-5">
         {channels.map(({ channel, enabled, available, destination }) => (
           <li key={channel} className="py-3">
             <label className="flex min-h-11 items-center justify-between gap-4">

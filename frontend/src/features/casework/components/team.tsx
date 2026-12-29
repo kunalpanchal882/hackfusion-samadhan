@@ -7,7 +7,7 @@ export async function Team() {
   if (rows.length === 0) return null;
   return (
     <section className="grid grid-cols-1 gap-3">
-      <h2 className="text-xl font-semibold">{text.staff.today.team}</h2>
+      <h2 className="text-xl font-medium">{text.staff.today.team}</h2>
       <WorkloadTable rows={rows} />
     </section>
   );

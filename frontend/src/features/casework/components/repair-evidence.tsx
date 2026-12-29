@@ -32,7 +32,7 @@ export async function RepairEvidence({
   return (
     <section className="grid gap-4">
       <div>
-        <h2 className="text-xl font-semibold">{evidence.title}</h2>
+        <h2 className="text-xl font-medium">{evidence.title}</h2>
         <p className="mt-1 text-muted-foreground">{evidence.text}</p>
       </div>
       <AttachmentList attachments={photos} />

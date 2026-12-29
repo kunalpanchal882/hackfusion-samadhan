@@ -8,6 +8,7 @@ import { CaseHeader } from "@/features/cases/components/case-header";
 import { getCase } from "@/features/cases/queries";
 import { CaseDesk } from "@/features/casework/components/case-desk";
 import { getCaseTasks } from "@/features/casework/queries";
+import { getText } from "@/lib/i18n/server";
 import { StaffCase } from "../../_components/staff-case";
 
 export const metadata: Metadata = { title: "Case" };
@@ -25,11 +26,14 @@ async function Case({ params }: PageProps<"/work/cases/[id]">) {
   const user = await requireStaff(`/work/cases/${id}`, CASE_ROLES);
   const item = await getCase(id);
   if (!item) notFound();
-  const { tasks, allRequiredComplete } = await getCaseTasks(id);
+  const [{ text }, { tasks, allRequiredComplete }] = await Promise.all([
+    getText(),
+    getCaseTasks(id),
+  ]);
   return (
-    <PageFrame className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]">
+    <PageFrame title={item.reference ?? text.cases.untitled} className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]">
       <CaseHeader item={item} forStaff />
-      <aside className="lg:sticky lg:top-26 lg:row-span-2">
+      <aside className="lg:sticky lg:top-0 lg:row-span-2">
         <CaseDesk item={item} viewer={user} tasksDone={allRequiredComplete} />
       </aside>
       <StaffCase item={item} tasks={tasks} viewer={user} />

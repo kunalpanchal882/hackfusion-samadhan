@@ -10,15 +10,11 @@ export async function CaseHeader({
   item,
   justSent = false,
   forStaff = false,
-  beside = false,
 }: {
   item: CaseDetail;
   justSent?: boolean;
   forStaff?: boolean;
-  /** Shown beside a list, on a page that has its own title. */
-  beside?: boolean;
 }) {
-  const Title = beside ? "h2" : "h1";
   const { text, language } = await getText();
   return (
     <header className="grid gap-4">
@@ -33,18 +29,20 @@ export async function CaseHeader({
           </div>
         </div>
       )}
-      <div>
-        <Title className="text-2xl font-bold md:text-3xl">
-          {item.category
-            ? policyText(item.category.subcategory, language)
-            : text.cases.untitled}
-        </Title>
-        {item.reference && (
-          <p className="mt-1 text-muted-foreground">
-            {text.cases.reference} {item.reference}
-          </p>
-        )}
-      </div>
+      {forStaff && (
+        <div>
+          <h2 className="text-2xl font-medium">
+            {item.category
+              ? policyText(item.category.subcategory, language)
+              : text.cases.untitled}
+          </h2>
+          {item.reference && (
+            <p className="mt-1 text-muted-foreground">
+              {text.cases.reference} {item.reference}
+            </p>
+          )}
+        </div>
+      )}
       {forStaff ? (
         <StatusBadge status={item.status} forStaff />
       ) : (

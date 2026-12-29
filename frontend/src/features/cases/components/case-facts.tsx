@@ -34,7 +34,7 @@ export async function CaseFacts({
   return (
     <section className="grid gap-6">
       <div>
-        <h2 className="text-xl font-semibold">
+        <h2 className="text-xl font-medium">
           {forStaff ? text.staff.case.reported : text.cases.description}
         </h2>
         <p className="mt-3 break-words whitespace-pre-wrap">{item.description}</p>
@@ -54,7 +54,7 @@ export async function CaseFacts({
       </dl>
       {item.attachments.length > 0 && (
         <div className="grid gap-3">
-          <h2 className="text-xl font-semibold">{text.cases.photos}</h2>
+          <h2 className="text-xl font-medium">{text.cases.photos}</h2>
           <AttachmentList attachments={item.attachments} forStaff={forStaff} />
         </div>
       )}

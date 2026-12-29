@@ -5,7 +5,8 @@ import { getVisitor } from "@/features/auth/queries";
 import { OpenCases } from "@/features/cases/components/open-cases";
 import { HowItWorks } from "@/features/home/components/how-it-works";
 import { Topics } from "@/features/home/components/topics";
-import { ProblemBox } from "@/features/report/components/problem-box";
+import { NewReport } from "@/features/report/components/new-report";
+import { getText } from "@/lib/i18n/server";
 
 export default function HomePage() {
   return (
@@ -16,14 +17,17 @@ export default function HomePage() {
 }
 
 async function Home() {
-  const user = await getVisitor();
+  const [user, { text }] = await Promise.all([getVisitor(), getText()]);
   return (
-    <PageFrame className="grid grid-cols-1 gap-8 md:gap-10 md:py-8">
-      {/* Someone who already reported something comes back to see how it is going. */}
-      {user && <OpenCases />}
-      <ProblemBox />
-      <Topics />
-      <HowItWorks />
+    <PageFrame
+      title={text.home.assistant}
+      note={text.home.languages}
+      glow
+      className="flex min-h-full flex-col"
+      // Someone who already reported something comes back to see how it is going.
+      aside={user ? <OpenCases otherwise={<HowItWorks />} /> : <HowItWorks />}
+    >
+      <NewReport topics={<Topics />} />
     </PageFrame>
   );
 }

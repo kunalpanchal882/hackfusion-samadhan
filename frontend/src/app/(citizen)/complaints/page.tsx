@@ -24,9 +24,8 @@ async function Complaints({ searchParams }: PageProps<"/complaints">) {
   const [{ filter, cursor }, { text }] = await Promise.all([searchParams, getText()]);
   const active = toFilter(filter);
   return (
-    <PageFrame>
-      <h1 className="text-3xl font-bold">{text.cases.title}</h1>
-      <div className="my-6">
+    <PageFrame title={text.cases.title}>
+      <div className="mb-6">
         <CaseFilters base="/complaints" filters={FILTERS} active={active} />
       </div>
       <CaseList

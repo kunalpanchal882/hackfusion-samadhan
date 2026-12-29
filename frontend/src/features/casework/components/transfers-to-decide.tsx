@@ -15,7 +15,7 @@ export async function TransfersToDecide({
   if (toDecide.length === 0) return null;
   return (
     <section className="grid grid-cols-1 gap-4">
-      <h2 className="text-xl font-semibold">{text.staff.today.transfers}</h2>
+      <h2 className="text-xl font-medium">{text.staff.today.transfers}</h2>
       <TaskGrid tasks={toDecide} viewer={viewer} />
     </section>
   );

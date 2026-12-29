@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { PeopleList } from "@/features/admin/components/people-list";
 import { toStaffRole } from "@/features/admin/queries";
 import { requireStaff } from "@/features/auth/queries";
+import { getText } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -18,9 +19,9 @@ export default function PeoplePage(props: PageProps<"/admin/people">) {
 
 async function People({ searchParams }: PageProps<"/admin/people">) {
   const { id } = await requireStaff("/admin/people", ["ADMIN"]);
-  const { role, cursor } = await searchParams;
+  const [{ role, cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame>
+    <PageFrame title={text.staff.admin.peopleTitle}>
       <PeopleList
         role={toStaffRole(role)}
         ownId={id}

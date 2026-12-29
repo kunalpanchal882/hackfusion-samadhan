@@ -34,7 +34,7 @@ export async function MatchList() {
   );
 
   const card = ({ sourceId, candidateId, reason, reports }: DuplicateMatch) => (
-    <li key={`${sourceId}-${candidateId}`} className="grid gap-4 rounded-xl border bg-card p-5">
+    <li key={`${sourceId}-${candidateId}`} className="grid gap-4 rounded-2xl bg-card shadow-soft p-5">
       <div className="grid gap-3 md:grid-cols-2">{reports.map(report)}</div>
       <p className="text-sm">{reason}</p>
       <MatchDecision sourceId={sourceId} candidateId={candidateId} />
@@ -44,7 +44,7 @@ export async function MatchList() {
   return (
     <section className="grid grid-cols-1 gap-4">
       <div>
-        <h2 className="text-xl font-semibold">{patterns.related}</h2>
+        <h2 className="text-xl font-medium">{patterns.related}</h2>
         <p className="mt-1 text-muted-foreground">{patterns.relatedText}</p>
       </div>
       {matches.length > 0 ? (

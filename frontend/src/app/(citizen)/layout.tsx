@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/layout/account-menu";
+import { AppShell } from "@/components/layout/app-shell";
 import { CitizenNav } from "@/components/layout/citizen-nav";
 import { SiteHeader } from "@/components/layout/site-header";
-import { SkipLink } from "@/components/layout/skip-link";
 import { SignInLink } from "@/features/auth/components/sign-in-link";
 import { SignOutItem } from "@/features/auth/components/sign-out-item";
 import { getUser } from "@/features/auth/queries";
@@ -10,21 +10,27 @@ import { LiveUpdates } from "@/features/notifications/components/live-updates";
 import { UnreadBadge } from "@/features/notifications/components/unread-badge";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
 import { getText } from "@/lib/i18n/server";
+import { CitizenSide } from "./_components/citizen-side";
 
 export default function CitizenLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SkipLink />
-      <SiteHeader nav={<CitizenNav placement="header" updatesBadge={<UnreadBadge />} />}>
+    <AppShell
+      header={
+        <SiteHeader nav={<CitizenNav placement="header" updatesBadge={<UnreadBadge />} />}>
+          <Suspense>
+            <Account />
+          </Suspense>
+        </SiteHeader>
+      }
+      side={
         <Suspense>
-          <Account />
+          <CitizenSide />
         </Suspense>
-      </SiteHeader>
-      <main id="content" className="flex flex-1 flex-col pb-20 md:pb-0">
-        {children}
-      </main>
-      <CitizenNav placement="bottom" updatesBadge={<UnreadBadge />} />
-    </div>
+      }
+      bottom={<CitizenNav placement="bottom" updatesBadge={<UnreadBadge />} />}
+    >
+      {children}
+    </AppShell>
   );
 }
 
@@ -36,7 +42,7 @@ async function Account() {
       {user ? (
         <>
           <LiveUpdates />
-          <div className="hidden md:block">
+          <div className="max-md:hidden">
             <AccountMenu
               name={user.name ?? ""}
               links={[

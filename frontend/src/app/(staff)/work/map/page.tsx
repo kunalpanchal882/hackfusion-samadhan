@@ -30,14 +30,13 @@ async function ProblemMap({ searchParams }: PageProps<"/work/map">) {
   const { map } = text.staff;
   const { areas, protectedCases } = result;
   return (
-    <PageFrame className="grid grid-cols-1 gap-8">
-      <h1 className="text-3xl font-bold">{map.title}</h1>
+    <PageFrame title={map.title} className="grid grid-cols-1 gap-8">
       <MapFilters query={query} />
       {areas.length > 0 ? (
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
           <BubbleMap bubbles={toBubbles(areas)} quiet={toQuietPlaces(result)} />
           <section>
-            <h2 className="mb-3 text-xl font-semibold">{map.list}</h2>
+            <h2 className="mb-3 text-xl font-medium">{map.list}</h2>
             <AreaTable areas={areas} />
           </section>
         </div>

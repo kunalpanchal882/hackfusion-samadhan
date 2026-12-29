@@ -84,6 +84,8 @@ export const listCasesSchema = z.object({
   filter: z.enum(["all", "drafts", "open", "resolved", "closed"]).default("all"),
   taluka: z.string().optional(),
   locality: z.string().optional(),
+  /** Part of a complaint number. */
+  search: z.string().trim().max(40).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });

@@ -35,7 +35,7 @@ export function StaffSignInForm({ next }: { next: string }) {
       }}
     >
       <div>
-        <h1 className="text-3xl font-bold">{text.staff.signIn.title}</h1>
+        <h1 className="text-3xl font-medium">{text.staff.signIn.title}</h1>
         <p className="mt-2 text-muted-foreground">{text.staff.signIn.intro}</p>
       </div>
       <Field>

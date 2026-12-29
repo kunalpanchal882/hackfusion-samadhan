@@ -11,7 +11,7 @@ export function UpdatesBell() {
   return (
     <Link
       href="/work/updates"
-      className="relative flex size-11 items-center justify-center rounded-full transition-colors duration-200 hover:bg-muted"
+      className="relative flex size-11 items-center justify-center rounded-full transition-colors duration-200 hover:bg-muted lg:hidden"
     >
       <BellIcon className="size-5" aria-hidden="true" />
       <span className="sr-only">{text.nav.updates}</span>

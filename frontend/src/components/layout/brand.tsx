@@ -8,9 +8,20 @@ import { useText } from "@/lib/i18n/text-provider";
 export function Brand({ home }: { home: Route }) {
   const { text } = useText();
   return (
-    <Link href={home} className="flex min-h-11 items-center gap-2 text-brand">
-      <MessagesSquareIcon className="size-8" strokeWidth={2} aria-hidden="true" />
-      <span className="text-xl font-bold tracking-tight">{text.app.name}</span>
+    <Link href={home} className="flex min-h-11 items-center gap-2.5 rounded-lg">
+      <BrandMark className="size-9" />
+      <span className="text-2xl tracking-tight md:text-3xl">{text.app.name}</span>
     </Link>
+  );
+}
+
+export function BrandMark({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex items-center justify-center rounded-lg bg-linear-to-br from-brand to-primary-active text-white ${className}`}
+    >
+      <MessagesSquareIcon className="size-3/5" />
+    </span>
   );
 }

@@ -58,7 +58,6 @@ function firstPhoto({ attachments }: SummaryRecord): string | null {
 
 /** Contains no complaint text or identity, so it is safe for lists. */
 export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
-  const deadline = item.escalationDueAt ?? item.dueAt;
   return {
     id: item.id,
     reference: item.reference,
@@ -75,7 +74,8 @@ export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
         : firstPhoto(item),
     submittedAt: item.submittedAt?.toISOString() ?? null,
     dueAt: item.dueAt?.toISOString() ?? null,
-    ...dueState(isFinished(item.status) ? null : deadline, now),
+    // The promise to the citizen. Raising a case does not make it any less late.
+    ...dueState(isFinished(item.status) ? null : item.dueAt, now),
   };
 }
 

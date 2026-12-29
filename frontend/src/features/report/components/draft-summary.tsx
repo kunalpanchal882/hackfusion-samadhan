@@ -23,7 +23,7 @@ export function DraftSummary({
     .join(", ");
   return (
     <div className="grid gap-4">
-      <dl className="divide-y rounded-xl border bg-card px-5">
+      <dl className="divide-y rounded-2xl bg-card shadow-soft px-5">
         <Row label={text.draft.description} value={draft.description} />
         <Row
           label={text.draft.category}

@@ -15,12 +15,12 @@ export async function Connections() {
   const { admin } = text.staff;
   return (
     <section className="grid grid-cols-1 gap-4">
-      <h2 className="text-xl font-semibold">{admin.connections}</h2>
+      <h2 className="text-xl font-medium">{admin.connections}</h2>
       <ul className="stagger-in grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map(({ name, mode, detail }) => {
           const Icon = ICONS[mode];
           return (
-            <li key={name} className="flex gap-4 rounded-xl border bg-card p-5">
+            <li key={name} className="flex gap-4 rounded-2xl bg-card shadow-soft p-5">
               <Icon
                 className={mode === "live" ? "size-6 shrink-0 text-success" : "size-6 shrink-0"}
                 strokeWidth={1.5}

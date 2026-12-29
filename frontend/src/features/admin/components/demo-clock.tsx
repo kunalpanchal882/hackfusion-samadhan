@@ -8,9 +8,9 @@ export async function DemoClock() {
   const [{ text, language }, clock] = await Promise.all([getText(), getClock()]);
   const { admin } = text.staff;
   return (
-    <section className="grid gap-5 rounded-xl border bg-card p-5 md:p-6">
+    <section className="grid gap-5 rounded-2xl bg-card shadow-soft p-5 md:p-6">
       <div>
-        <h2 className="text-xl font-semibold">{admin.clock}</h2>
+        <h2 className="text-xl font-medium">{admin.clock}</h2>
         <p className="mt-1 text-muted-foreground">{admin.clockText}</p>
       </div>
       <p className="text-lg font-semibold">

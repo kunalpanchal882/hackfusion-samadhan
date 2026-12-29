@@ -32,12 +32,12 @@ export function ResolutionResponse({
     });
 
   return (
-    <section className="grid gap-4 rounded-xl border bg-card p-5 shadow-raised md:p-6">
+    <section className="grid gap-4 rounded-2xl bg-card shadow-soft p-5 shadow-raised md:p-6">
       <div>
-        <h2 className="text-xl font-semibold">{text.cases.resolvedTitle}</h2>
+        <h2 className="text-xl font-medium">{text.cases.resolvedTitle}</h2>
         <p className="mt-1 text-muted-foreground">{text.cases.resolvedText}</p>
       </div>
-      <blockquote className="rounded-xl bg-muted p-4 break-words">
+      <blockquote className="rounded-2xl bg-muted p-4 break-words">
         {resolution.description}
       </blockquote>
       {disputing ? (

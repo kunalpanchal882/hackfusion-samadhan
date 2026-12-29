@@ -48,7 +48,7 @@ export async function EvidenceResult({
   const Icon = VERDICT_ICONS[review.verdict];
   const open = review.decision === "PENDING" && review.verdict !== "PLAUSIBLE";
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-5">
+    <div className="grid gap-4 rounded-2xl bg-card shadow-soft p-5">
       <div>
         <h3 className="flex items-center gap-2 font-semibold">
           <Icon className="size-5" aria-hidden="true" />

@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
+import { Geist_Mono, Noto_Sans_Devanagari, Urbanist } from "next/font/google";
 import { type ReactNode, Suspense } from "react";
 import { getText } from "@/lib/i18n/server";
 import { TextProvider } from "@/lib/i18n/text-provider";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const urbanist = Urbanist({
+  variable: "--font-urbanist",
   subsets: ["latin"],
 });
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#eaf0fb",
   viewportFit: "cover",
 };
 
@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${devanagari.variable} antialiased`}
+      className={`${urbanist.variable} ${geistMono.variable} ${devanagari.variable} antialiased`}
     >
       <body>
         <Suspense>

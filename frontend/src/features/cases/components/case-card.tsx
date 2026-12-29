@@ -19,7 +19,7 @@ export async function CaseCard({ item }: { item: CaseSummary }) {
   return (
     <Link
       href={`/complaints/${item.id}`}
-      className="flex h-full flex-col gap-5 rounded-2xl border bg-card p-4 transition-shadow duration-200 ease-standard hover:shadow-raised md:p-5"
+      className="flex h-full flex-col gap-5 rounded-2xl bg-card shadow-soft p-4 transition-shadow duration-200 ease-standard hover:shadow-raised md:p-5"
     >
       <div className="flex items-center gap-4">
         <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-tint">

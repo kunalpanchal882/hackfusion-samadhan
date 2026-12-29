@@ -43,7 +43,7 @@ async function OpenCase({
   return (
     <div className="grid grid-cols-1 gap-8">
       <div>
-        <CaseHeader item={item} forStaff beside />
+        <CaseHeader item={item} forStaff />
         <Link
           href={`/work/cases/${id}`}
           className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"

@@ -14,7 +14,7 @@ import {
 import { useText } from "@/lib/i18n/text-provider";
 import { cn } from "@/lib/utils";
 
-const ICONS: Record<CaseStatus, typeof CheckIcon> = {
+export const STATUS_ICONS: Record<CaseStatus, typeof CheckIcon> = {
   DRAFT: CircleDashedIcon,
   SUBMITTED: ClockIcon,
   HUMAN_REVIEW: SearchIcon,
@@ -42,7 +42,7 @@ export function StatusBadge({
   forStaff?: boolean;
 }) {
   const { text } = useText();
-  const Icon = ICONS[status];
+  const Icon = STATUS_ICONS[status];
   return (
     <span
       className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold"

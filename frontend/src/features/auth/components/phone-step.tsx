@@ -38,7 +38,7 @@ export function PhoneStep({
       }}
     >
       <div>
-        <h1 className="text-3xl font-bold">{text.signIn.title}</h1>
+        <h1 className="text-3xl font-medium">{text.signIn.title}</h1>
         <p className="mt-2 text-muted-foreground">{text.signIn.intro}</p>
       </div>
       <Field data-invalid={invalid}>

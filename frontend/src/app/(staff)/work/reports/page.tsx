@@ -32,10 +32,7 @@ async function Reports({ searchParams }: PageProps<"/work/reports">) {
   ]);
   const { reports } = text.staff;
   return (
-    <PageFrame className="grid grid-cols-1 gap-12">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <h1 className="text-3xl font-bold">{reports.title}</h1>
-        <Form
+    <PageFrame title={reports.title} className="grid grid-cols-1 gap-12" actions={<Form
           action="/work/reports"
           className="grid grid-cols-2 items-end gap-4 sm:grid-cols-[1fr_1fr_auto]"
         >
@@ -43,15 +40,14 @@ async function Reports({ searchParams }: PageProps<"/work/reports">) {
           <Button type="submit" variant="outline" size="lg" className="max-sm:col-span-2">
             {reports.apply}
           </Button>
-        </Form>
-      </div>
+        </Form>}>
       <PerformanceSummary total={report.total} />
       <PerformanceTable title={reports.byDepartment} rows={report.byDepartment} />
       <PerformanceTable title={reports.byCategory} rows={report.byCategory} />
       <PerformanceTable title={reports.byTaluka} rows={report.byTaluka} />
       {workload.length > 0 && (
         <section className="grid grid-cols-1 gap-3">
-          <h2 className="text-xl font-semibold">{reports.workload}</h2>
+          <h2 className="text-xl font-medium">{reports.workload}</h2>
           <WorkloadTable rows={workload} />
         </section>
       )}

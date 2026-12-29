@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Activity } from "@/features/admin/components/activity";
 import { toActivityView } from "@/features/admin/queries";
 import { requireStaff } from "@/features/auth/queries";
+import { getText } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -18,9 +19,9 @@ export default function ActivityPage(props: PageProps<"/admin/activity">) {
 
 async function Log({ searchParams }: PageProps<"/admin/activity">) {
   await requireStaff("/admin/activity", ["ADMIN"]);
-  const { show, cursor } = await searchParams;
+  const [{ show, cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame>
+    <PageFrame title={text.staff.admin.activityTitle}>
       <Activity
         view={toActivityView(show)}
         cursor={typeof cursor === "string" ? cursor : undefined}

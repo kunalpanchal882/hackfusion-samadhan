@@ -44,7 +44,7 @@ export function DraftPanel({
 
   return (
     <section className="grid gap-6 p-4 md:p-6" aria-labelledby="draft-title">
-      <h2 id="draft-title" className="text-xl font-semibold">
+      <h2 id="draft-title" className="text-xl font-medium">
         {text.draft.title}
       </h2>
       {questions ? (
@@ -65,7 +65,7 @@ export function DraftPanel({
           <SendDraft draft={draft} signedIn={signedIn} onDiscarded={onDiscarded} />
         </>
       ) : (
-        <div className="grid justify-items-start gap-4 rounded-xl bg-muted p-6">
+        <div className="grid justify-items-start gap-4 rounded-2xl bg-muted p-6">
           <FileTextIcon className="size-6" aria-hidden="true" />
           <p className="text-muted-foreground">{text.draft.empty}</p>
           <Button variant="outline" onClick={openForm} disabled={pending}>

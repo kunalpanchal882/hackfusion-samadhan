@@ -19,16 +19,20 @@ export function toFilter(value: unknown): CaseFilter {
 export function listCases({
   filter,
   taluka,
+  search,
   cursor,
   limit = 20,
 }: {
   filter: CaseFilter;
   taluka?: string;
+  /** Part of a complaint number. */
+  search?: string;
   cursor?: string;
   limit?: number;
 }) {
   const query = new URLSearchParams({ filter, limit: String(limit) });
   if (taluka) query.set("taluka", taluka);
+  if (search) query.set("search", search);
   if (cursor) query.set("cursor", cursor);
   return read<Page<CaseSummary>>(`/grievances?${query}`);
 }

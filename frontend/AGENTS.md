@@ -55,9 +55,11 @@ src/
 ## Interface
 
 - Airbnb is our reference for how a screen helps people, **not** for how it looks. Keep: one clear action per screen, plain words, a little at a time, saved as you go, and at every doubt who has it, by when, and what happens next. Leave out: search pills, photo grids, and empty space for its own sake.
-- Our own look: pale canvas (`background`), white cards (`card`), deep teal for the main action (`primary`) and for progress and highlights (`brand`, `brand-tint`). Lists on work screens are compact rows, not cards.
-- Red (`destructive`) only means late, wrong or cannot be undone. Unread counts and selected items are teal.
-- `topic-*` colours belong to the problem tiles on the home page.
+- One frame for everyone (`AppShell`): the menu in a white pill on top, a blue panel with a side menu for the role, and the page on pale sheets that scroll by themselves. A phone has a bottom bar instead of the side menu.
+- Pages use `PageFrame` (one sheet, plus an optional `aside`), or `PlainFrame` with `SplitView` for a list beside its open item. They never set their own width, background or title style.
+- Layers from back to front: `bg-frame`, `bg-panel`, `bg-sheet`, white cards (`bg-card shadow-soft`, no border). `bg-glow` only where someone writes.
+- One accent, blue: `primary` for the main action, `brand` and `brand-tint` for progress and highlights. `ink` marks the open place in the top menu. Buttons are fully round.
+- Red (`destructive`) only means late, wrong or cannot be undone. Unread counts and selected items are blue.
 - A citizen's complaint always shows the progress tracker, the next step in one sentence, and the deadline.
 - Staff lists sort into overdue, due today and later. The API decides which (`overdue`, `dueToday`), because it knows the demo clock. A wide screen opens the case beside the list.
 - Complaint text never goes in an address: keep it in memory between pages.

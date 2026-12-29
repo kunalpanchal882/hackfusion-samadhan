@@ -41,10 +41,10 @@ export async function CaseDesk({
   return (
     <section
       aria-label={words.actions}
-      className="grid gap-5 rounded-xl border bg-card p-5 md:p-6"
+      className="grid gap-5 rounded-2xl bg-card shadow-soft p-5 md:p-6"
     >
       {running && item.dueAt && (
-        <p className={cn("text-xl font-semibold", item.overdue && "text-destructive")}>
+        <p className={cn("text-xl font-medium", item.overdue && "text-destructive")}>
           {fill(item.overdue ? text.cases.overdue : text.cases.dueBy, {
             date: formatDate(item.dueAt, language),
           })}

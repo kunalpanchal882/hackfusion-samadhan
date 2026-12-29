@@ -57,7 +57,7 @@ export function RowList<Item extends { id: string }>({
   row: (item: Item) => ReactNode;
 }) {
   return (
-    <ul className="mt-2 divide-y overflow-hidden rounded-2xl border bg-card">
+    <ul className="mt-2 divide-y overflow-hidden rounded-2xl bg-card shadow-soft">
       {items.map((item) => (
         <li key={item.id}>{row(item)}</li>
       ))}

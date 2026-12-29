@@ -10,7 +10,7 @@ export async function CaseOutlook({ item }: { item: CaseDetail }) {
   const { text } = await getText();
   const late = item.overdue && item.escalationLevel !== "OFFICER";
   return (
-    <div className="grid gap-5 rounded-2xl border bg-card p-5 md:p-6">
+    <div className="grid gap-5 rounded-2xl bg-card shadow-soft p-5 md:p-6">
       {item.status === "CANCELLED" ? (
         <StatusBadge status={item.status} />
       ) : (

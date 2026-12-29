@@ -21,8 +21,7 @@ async function Overview() {
   await requireStaff("/admin", ["ADMIN"]);
   const { text } = await getText();
   return (
-    <PageFrame className="grid grid-cols-1 gap-10">
-      <h1 className="text-3xl font-bold">{text.staff.admin.title}</h1>
+    <PageFrame title={text.staff.admin.title} className="grid grid-cols-1 gap-10">
       <Connections />
       <DemoClock />
     </PageFrame>

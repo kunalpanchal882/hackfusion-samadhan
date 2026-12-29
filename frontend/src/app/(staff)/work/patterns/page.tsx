@@ -23,8 +23,7 @@ async function Patterns({ searchParams }: PageProps<"/work/patterns">) {
   const { role } = await requireStaff("/work/patterns", CASE_ROLES);
   const [{ status }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame className="grid grid-cols-1 gap-12">
-      <h1 className="text-3xl font-bold">{text.staff.patterns.title}</h1>
+    <PageFrame title={text.staff.patterns.title} className="grid grid-cols-1 gap-12">
       <MatchList />
       <HotspotList
         status={toHotspotStatus(status)}

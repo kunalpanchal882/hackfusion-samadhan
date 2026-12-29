@@ -38,7 +38,7 @@ export function CodeStep({
       }}
     >
       <div>
-        <h1 className="text-3xl font-bold">{text.signIn.codeTitle}</h1>
+        <h1 className="text-3xl font-medium">{text.signIn.codeTitle}</h1>
         <p className="mt-2 text-muted-foreground">
           {fill(text.signIn.codeSent, { phone })}
         </p>

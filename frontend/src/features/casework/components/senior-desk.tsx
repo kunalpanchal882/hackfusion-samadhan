@@ -26,7 +26,7 @@ export async function SeniorDesk({ viewer }: { viewer: Viewer }) {
       {overview.stoppedTransfers.length > 0 && (
         <section className="grid grid-cols-1 gap-4">
           <div>
-            <h2 className="text-xl font-semibold">{today.stopped}</h2>
+            <h2 className="text-xl font-medium">{today.stopped}</h2>
             <p className="mt-1 text-muted-foreground">{today.stoppedText}</p>
           </div>
           <TaskGrid tasks={overview.stoppedTransfers} viewer={viewer} />
@@ -36,7 +36,7 @@ export async function SeniorDesk({ viewer }: { viewer: Viewer }) {
       <RaisedCases title={today.escalated} items={overview.escalatedCases} />
       {busy.length > 0 && (
         <section className="grid grid-cols-1 gap-3">
-          <h2 className="text-xl font-semibold">{today.departments}</h2>
+          <h2 className="text-xl font-medium">{today.departments}</h2>
           <Table className="text-base">
             <TableHeader>
               <TableRow>

@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
       }}
     >
       <div>
-        <h1 className="text-3xl font-bold">{text.staff.signIn.forgot}</h1>
+        <h1 className="text-3xl font-medium">{text.staff.signIn.forgot}</h1>
         <p className="mt-2 text-muted-foreground">{text.staff.signIn.forgotText}</p>
       </div>
       <Field>

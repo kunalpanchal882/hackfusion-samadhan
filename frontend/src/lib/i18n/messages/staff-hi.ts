@@ -3,6 +3,9 @@ import type { StaffText } from "./staff-en";
 
 export const staffHi: StaffText = {
   nav: {
+    system: "सिस्टम",
+    queue: "काम की सूची",
+    find: "शिकायत नंबर",
     today: "आज",
     cases: "मामले",
     patterns: "पैटर्न",

@@ -101,12 +101,24 @@ Needs the browser page, a microphone and HTTPS or localhost.
 - [ ] The Langfuse trace shows no complaint text, name or phone number
 - [ ] The backend log shows no code, phone number or complaint text when real drivers are on
 
-## 10. Language review
+## 10. Screens
+
+All five roles were checked in Edge against a test database. Still to check:
+
+- [ ] Speaking on the home page and in the chat, in all three languages (Chrome or Edge, with a microphone)
+- [ ] The chat with a real model fills in the draft beside it
+- [ ] Before and after photos, and the supervisor's decision on them
+- [ ] Linking duplicate reports, and a hotspot with cases
+- [ ] A rejected policy import
+- [ ] A transfer that was stopped between departments
+- [ ] A real phone, in sunlight and on a slow connection
+
+## 11. Language review
 
 - [ ] A native speaker checked the Hindi texts
 - [ ] A native speaker checked the Marathi texts
 
-The texts are in `backend/src/constants/notifications/` and `backend/src/constants/agent-messages.ts`.
+The texts are in `backend/src/constants/notifications/` and `backend/src/constants/agent-messages.ts`, and for the screens in `frontend/src/lib/i18n/messages/`.
 
 ## Problems found
 

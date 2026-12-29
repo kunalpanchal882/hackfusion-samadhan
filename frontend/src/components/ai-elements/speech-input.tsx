@@ -69,7 +69,7 @@ export type SpeechInputProps = ComponentProps<typeof Button> & {
    */
   onAudioRecorded?: (audioBlob: Blob) => Promise<string>;
   lang?: string;
-  /** Shown beside the icon. */
+  /** For screen readers. */
   label?: string;
   stopLabel?: string;
 };
@@ -310,7 +310,7 @@ export const SpeechInput = ({
           "relative z-10 rounded-full transition-all duration-300",
           isListening
             ? "bg-brand text-white hover:bg-primary hover:text-white"
-            : "bg-secondary hover:bg-brand-tint",
+            : "hover:bg-muted",
           className
         )}
         disabled={isProcessing}
@@ -320,7 +320,7 @@ export const SpeechInput = ({
         {isProcessing && <Spinner />}
         {!isProcessing && isListening && <SquareIcon className="size-4" />}
         {!(isProcessing || isListening) && <MicIcon className="size-5" />}
-        {isListening ? stopLabel : label}
+        <span className="sr-only">{isListening ? stopLabel : label}</span>
       </Button>
     </div>
   );

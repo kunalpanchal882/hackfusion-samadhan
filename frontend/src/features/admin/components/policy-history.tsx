@@ -12,7 +12,7 @@ export async function PolicyHistory({ imports }: { imports: PolicyLog["imports"]
     [file, row && fill(admin.line, { row: String(row) }), column].filter(Boolean).join(", ");
   return (
     <section>
-      <h2 className="text-xl font-semibold">{admin.history}</h2>
+      <h2 className="text-xl font-medium">{admin.history}</h2>
       <ol className="mt-2 divide-y">
         {imports.map(({ id, versionId, status, errors, createdAt, importedBy }) => (
           <li key={id} className="py-4">

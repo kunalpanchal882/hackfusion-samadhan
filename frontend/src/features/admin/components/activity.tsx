@@ -47,7 +47,6 @@ export async function Activity({ view, cursor }: { view: ActivityView; cursor?: 
   const { admin, today } = text.staff;
   return (
     <div className="grid grid-cols-1 gap-6">
-      <h1 className="text-3xl font-bold">{admin.activityTitle}</h1>
       <FilterPills
         label={admin.activityTitle}
         pills={ACTIVITY_VIEWS.map((value) => ({

@@ -160,14 +160,14 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /conversations/:id/chat` | Send a message and stream the agent reply |
 | `POST /conversations/:id/handoff/whatsapp` | Continue on WhatsApp, with consent |
 | `POST /conversations/:id/live-session` | Create a GPT-Live browser voice session |
-| `GET /grievances`, `GET /grievances/:id`, `GET /grievances/:id/timeline` | Scoped by role |
+| `GET /grievances`, `GET /grievances/:id`, `GET /grievances/:id/timeline` | Scoped by role. The list takes `search` (part of a complaint number). Staff get open cases by deadline. `overdue` and `dueToday` follow the original deadline and the demo clock, also after a case was raised. |
 | `PATCH /grievances/:id/draft` | Edit; increments `draftVersion` |
 | `POST /grievances/:id/submit` | Confirm the reviewed `draftVersion`. A repeat returns the same reference. |
 | `POST /grievances/:id/answers` | Give details requested after submission |
 | `POST /grievances/:id/cancel` | Cancel a draft |
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
 | `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
-| `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. |
+| `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. `places` lists every taluka. |
 | `GET /categories`, `GET /departments`, `GET /talukas` | Lists for forms. Public. |
 
 ### Notifications

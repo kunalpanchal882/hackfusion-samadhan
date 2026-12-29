@@ -2,6 +2,7 @@ import type { Route } from "next";
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
 
+/** The name on the left, and one white pill with the menu and tools on the right. */
 export function SiteHeader({
   home = "/",
   nav,
@@ -12,11 +13,11 @@ export function SiteHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b bg-card">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:h-20 md:px-6 xl:px-8">
-        <Brand home={home} />
+    <header className="flex h-16 shrink-0 items-center justify-between gap-4 px-3 md:h-20 md:px-1">
+      <Brand home={home} />
+      <div className="flex min-h-12 items-center gap-1 rounded-full bg-card p-1 shadow-soft">
         {nav}
-        <div className="flex items-center gap-1">{children}</div>
+        {children}
       </div>
     </header>
   );

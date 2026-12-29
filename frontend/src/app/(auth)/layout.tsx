@@ -1,13 +1,18 @@
+import { AppShell } from "@/components/layout/app-shell";
+import { PageFrame } from "@/components/layout/page-frame";
 import { SiteHeader } from "@/components/layout/site-header";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader>
-        <LanguageSwitch signedIn={false} />
-      </SiteHeader>
-      <main className="mx-auto w-full max-w-md px-4 py-10 md:py-20">{children}</main>
-    </div>
+    <AppShell
+      header={
+        <SiteHeader>
+          <LanguageSwitch signedIn={false} />
+        </SiteHeader>
+      }
+    >
+      <PageFrame className="mx-auto w-full max-w-md py-6 md:py-14">{children}</PageFrame>
+    </AppShell>
   );
 }

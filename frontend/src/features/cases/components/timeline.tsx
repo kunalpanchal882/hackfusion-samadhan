@@ -19,7 +19,7 @@ export async function Timeline({ id }: { id: string }) {
   const newestFirst = entries.toSorted((a, b) => b.at.localeCompare(a.at));
   return (
     <section>
-      <h2 className="text-xl font-semibold">{text.cases.progress}</h2>
+      <h2 className="text-xl font-medium">{text.cases.progress}</h2>
       <ol className="mt-5">
         {newestFirst.map((entry, index) => {
           const before = newestFirst.at(index + 1);

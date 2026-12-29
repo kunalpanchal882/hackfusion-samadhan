@@ -21,7 +21,7 @@ export async function HotspotCard({
     [patterns.inspection, hotspot.proposedInspection],
   ];
   return (
-    <article className="grid gap-4 rounded-xl border bg-card p-5">
+    <article className="grid gap-4 rounded-2xl bg-card shadow-soft p-5">
       <div>
         <h3 className="text-lg font-semibold">
           {hotspot.locality}, {policyText(hotspot.taluka, language)}

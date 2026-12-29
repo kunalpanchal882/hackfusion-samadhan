@@ -471,6 +471,21 @@ describe('Complaint from draft to closure (e2e)', () => {
     });
   });
 
+  it("finds a case by part of its number, but not someone else's", async () => {
+    const first = await submitted();
+    await submitted();
+    const find = async (who: Person) => {
+      const response = await http()
+        .get(`${API}/grievances`)
+        .query({ search: first.reference!.slice(4).toLowerCase() })
+        .set('Cookie', who.cookie)
+        .expect(200);
+      return (response.body as Page<CaseSummary>).items.map(({ id }) => id);
+    };
+    expect(await find(officer)).toEqual([first.id]);
+    expect(await find(await signedIn(ctx.app, 'CITIZEN'))).toEqual([]);
+  });
+
   describe('disputes and missed deadlines', () => {
     it('goes from officer to supervisor to senior officer under one ID', async () => {
       const item = await resolved();
@@ -568,7 +583,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       expect(await load(officer, item.id)).toMatchObject({
         escalationLevel: 'SUPERVISOR',
         dueAt: item.dueAt,
-        overdue: false,
+        overdue: true,
       });
       expect(
         await ctx.prisma.escalation.count({ where: { grievanceId: item.id } }),

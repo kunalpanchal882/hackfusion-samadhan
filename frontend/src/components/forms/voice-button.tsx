@@ -11,7 +11,7 @@ export function VoiceButton({ onText }: { onText: (spoken: string) => void }) {
     <SpeechInput
       type="button"
       variant="ghost"
-      size="compact"
+      size="icon"
       lang={LANGUAGES[language].locale}
       label={text.common.speak}
       stopLabel={text.common.stopSpeaking}
