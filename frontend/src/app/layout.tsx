@@ -39,6 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${urbanist.variable} ${geistMono.variable} ${devanagari.variable} antialiased`}
     >
       <head>
+        {/* We have our own dark theme. Without this, the Dark Reader extension darkens the light one. */}
+        <meta name="darkreader-lock" content="true" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
