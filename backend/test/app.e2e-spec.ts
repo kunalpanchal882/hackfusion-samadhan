@@ -1,40 +1,28 @@
-import 'dotenv/config';
-import { INestApplication } from '@nestjs/common';
-import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
-import { AppModule } from './../src/app.module.js';
-import { setupApp } from './../src/setup-app.js';
+import { createTestApp } from './create-app.js';
 
-// Neither request reaches the database, so no running PostgreSQL is needed.
 describe('App (e2e)', () => {
-  let app: INestApplication<App>;
+  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  beforeAll(async () => {
+    ctx = await createTestApp();
+  });
+  afterAll(() => ctx.app.close());
 
-  beforeEach(async () => {
-    process.env.DATABASE_URL ??=
-      'postgresql://postgres:postgres@localhost:5432/hackfusion';
+  it('/health is public and outside the API prefix', () =>
+    request(ctx.app.getHttpServer()).get('/health').expect(200));
 
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    setupApp(app);
-    await app.init();
+  it('the old open user routes are gone', async () => {
+    await request(ctx.app.getHttpServer()).get('/users').expect(404);
+    await request(ctx.app.getHttpServer()).get('/api/v1/users').expect(404);
   });
 
-  it('/health (GET)', () => {
-    return request(app.getHttpServer()).get('/health').expect(200);
-  });
-
-  it('/users (POST) rejects an invalid email', () => {
-    return request(app.getHttpServer())
-      .post('/users')
-      .send({ email: 'nope' })
-      .expect(400);
-  });
-
-  afterEach(async () => {
-    await app.close();
+  it('allows credentialed requests from the frontend only', async () => {
+    const response = await request(ctx.app.getHttpServer())
+      .get('/health')
+      .set('Origin', 'http://localhost:3000');
+    expect(response.headers['access-control-allow-origin']).toBe(
+      'http://localhost:3000',
+    );
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
   });
 });

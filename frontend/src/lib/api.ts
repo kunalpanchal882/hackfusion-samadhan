@@ -1,10 +1,12 @@
-import type { ApiError, CreateUserInput, User } from "@hackfusion/shared";
+import type { ApiError, User } from "@hackfusion/shared";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}/api/v1${path}`, {
     ...init,
+    // Sends the session cookie to the backend's origin.
+    credentials: "include",
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
 
@@ -14,11 +16,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(Array.isArray(message) ? message.join(", ") : message);
   }
 
-  return (await response.json()) as T;
+  // Some endpoints, such as logout, reply without a body.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const api = {
-  getUsers: () => request<User[]>("/users"),
-  createUser: (input: CreateUserInput) =>
-    request<User>("/users", { method: "POST", body: JSON.stringify(input) }),
+  me: () => request<User>("/auth/me"),
 };

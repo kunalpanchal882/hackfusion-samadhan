@@ -14,10 +14,11 @@ Needs Bun, Node 22.18+ (or 24.11+) and Docker Desktop (or your own PostgreSQL).
 
 ```sh
 bun install                               # also builds shared and generates the Prisma client
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env      # then set AUTH_SECRET, see the comment in the file
 cp frontend/.env.example frontend/.env.local
 bun run db:up                             # start PostgreSQL
 bun run db:migrate                        # create the tables
+bun run db:seed                           # load departments, categories and past cases
 bun run dev                               # shared, backend and frontend in watch mode
 ```
 

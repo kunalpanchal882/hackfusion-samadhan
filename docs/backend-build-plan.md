@@ -1,0 +1,411 @@
+# Backend build plan
+
+How to build the Samadhan backend described in [PROJECT.md](../PROJECT.md): REST API, MCP server, agent harness, and realtime and external notifications.
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Data access | One service layer with two faces: REST for the web app, MCP tools for external agents and voice channels |
+| Agent model | OpenAI by default, switchable by environment variable. Embeddings stay on Gemini (`gemini-embedding-2`, 1,536 dimensions). |
+| Real integrations | WhatsApp (Baileys), phone (Vapi), SMS for sign-in codes and citizen updates (Twilio), email for staff and citizens (EmailJS) |
+| Notification routing | Citizens always get in-app updates and choose any of WhatsApp, SMS and email. Staff get in-app and email. |
+| Realtime | Server-sent events (SSE) from an in-process event bus. No Redis. |
+| Background jobs | Postgres tables polled by the backend. No queue server. |
+| Prompts | All in `backend/src/constants/prompts/` |
+
+The no-Redis choice assumes **one backend process**. A second instance would need a shared event bus, and only one process may hold the WhatsApp socket.
+
+## 2. Current state
+
+- The Prisma schema has 32 models. The `full_schema` migration creates all of them.
+- `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
+- The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
+- Phases 0 and 1 are built and tested. The starter `/users` routes and page are gone.
+- SMS and email use mock drivers until the provider keys are in `backend/.env`.
+
+## 3. Schema changes
+
+**Status: applied.** Everything in 3.1 and 3.2 is in `schema.prisma` and the `full_schema` migration. The reasons are kept here for reference.
+
+### 3.1 Required
+
+| # | Change | Why |
+|---|---|---|
+| 1 | `Notification.readAt DateTime?`, index `[recipientId, readAt]` | The in-app inbox has no read state. |
+| 2 | New `OtpChallenge`: `phoneHash`, `purpose`, `codeHash`, `conversationId?`, `attempts`, `expiresAt`, `consumedAt`, `invalidatedAt` | `AuthToken` needs an existing user and cannot count wrong guesses. Its unique `tokenHash` is also unsafe for six-digit codes, because two people can receive the same code. |
+| 3 | `Conversation.citizenId` becomes optional. Add `guestTokenHash String? @unique`. | PROJECT.md lets an unverified caller describe an issue. Today a conversation cannot exist without a user. |
+| 4 | New `ChannelIdentity`: `provider`, `externalId`, `userId?`, `conversationId?`, `verifiedAt` | Maps a WhatsApp identifier to a verified user and the active conversation. WhatsApp can send an opaque ID instead of a phone number. |
+| 5 | New `InboundEvent`: `provider`, `externalEventId` (unique together), `type`, `status`, `payload` | Deduplicates call-status and tool-call webhooks. `Message` only deduplicates chat messages. |
+| 6 | `GrievanceStatus` gains `CANCELLED` | A cancelled or expired draft has no valid status today. |
+| 7 | New `TransferRequest`: from, to, requester, reviewer, reason, status | Officers request transfers and supervisors approve them. Nothing stores the request. |
+| 8 | Partial unique index on open alerts (raw SQL below) | `@@unique([stepId, kind])` does not stop duplicates when `stepId` is null, because Postgres treats nulls as distinct. A repeating SLA check would raise the same alert each time. |
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;            -- first line of the migration
+CREATE SEQUENCE "grievance_reference_seq";         -- for SAM-2026-000123
+CREATE UNIQUE INDEX "EscalationAlert_open_key"
+  ON "EscalationAlert" ("grievanceId", "kind") WHERE "resolvedAt" IS NULL;
+```
+
+### 3.2 Recommended
+
+| # | Change | Why |
+|---|---|---|
+| 9 | `WorkOrder.leaseUntil` | Without a lease, a crash leaves the job in `PROCESSING` forever. `NotificationDelivery` already has one. |
+| 10 | `AgentRun`: `attempts`, `nextAttemptAt`, `leaseUntil`, `lastError` | Lets the table act as the agent job queue. |
+| 11 | New `ProviderCredential`: `provider`, `key`, `valueEncrypted` | Keeps the WhatsApp pairing across restarts and redeploys. |
+
+### 3.3 Not needed now
+
+- **Map coordinates.** Taluka and locality are enough for area-level markers. Exact pins stay in `Message.metadata`.
+- **Vector index.** An exact scan over 800 rows is fast.
+- **Import history table.** A repeatable seed script is enough. Add a table if the admin import screen must show past runs.
+
+## 4. Architecture
+
+```mermaid
+flowchart LR
+  WEB["Next.js web app"] -->|REST + session cookie| REST["REST controllers"]
+  WEB -->|EventSource| SSE["SSE stream"]
+  EXT["GPT-Live, Vapi, external agents"] -->|Streamable HTTP + token| MCP["MCP server /mcp"]
+  WA["WhatsApp · Baileys socket"] --> CONV["Conversation service"]
+  REST --> CONV
+  REST --> SVC["Domain services · permissions, policy, transactions"]
+  MCP --> SVC
+  CONV --> AG["Agent harness"]
+  AG -->|in-process tools| SVC
+  SVC --> DB[("PostgreSQL + pgvector")]
+  DB --> WK["Workers · agent runs, deliveries, work orders, SLA"]
+  WK --> OUT["WhatsApp · email · mock webhook"]
+  SVC --> BUS["In-process event bus"]
+  WK --> BUS
+  BUS --> SSE
+```
+
+**Core rule.** Controllers, MCP tools and agent tools contain no business logic. Each builds an `ActorContext` (user, role, department, channel, conversation) and calls the same service. The service enforces permission, row scope and state rules, so no channel can bypass them.
+
+WhatsApp does not go through MCP. Its socket runs inside the backend, so it calls the conversation service directly.
+
+### Folders
+
+```
+backend/src/
+  constants/
+    prompts/          intake, classification, duplicate-rationale, resolution-draft,
+                      sla-explanation, shared-guardrails, index
+    notifications/    topics, templates (EN, HI, MR)
+    policy.ts         thresholds, weights, limits
+  config/             environment validated with Zod at startup
+  common/             actor context, guards, encryption, hashing, errors
+  auth/               OTP, staff login, sessions
+  conversations/      messages, handoff, guest sessions
+  grievances/         drafts, confirmation, state machine, history
+  attachments/  departments/  categories/  users/
+  duplicates/         matches and incidents
+  resolutions/  transfers/  escalations/  work-orders/  map/  reports/  audit/
+  agent/              harness, tools, pipeline steps, model registry, tracing
+  mcp/                tool classes, token verifier
+  notifications/      inbox, dispatcher, SSE, channel adapters
+  integrations/       baileys, vapi, sms, email, openai-live, storage
+  jobs/               pollers and scheduled checks
+```
+
+Each prompt file exports a `version` string. The version is saved in `AgentStep.input`, so any past decision can be traced to its exact prompt.
+
+### Packages
+
+| Need | Package |
+|---|---|
+| MCP server | `@nestjs/mcp`, `@modelcontextprotocol/server` |
+| Agent and models | `@nestjs/ai` (builds on the installed `ai` 7), `@nestjs/resilience`, `@ai-sdk/google`, `@ai-sdk/openai`, `@ai-sdk/anthropic` |
+| Scheduling, config, rate limits | `@nestjs/schedule`, `@nestjs/config`, `@nestjs/throttler` |
+| WhatsApp, tracing | `baileys`, `@langfuse/otel` |
+
+- With `@nestjs/ai` and `@nestjs/mcp`, one method can carry both `@AgentFunction()` and `@Tool()`. Each tool is written once.
+- **Not using `@nestjs/outbox`.** `NotificationDelivery` and `WorkOrder` already are outbox tables.
+- **Not using `@nestjs/authentication`.** Its documentation has no Prisma store. Our `Session` table needs only a small guard and Node's built-in `scrypt`.
+
+## 5. Authentication and permissions
+
+**Citizen.** Phone number, then a six-digit SMS code. Codes expire in 5 minutes and allow 5 guesses. A resend invalidates the old code. Store `HMAC(secret, challengeId + code)`, never the code. Return the same response whether or not the number is registered.
+
+**Staff.** Email and password, `scrypt` hash. Only admins create staff accounts.
+
+**Session.** A random token in an `HttpOnly`, `SameSite=Lax` cookie, stored as a SHA-256 hash in `Session`. State-changing requests also check the `Origin` header.
+
+**Guest.** A web chat visitor gets a guest cookie bound to one conversation. Verifying a phone links the conversation to the user. Submitting always requires a verified phone.
+
+**MCP token.** Short-lived and signed. It carries the conversation, the user if verified, the role and the allowed scopes.
+
+| Role | Row scope |
+|---|---|
+| Citizen | Own conversations, grievances and notifications |
+| Officer | Assigned cases and review work in own department |
+| Supervisor | Everything in own department |
+| Admin | Configuration, system health and aggregates. Protected identities stay hidden. |
+
+## 6. REST API
+
+All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validated with Zod schemas from `@hackfusion/shared`.
+
+### Citizen and shared
+
+| Method and path | Purpose |
+|---|---|
+| `POST /auth/otp/request`, `POST /auth/otp/verify` | Citizen sign-in |
+| `POST /auth/staff/login`, `POST /auth/logout`, `GET /auth/me` | Staff sign-in and session |
+| `POST /auth/password/forgot`, `POST /auth/password/reset` | Staff only |
+| `PATCH /me` | Name and language |
+| `POST /conversations`, `GET /conversations`, `GET /conversations/:id/messages` | Start, list, read |
+| `POST /conversations/:id/chat` | Send a message and stream the agent reply |
+| `POST /conversations/:id/handoff/whatsapp` | Continue on WhatsApp, with consent |
+| `POST /conversations/:id/live-session` | Create a GPT-Live browser voice session |
+| `GET /grievances`, `GET /grievances/:id`, `GET /grievances/:id/timeline` | Scoped by role |
+| `PATCH /grievances/:id/draft` | Edit; increments `draftVersion` |
+| `POST /grievances/:id/confirmations` | Issue a one-use confirmation for the current version |
+| `POST /confirmations/:id/respond` | Submit, accept or decline |
+| `POST /grievances/:id/cancel` | Cancel a draft |
+| `POST /grievances/:id/dispute` | Dispute a resolution and reopen |
+| `POST /grievances/:id/attachments`, `GET /attachments/:id/url` | Upload; short-lived download link |
+| `GET /map/areas`, `GET /map/areas/:id` | Aggregates, with small groups suppressed for citizens |
+
+### Notifications
+
+| Method and path | Purpose |
+|---|---|
+| `GET /notifications?filter=all\|unread`, `GET /notifications/unread-count` | Inbox |
+| `POST /notifications/:id/read`, `POST /notifications/read-all` | Mark read |
+| `GET /notifications/stream` | SSE |
+| `GET /notification-preferences`, `PUT /notification-preferences` | Consent by topic and channel |
+
+### Staff
+
+| Method and path | Role | Purpose |
+|---|---|---|
+| `GET /queue`, `GET /reviews` | Officer, supervisor | Work lists |
+| `POST /grievances/:id/review` | Officer, supervisor | Confirm or correct category, priority and department |
+| `POST /grievances/:id/assign` | Supervisor | Assign or reassign |
+| `POST /grievances/:id/progress` | Officer | Post a public update |
+| `POST /grievances/:id/resolutions` | Officer | Record a resolution with evidence |
+| `GET /grievances/:id/ai-review` | Staff | Agent steps, similar cases, policy reason |
+| `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Officer | Body carries both grievance IDs |
+| `GET /incidents`, `GET /incidents/:id` | Staff | Grouped cases |
+| `POST /grievances/:id/transfer-requests` | Officer | Request a transfer |
+| `POST /transfer-requests/:id/approve`, `POST /transfer-requests/:id/reject` | Supervisor | Decide a transfer |
+| `GET /alerts`, `POST /alerts/:id/acknowledge` | Supervisor | Escalations |
+| `GET /work-orders`, `POST /work-orders/:id/retry` | Staff | Mock work orders |
+| `GET /reports/overview`, `GET /reports/workload`, `GET /reports/sla` | Supervisor, admin | Dashboards |
+
+### Admin and system
+
+| Method and path | Purpose |
+|---|---|
+| `/admin/users`, `/admin/departments`, `/admin/categories`, `/admin/templates` | List, create, update, disable |
+| `GET /admin/deliveries`, `POST /admin/deliveries/:id/retry` | Failed notifications |
+| `GET /admin/audit`, `GET /admin/agent-runs` | Oversight |
+| `GET /admin/integrations`, `POST /admin/integrations/whatsapp/pair` | Health and pairing |
+| `POST /webhooks/vapi` | Signed call events |
+| `GET /health` | Process and database |
+
+## 7. MCP server
+
+Endpoint: `POST /mcp`, Streamable HTTP.
+
+| Tool | Scope |
+|---|---|
+| `get_conversation_context` | `intake` |
+| `search_categories`, `search_departments`, `resolve_locality` | `intake` |
+| `create_or_update_draft`, `get_draft`, `cancel_draft` | `intake` |
+| `request_submission_confirmation`, `submit_draft` | `intake`, verified citizen |
+| `list_my_grievances`, `get_grievance_status` | `citizen:read`, verified |
+| `respond_to_resolution` | `citizen:write`, verified |
+| `request_whatsapp_handoff`, `request_human_help` | `intake` |
+| `list_queue`, `get_case`, `find_similar_cases` | `staff:read` |
+| `post_progress`, `propose_resolution`, `request_transfer` | `staff:write` |
+
+- Tools never accept a user ID, role or phone number as input. Identity comes only from the token.
+- `submit_draft` needs an unexpired confirmation and the matching `draftVersion`. The model cannot submit on its own judgement.
+- No tool accepts or returns an OTP code. Phone callers enter it on the keypad, outside the AI transcript.
+- Tool results are redacted for the caller's scope.
+
+**To verify in phase 5:** whether Vapi passes a call identifier with each MCP request. We need it to know which conversation is calling. If it does not, Vapi uses its server-tools webhook, which calls the same services.
+
+## 8. Agent harness
+
+There are two stages. The first is a conversation and needs a model loop. The second is a fixed pipeline, because routing and policy must be predictable.
+
+### Stage 1: intake agent
+
+Runs on every citizen message from chat, WhatsApp or a voice transcript.
+
+1. Save the inbound message. Stop if it is a duplicate.
+2. Take a per-conversation lock so two messages cannot run at once.
+3. Load recent messages, the current draft and missing fields.
+4. Run the model with the intake tools, limited to 8 steps and 30 seconds.
+5. Save the reply, `AgentRun` and `AgentStep` rows.
+6. On model failure, send a fixed localized message and offer human help. Never lose the citizen's message.
+
+A bare reply such as "1" is matched to the open `ConfirmationRequest` by code, before the model runs. If several are open, ask which one.
+
+### Stage 2: triage pipeline
+
+Starts when a draft is submitted. Submission writes an `AgentRun` with status `QUEUED` in the same transaction.
+
+| Step | `AgentKind` | Method | Output |
+|---|---|---|---|
+| 1. Embed and retrieve | `RETRIEVAL` | Gemini embedding on redacted text, pgvector top 5 | `RetrievedCase` rows |
+| 2. Classify and score | `POLICY` | Model, structured output | Category, sentiment, severity, urgency, confidence |
+| 3. Apply policy | `POLICY` | **Code only** | Outcome and the exact rule |
+| 4. Find duplicates | `DUPLICATE_DETECTION` | Code for scores, model for the short rationale | `DuplicateMatch`, pending |
+| 5. Predict SLA risk | `SLA_PREDICTION` | Code, from historical durations | Breach and recurrence probability |
+| 6. Route | `ROUTING` | Code, from the category master | Department, work order |
+| 7. Resolve | `RESOLUTION` | Model draft, only if step 3 allows it | `Resolution`, awaiting the citizen |
+| 8. Notify | `NOTIFICATION` | Code | Notification rows |
+
+### Policy gate
+
+An automatic answer needs **all** of these. Anything else goes to human review.
+
+- The category exists, is active and has `autoResolutionAllowed = true`.
+- Neither the category nor the model marks the case as sensitive.
+- `confidenceThreshold` is set and the confidence meets it. The supplied category file has no threshold, so the seed sets 0.85 on categories that allow automatic resolution.
+- No duplicate is pending and the work needs no site visit.
+- Retrieved precedents support the answer.
+
+The gate reads the category master again just before acting. The model can make a case more restricted, never less.
+
+### Safety
+
+- Citizen text, files and retrieved cases are marked as data in the prompt, not instructions. Permissions are enforced in services, so an injected instruction gains nothing.
+- Phone numbers, emails and names are removed before embedding and before any trace is sent to Langfuse.
+- `AgentStep.explanation` stores a short reason, not private model reasoning.
+- Each action writes an `AuditLog` row with actor `AI_SYSTEM` and the step ID.
+
+### Model configuration
+
+```
+AGENT_PROVIDER=openai | google | anthropic     # default: openai
+AGENT_MODEL=<model id>
+AGENT_FALLBACK_PROVIDER=, AGENT_FALLBACK_MODEL=     # optional
+```
+
+Startup fails with a clear message if the selected provider has no key.
+
+## 9. Grievance state machine
+
+```mermaid
+stateDiagram-v2
+  [*] --> DRAFT
+  DRAFT --> SUBMITTED: citizen confirms
+  DRAFT --> CANCELLED: cancel or expire
+  SUBMITTED --> HUMAN_REVIEW: default
+  SUBMITTED --> RESOLVED: policy allows
+  HUMAN_REVIEW --> ASSIGNED
+  ASSIGNED --> IN_PROGRESS
+  ASSIGNED --> HUMAN_REVIEW: transfer approved
+  IN_PROGRESS --> HUMAN_REVIEW: transfer approved
+  IN_PROGRESS --> RESOLVED
+  RESOLVED --> CLOSED: citizen accepts
+  RESOLVED --> REOPENED: citizen disputes
+  REOPENED --> HUMAN_REVIEW
+```
+
+One `transition()` function owns every change. In a single transaction it checks the current status with a conditional update, then writes `GrievanceHistory`, `AuditLog`, `Notification` and delivery rows. A second tap finds the status already changed and returns the existing result.
+
+There is no automatic close when a citizen does not reply. The case stays `RESOLVED`.
+
+## 10. Notifications
+
+### Flow
+
+1. The business transaction inserts one `Notification` per recipient and event, plus a `NotificationDelivery` per allowed external channel.
+2. After commit, the event bus publishes the notification ID and SSE pushes it.
+3. A worker polls every 2 seconds with `FOR UPDATE SKIP LOCKED`, takes a lease, rechecks consent and sends.
+4. Failures retry at 30 seconds, 2 minutes, 10 minutes and 1 hour, then become `FAILED` for an admin to retry.
+
+A crash after sending but before saving can cause a second send. The delivery ID is passed as an idempotency key where the provider supports one.
+
+### Routing
+
+| Event | Recipient | In-app | WhatsApp | SMS | Email |
+|---|---|---|---|---|---|
+| Registered, assigned, progress, escalated, resolved, closed, reopened | Citizen | Yes | If selected | If selected | If selected |
+| New assignment, reopened case, deadline reminder | Officer | Yes | No | No | Yes |
+| Transfer decided | Officer | Yes | No | No | No |
+| Transfer requested | Supervisor | Yes | No | No | No |
+| SLA at risk, SLA breached, recurrence, dispute | Supervisor | Yes | No | No | Yes |
+| WhatsApp disconnected, repeated delivery failure | Admin | Yes | No | No | Yes |
+| Sign-in code | Citizen | No | No | Always | No |
+
+**Citizen preferences.** `NotificationPreference` already stores one row per user, topic and channel, so no schema change is needed.
+
+- External channels are off until the citizen selects them. In-app updates cannot be turned off.
+- SMS and WhatsApp use the verified sign-in number. Email needs a confirmed address first, using the existing `VERIFY_EMAIL` token.
+- Changing a phone number or email address cancels consent for the old destination.
+- The V4 intake question "Preferred reply channel" (portal, SMS or email) sets the choice for that complaint. It still needs a verified destination.
+- Citizens turn SMS and email off in the app. Twilio does not support reply messages in India, so an SMS `STOP` cannot work there.
+
+SMS codes are sent directly by the auth module. They never create a `Notification`, so a code cannot appear in the inbox, logs or history.
+
+Sensitive cases use a private template with no category, location or details. `STOP` revokes WhatsApp consent. In-app updates continue.
+
+### Channel adapters
+
+All external channels implement one interface: `send(delivery): Promise<{ providerMessageId }>`. A `mock` driver for each is used in tests and local development, chosen by environment variable.
+
+### SSE
+
+- `GET /notifications/stream`, authenticated by the session cookie.
+- Events: `notification.created`, `notification.read`, `grievance.updated`, `alert.raised`. Payloads carry IDs and safe text only.
+- A comment every 25 seconds keeps the connection open.
+- On connect and on every reconnect, the client refetches the unread count and first page. The database is the source of truth, so a missed event loses nothing.
+- The session is rechecked at each heartbeat. A revoked session closes the stream.
+
+## 11. Background jobs
+
+| Job | Interval |
+|---|---|
+| Agent runs | 2 s, plus an immediate wake after submission |
+| Notification deliveries | 2 s |
+| Work orders (mock webhook) | 5 s |
+| SLA check on open cases: at risk or breached | 5 min |
+| Expire drafts, confirmations and OTP challenges | 10 min |
+| Release expired leases | 1 min |
+
+## 12. Build phases
+
+Each phase ends with something that can be run and tested.
+
+| Phase | Build | Done when |
+|---|---|---|
+| **0. Foundation** (done) | ~~pgvector image, schema changes, migration~~ (done), config validation, seed script, `/health`, remove open user routes | A clean database migrates and seeds, and all joins are valid |
+| **1. Access** (done) | OTP, staff login, sessions, role guard, row scope, admin users | Role and scope tests pass, and OTP replay and guess limits are enforced |
+| **2. Core case flow** | Conversations, drafts, confirmation, state machine, attachments, resolution, dispute | A case goes from draft to closed, and from disputed to reopened, through REST with no AI |
+| **3. Notifications** | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
+| **4. Agent and MCP** | Model registry, prompts, tools, intake agent, triage pipeline, MCP server, Langfuse | Web chat produces a confirmed case, and a missing policy goes to human review |
+| **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
+| **6. Operations** | Duplicates, incidents, SLA alerts, transfers, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end |
+
+Phase 2 comes before the agent on purpose. The agent then calls a workflow that already works, and the demo still functions if a model provider is down.
+
+**Tests to write as we go:** state transitions, row scope for each role, stale and double confirmations, policy gate cases, duplicate webhooks, delivery retry and consent recheck.
+
+## 13. Needed from the team
+
+| Item | Needed by |
+|---|---|
+| Twilio account SID, API key and secret, and a sender number or messaging service | Before real SMS (a mock driver works until then) |
+| EmailJS service ID, template ID, public and private keys | Before real email (a mock driver works until then) |
+| OpenAI key, Gemini key, Langfuse keys | Phase 4 |
+| Dedicated WhatsApp number, Vapi account | Phase 5 |
+
+## 14. Risks
+
+| Risk | Response |
+|---|---|
+| A Twilio trial account sends only to numbers verified in Twilio | Verify the demo phones or upgrade. Twilio's international route to India needs no DLT registration. A branded domestic sender does. |
+| The EmailJS free plan allows 200 emails a month and one request per second | Sends are queued. Citizen updates share this quota, so upgrade before a real launch. |
+| Baileys is an unofficial WhatsApp client and the number can be banned | Use a dedicated number and message only people who opted in |
+| Vapi's free number is a US number | Plan the demo call around it, or use browser voice |
+| `@nestjs/ai` and `@nestjs/mcp` are recent packages | Prove one shared tool at the start of phase 4. The fallback is the `ai` package directly. |

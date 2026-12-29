@@ -2,7 +2,7 @@
 
 **A citizen can start a complaint by phone in Marathi, Hindi or English, add a photo on WhatsApp, and track the repair without creating a password or visiting the portal.** Staff see the same case, its evidence, the responsible department and the next deadline.
 
-This is the implementation plan. The Bun workspace, shared TypeScript package, starter apps and [27-model Prisma schema](backend/prisma/schema.prisma) exist. The agent workflows, provider connections, dashboards and maps described below still need implementation. See [README](README.md) for workspace setup.
+This is the implementation plan. The Bun workspace, shared TypeScript package, starter apps and [32-model Prisma schema](backend/prisma/schema.prisma) exist. The agent workflows, provider connections, dashboards and maps described below still need implementation. See [README](README.md) for workspace setup.
 
 ## The experience to demonstrate
 
@@ -59,8 +59,8 @@ The storage and trace links apply throughout the flow. Run deadline checks perio
 | Browser call | [OpenAI GPT-Live](https://developers.openai.com/api/docs/guides/live) | Full-duplex speech over WebRTC. Delegate tasks to the same backend. Use optional camera input only with permission. Save evidence only on explicit capture. |
 | Telephone | [Vapi](https://docs.vapi.ai/phone-calling) and [server tools](https://docs.vapi.ai/server-url/) | Receive calls, gather answers and invoke NestJS tools. The free demo number is US inbound. Indian 1800 provisioning is a separate deployment step. |
 | WhatsApp | Vapi tool → NestJS → [Baileys](https://baileys.wiki/introduction) | A linked WhatsApp account sends the handoff. A persistent socket receives text, voice notes, media, locations and replies in the same conversation. |
-| Authentication | Citizen mobile number and SMS OTP · staff email and password | Separate sign-in paths. SMS is reserved for citizen authentication. |
-| Notifications | In-app inbox for all roles · WhatsApp for citizens · email for staff | Store each update once per recipient. Dispatch external copies according to role, consent and topic. SMS and email providers remain open. |
+| Authentication | Citizen mobile number and SMS OTP · staff email and password | Separate sign-in paths. Sign-in codes always go by SMS, whatever update channels the citizen chose. |
+| Notifications | In-app inbox for all roles · WhatsApp, SMS and email for citizens by preference · email for staff | Store each update once per recipient. Dispatch external copies according to role, consent and topic. SMS uses Twilio and email uses EmailJS. |
 | Case memory | [Gemini embeddings](https://ai.google.dev/gemini-api/docs/embeddings), Prisma and PostgreSQL with pgvector | Proposed model `gemini-embedding-2`. Request 1,536 dimensions explicitly for both historical and incoming complaints. Store the model name and re-embed both sets if it changes. |
 | Observability | [Langfuse and OpenTelemetry](https://langfuse.com/integrations/frameworks/vercel-ai-sdk) | Correlate Vercel AI SDK calls, tool results, handoffs, failures, latency and usage with the local run and step IDs. |
 | Maps and files | Proposed [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) and private object storage | Display affected areas. Keep media behind authorized, short-lived access links. Choose a tile provider with attribution before deployment. |
@@ -71,7 +71,7 @@ The general agent reasoning model is configurable. Gemini is the embedding choic
 
 | Role | Sign-in | In-app inbox | External updates |
 |---|---|---|---|
-| Citizen | Mobile number + SMS one-time password (OTP) | Draft review, reference, status, evidence requests, resolution and dispute results | WhatsApp with consent. No citizen email or SMS case alerts. |
+| Citizen | Mobile number + SMS one-time password (OTP) | Draft review, reference, status, evidence requests, resolution and dispute results | Any mix of WhatsApp, SMS and email the citizen selects. Each needs consent and a verified destination. |
 | Officer | Staff email + password | Assignments, transfers, reviews, deadlines and reopened cases | Email for actionable assignments and urgent reminders |
 | Supervisor | Staff email + password | Breach risk, overdue work, recurrence and disputes | Email for escalations and unresolved alerts |
 | Admin | Staff email + password | Import failures, integration health and access changes | Email for security and operational alerts |
@@ -80,9 +80,9 @@ The general agent reasoning model is configurable. Gemini is the embedding choic
 
 **Staff sign-in.** Provision staff accounts with a role and appropriate department scope. Verify the password against its stored hash. Never grant staff privileges through citizen OTP signup. Reserve email recovery for staff.
 
-**Inbox behavior.** Use a bell, unread badge and Updates page with All and Unread filters, mark-as-read and a link to the authorized case or task. Persist the inbox item even if external delivery fails. A WhatsApp read receipt does not mark the app item read. Use one deduplication key per recipient, topic and event. Retry only the failed delivery. If WhatsApp is off or disconnected, retain the in-app update and offer status by verified call. Never fall back to citizen email or SMS.
+**Inbox behavior.** Use a bell, unread badge and Updates page with All and Unread filters, mark-as-read and a link to the authorized case or task. Persist the inbox item even if external delivery fails. A WhatsApp read receipt does not mark the app item read. Use one deduplication key per recipient, topic and event. Retry only the failed delivery. If WhatsApp is off or disconnected, retain the in-app update and offer status by verified call. Use only the channels the citizen selected. Never switch to an unselected channel.
 
-**Implementation gap.** Reuse `Notification` as the inbox item and plan a nullable `readAt` on it. Keep `NotificationDelivery` for external attempts. The current schema lacks inbox read state. Plan a dedicated expiring OTP challenge store or extend authentication tokens for pre-registration, secure code verification and attempt limits. Keep codes out of notification history.
+**Storage.** `Notification` is the inbox item and its `readAt` holds the in-app read state. `NotificationDelivery` records external attempts. `OtpChallenge` stores expiring sign-in codes, including for phones without an account, and counts guesses. Keep codes out of notification history.
 
 ## WhatsApp message playbook
 
@@ -180,6 +180,6 @@ Use the **incident location**, which may be far from the reporter's home or curr
 
 1. **Prepare data.** Enable pgvector before migration, update the shared user type for nullable email and verify phone-only onboarding. Import the supplied synthetic departments (20), categories (30) and historical cases (800) in that order. Preserve source IDs, validate joins and index redacted complaints. Keep mock contacts and webhooks isolated from live providers.
 2. **Build one working journey.** Web chat → confirmed draft → policy and retrieval → department queue → resolution → citizen response. Add Langfuse at the first tool call. Test that missing policy fails safely.
-3. **Connect channels.** Add citizen SMS OTP, staff email/password sign-in, in-app updates, Vapi, Baileys, staff email and GPT-Live. Test OTP replay, staff scope, duplicate socket events, stale replies, WhatsApp opt-out, failed sends and a caller without WhatsApp. Verify that no citizen event queues email and no status update queues SMS. Use a labeled simulation if telephony or pairing is unavailable.
+3. **Connect channels.** Add citizen SMS OTP, staff email/password sign-in, in-app updates, Vapi, Baileys, staff email and GPT-Live. Test OTP replay, staff scope, duplicate socket events, stale replies, WhatsApp opt-out, failed sends and a caller without WhatsApp. Verify that each citizen receives updates only on the channels they selected. Use a labeled simulation if telephony or pairing is unavailable.
 4. **Add operational views.** Implement role filters, incident grouping, area map, periodic SLA checks, supervisor alerts and mock work orders. Verify map counts against filtered tickets.
 5. **Show three scenarios in 2–5 minutes.** Demonstrate a policy-eligible routine answer with citizen acceptance, a sensitive complaint kept private in human review, and the three-reporter pipeline incident with proactive escalation and one dispute. Include the live redacted trace, repository and setup instructions in the demo handoff.

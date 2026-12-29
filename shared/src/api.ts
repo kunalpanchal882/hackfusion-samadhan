@@ -9,3 +9,8 @@ export interface ApiError {
   message: string | string[];
   error?: string;
 }
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+}

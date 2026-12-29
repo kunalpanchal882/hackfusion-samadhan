@@ -37,23 +37,26 @@ model User {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
 
-  passwordHash  String?
-  role          UserRole                 @default(CITIZEN)
-  departmentId  String?
-  department    Department?              @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  sessions      Session[]
-  tokens        AuthToken[]
-  conversations Conversation[]
-  messages      Message[]
-  assigned      Grievance[]
-  assignments   GrievanceHistory[]
-  reviews       DuplicateMatch[]
-  resolutions   Resolution[]
-  alerts        EscalationAlert[]
-  actions       AuditLog[]
-  preferences   NotificationPreference[]
-  notifications Notification[]
-  confirmations ConfirmationRequest[]
+  passwordHash       String?
+  role               UserRole                 @default(CITIZEN)
+  departmentId       String?
+  department         Department?              @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  sessions           Session[]
+  tokens             AuthToken[]
+  conversations      Conversation[]
+  messages           Message[]
+  assigned           Grievance[]
+  assignments        GrievanceHistory[]
+  reviews            DuplicateMatch[]
+  resolutions        Resolution[]
+  alerts             EscalationAlert[]
+  actions            AuditLog[]
+  preferences        NotificationPreference[]
+  notifications      Notification[]
+  confirmations      ConfirmationRequest[]
+  channelIdentities  ChannelIdentity[]
+  transfersRequested TransferRequest[]        @relation("TransferRequester")
+  transfersReviewed  TransferRequest[]        @relation("TransferReviewer")
 
   @@unique([departmentId, id])
   @@index([departmentId, role])
@@ -110,6 +113,8 @@ model Department {
   assignments         GrievanceHistory[]
   alerts              EscalationAlert[]
   workOrders          WorkOrder[]
+  transfersOut        TransferRequest[]     @relation("TransferFrom")
+  transfersIn         TransferRequest[]     @relation("TransferTo")
 
   @@index([jurisdictionMapping], type: Gin)
   @@map("department_directory")
@@ -188,17 +193,21 @@ enum CommunicationChannel {
 }
 
 model Conversation {
-  id        String               @id @default(cuid())
-  citizenId String
-  origin    CommunicationChannel @default(WEB)
-  calls     CallSession[]
-  language  Language
-  createdAt DateTime             @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime             @updatedAt @db.Timestamptz(3)
-  citizen   User                 @relation(fields: [citizenId], references: [id])
-  messages  Message[]
-  tickets   GrievanceIdentity[]
-  runs      AgentRun[]
+  id                String               @id @default(cuid())
+  /// Null until a guest or caller verifies a phone. Require it before submission.
+  citizenId         String?
+  guestTokenHash    String?              @unique
+  origin            CommunicationChannel @default(WEB)
+  calls             CallSession[]
+  language          Language
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(3)
+  citizen           User?                @relation(fields: [citizenId], references: [id], onDelete: Restrict)
+  messages          Message[]
+  tickets           GrievanceIdentity[]
+  runs              AgentRun[]
+  otpChallenges     OtpChallenge[]
+  channelIdentities ChannelIdentity[]
 
   @@index([citizenId, updatedAt])
 }
@@ -315,6 +324,7 @@ enum GrievanceStatus {
   RESOLVED
   REOPENED
   CLOSED
+  CANCELLED
 }
 
 /// Keep personal details in the private chat. Create identity and draft together.
@@ -368,6 +378,7 @@ model Grievance {
   actions               AuditLog[]
   workOrders            WorkOrder[]
   notifications         Notification[]
+  transferRequests      TransferRequest[]
 
   @@index([departmentId, status, dueAt])
   @@index([assigneeId, status])
@@ -501,6 +512,10 @@ model AgentRun {
   status         ExecutionStatus @default(QUEUED)
   traceId        String?         @unique
   traceUrl       String?
+  attempts       Int             @default(0)
+  nextAttemptAt  DateTime?       @default(now()) @db.Timestamptz(3)
+  leaseUntil     DateTime?       @db.Timestamptz(3)
+  lastError      String?
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
   startedAt      DateTime?       @db.Timestamptz(3)
   finishedAt     DateTime?       @db.Timestamptz(3)
@@ -677,6 +692,7 @@ enum AlertKind {
   RECURRENCE
 }
 
+/// A partial unique index in the migration allows one open alert per ticket and kind.
 model EscalationAlert {
   id               String         @id @default(cuid())
   grievanceId      String
@@ -728,6 +744,7 @@ model WorkOrder {
   attempts         Int              @default(0)
   nextAttemptAt    DateTime?        @default(now()) @db.Timestamptz(3)
   lastError        String?
+  leaseUntil       DateTime?        @db.Timestamptz(3)
   externalId       String?
   createdAt        DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
@@ -787,6 +804,8 @@ model Notification {
   grievanceId      String?
   alertId          String?
   variables        Json
+  /// In-app read state. Independent of WhatsApp read receipts.
+  readAt           DateTime?              @db.Timestamptz(3)
   createdAt        DateTime               @default(now()) @db.Timestamptz(3)
   recipient        User                   @relation(fields: [recipientId], references: [id])
   grievance        Grievance?             @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
@@ -795,6 +814,7 @@ model Notification {
 
   @@unique([recipientId, topic, deduplicationKey])
   @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
   @@index([grievanceId, createdAt])
   @@index([alertId])
 }
@@ -838,4 +858,102 @@ model NotificationDelivery {
   @@unique([notificationId, channel])
   @@index([status, nextAttemptAt])
   @@index([templateId, channel])
+}
+
+enum OtpPurpose {
+  SIGN_IN
+  CALL_VERIFICATION
+}
+
+/// One SMS code for a phone that may not have an account yet. Key codeHash with a server secret
+/// and the challenge ID. Count each guess, consume once and invalidate older codes on resend.
+model OtpChallenge {
+  id             String        @id @default(cuid())
+  phoneHash      String
+  purpose        OtpPurpose
+  codeHash       String
+  conversationId String?
+  attempts       Int           @default(0)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime      @db.Timestamptz(3)
+  consumedAt     DateTime?     @db.Timestamptz(3)
+  invalidatedAt  DateTime?     @db.Timestamptz(3)
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([phoneHash, createdAt])
+  @@index([expiresAt])
+}
+
+/// Maps a provider contact, such as a WhatsApp JID or LID, to a verified user and the active
+/// conversation. Do not show case details until verifiedAt is set.
+model ChannelIdentity {
+  id             String        @id @default(cuid())
+  provider       String
+  externalId     String
+  userId         String?
+  conversationId String?
+  verifiedAt     DateTime?     @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalId])
+  @@index([userId])
+}
+
+/// Insert before handling a provider webhook. A unique conflict means it was already received.
+/// Keep payloads redacted. Never store codes or credentials here.
+model InboundEvent {
+  id              String          @id @default(cuid())
+  provider        String
+  externalEventId String
+  type            String
+  status          ExecutionStatus @default(QUEUED)
+  payload         Json?
+  lastError       String?
+  receivedAt      DateTime        @default(now()) @db.Timestamptz(3)
+  processedAt     DateTime?       @db.Timestamptz(3)
+
+  @@unique([provider, externalEventId])
+  @@index([status, receivedAt])
+}
+
+enum TransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// An officer requests and a supervisor decides. Move the ticket in the same transaction as approval.
+model TransferRequest {
+  id               String         @id @default(cuid())
+  grievanceId      String
+  fromDepartmentId String
+  toDepartmentId   String
+  requestedById    String
+  reviewedById     String?
+  reason           String
+  reviewNote       String?
+  status           TransferStatus @default(PENDING)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  reviewedAt       DateTime?      @db.Timestamptz(3)
+  grievance        Grievance      @relation(fields: [grievanceId], references: [id])
+  fromDepartment   Department     @relation("TransferFrom", fields: [fromDepartmentId], references: [id])
+  toDepartment     Department     @relation("TransferTo", fields: [toDepartmentId], references: [id])
+  requestedBy      User           @relation("TransferRequester", fields: [requestedById], references: [id])
+  reviewedBy       User?          @relation("TransferReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([grievanceId])
+}
+
+/// Encrypted provider session state, such as the WhatsApp pairing. Never return it from an API.
+model ProviderCredential {
+  provider       String
+  key            String
+  valueEncrypted String
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@id([provider, key])
 }
