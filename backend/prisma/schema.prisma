@@ -9,9 +9,833 @@ datasource db {
   provider = "postgresql"
 }
 
+// Authentication and access control. Normalize emails and E.164 phone numbers on write.
+enum Language {
+  EN
+  HI
+  MR
+}
+
+/// Staff roles apply to one department. Restrict role changes to administrators.
+enum UserRole {
+  CITIZEN
+  OFFICER
+  SUPERVISOR
+  ADMIN
+}
+
+/// Require a phone or email in the service. Caller ID alone does not verify ownership.
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
+  id              String    @id @default(cuid())
+  email           String?   @unique
+  name            String?
+  phone           String?   @unique
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  phoneVerifiedAt DateTime? @db.Timestamptz(3)
+  language        Language  @default(EN)
+  disabledAt      DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+
+  passwordHash  String?
+  role          UserRole                 @default(CITIZEN)
+  departmentId  String?
+  department    Department?              @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  sessions      Session[]
+  tokens        AuthToken[]
+  conversations Conversation[]
+  messages      Message[]
+  assigned      Grievance[]
+  assignments   GrievanceHistory[]
+  reviews       DuplicateMatch[]
+  resolutions   Resolution[]
+  alerts        EscalationAlert[]
+  actions       AuditLog[]
+  preferences   NotificationPreference[]
+  notifications Notification[]
+  confirmations ConfirmationRequest[]
+
+  @@unique([departmentId, id])
+  @@index([departmentId, role])
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+enum TokenPurpose {
+  VERIFY_EMAIL
+  VERIFY_PHONE
+  RESET_PASSWORD
+}
+
+model AuthToken {
+  id              String       @id @default(cuid())
+  userId          String
+  purpose         TokenPurpose
+  tokenHash       String       @unique
+  destinationHash String
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt       DateTime     @db.Timestamptz(3)
+  usedAt          DateTime?    @db.Timestamptz(3)
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+// Import the three datasets using their original string keys.
+model Department {
+  id                  String                @id @map("department_id")
+  name                String                @map("department_name")
+  serviceScope        String                @map("service_scope")
+  jurisdictionType    String                @map("jurisdiction_type")
+  jurisdictionMapping String[]              @map("jurisdiction_mapping")
+  contactEmailDemo    String?               @map("contact_email_demo")
+  contactChannel      String?               @map("contact_channel")
+  mockWebhookId       String?               @map("mock_webhook_id")
+  staff               User[]
+  categories          GrievanceCategory[]
+  history             HistoricalGrievance[]
+  grievances          Grievance[]
+  assignments         GrievanceHistory[]
+  alerts              EscalationAlert[]
+  workOrders          WorkOrder[]
+
+  @@index([jurisdictionMapping], type: Gin)
+  @@map("department_directory")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model GrievanceCategory {
+  id                      String                @id @map("category_id")
+  category                String
+  subcategory             String
+  responsibleDepartmentId String                @map("responsible_department_id")
+  defaultAssignee         String                @map("default_assignee")
+  slaDays                 Int                   @map("sla_days")
+  sensitive               Boolean
+  identityHiding          Boolean               @map("identity_hiding")
+  defaultPriority         Priority              @map("default_priority")
+  autoResolutionAllowed   Boolean               @map("auto_resolution_allowed")
+  confidenceThreshold     Float?
+  active                  Boolean               @default(true)
+  department              Department            @relation(fields: [responsibleDepartmentId], references: [id])
+  history                 HistoricalGrievance[]
+  grievances              Grievance[]
+  decisions               AgentStep[]
+
+  @@index([responsibleDepartmentId])
+  @@index([category, subcategory])
+  @@map("grievance_category_master")
+}
+
+/// Preserve raw historical labels even when current category rules change.
+/// Enable pgvector before migration. Use the same embedding model and dimensions for both corpora.
+model HistoricalGrievance {
+  id              String                       @id @map("grievance_id")
+  complaintText   String                       @map("complaint_text")
+  categoryId      String                       @map("category_id")
+  category        String
+  subcategory     String
+  departmentId    String                       @map("department_id")
+  taluka          String                       @map("broad_location_taluka")
+  locality        String?                      @map("broad_location_locality")
+  submittedOn     DateTime                     @map("submission_date") @db.Date
+  resolvedOn      DateTime?                    @map("resolution_date") @db.Date
+  status          String
+  resolutionText  String?                      @map("resolution_text")
+  citizenFeedback String?                      @map("citizen_feedback")
+  priority        String
+  slaDays         Int                          @map("sla_days")
+  sensitive       Boolean
+  identityHiding  Boolean                      @map("identity_hiding")
+  resolutionActor String?                      @map("resolution_actor")
+  aiAutoClosed    Boolean                      @map("ai_auto_closed")
+  embedding       Unsupported("vector(1536)")?
+  embeddingModel  String?
+  master          GrievanceCategory            @relation(fields: [categoryId], references: [id])
+  department      Department                   @relation(fields: [departmentId], references: [id])
+  evidence        RetrievedCase[]
+
+  @@index([departmentId, submittedOn])
+  @@index([categoryId, taluka, submittedOn])
+  @@map("mock_grievance_history")
+}
+
+// Private intake and chat history
+enum CommunicationChannel {
+  WEB
+  PHONE_CALL
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+model Conversation {
+  id        String               @id @default(cuid())
+  citizenId String
+  origin    CommunicationChannel @default(WEB)
+  calls     CallSession[]
+  language  Language
+  createdAt DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime             @updatedAt @db.Timestamptz(3)
+  citizen   User                 @relation(fields: [citizenId], references: [id])
+  messages  Message[]
+  tickets   GrievanceIdentity[]
+  runs      AgentRun[]
+
+  @@index([citizenId, updatedAt])
+}
+
+enum CallStatus {
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  DISCONNECTED
+  FAILED
+  TRANSFERRED
+}
+
+/// One inbound helpline call. Keep transcripts in Message and recordings in private storage.
+model CallSession {
+  id                 String       @id @default(cuid())
+  conversationId     String
+  provider           String
+  providerCallId     String
+  dialedNumber       String
+  status             CallStatus   @default(RINGING)
+  language           Language?
+  startedAt          DateTime     @default(now()) @db.Timestamptz(3)
+  endedAt            DateTime?    @db.Timestamptz(3)
+  transferredAt      DateTime?    @db.Timestamptz(3)
+  recordingConsentAt DateTime?    @db.Timestamptz(3)
+  recordingKey       String?
+  whatsappConsentAt  DateTime?    @db.Timestamptz(3)
+  conversation       Conversation @relation(fields: [conversationId], references: [id])
+  messages           Message[]
+
+  @@unique([provider, providerCallId])
+  @@unique([conversationId, id])
+  @@index([conversationId, startedAt])
+}
+
+enum MessageType {
+  TEXT
+  TRANSCRIPT
+  AUDIO
+  IMAGE
+  VIDEO
+  DOCUMENT
+  LOCATION
+  BUTTON_REPLY
+  KEYPAD
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageRole {
+  CITIZEN
+  ASSISTANT
+  OFFICER
+  SYSTEM
+}
+
+model Message {
+  id                String               @id @default(cuid())
+  conversationId    String
+  senderId          String?
+  role              MessageRole
+  language          Language
+  channel           CommunicationChannel @default(WEB)
+  direction         MessageDirection
+  type              MessageType          @default(TEXT)
+  provider          String?
+  providerMessageId String?
+  callSessionId     String?
+  replyToId         String?
+  deliveryId        String?              @unique
+  /// Text, transcript or optional media caption. Never store raw confirmation tokens here.
+  content           String?
+  metadata          Json?
+  audioKey          String?
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  conversation      Conversation         @relation(fields: [conversationId], references: [id])
+  sender            User?                @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  callSession          CallSession?          @relation(fields: [conversationId, callSessionId], references: [conversationId, id], onDelete: Restrict)
+  replyTo              Message?              @relation("Replies", fields: [conversationId, replyToId], references: [conversationId, id], onDelete: Restrict, onUpdate: NoAction)
+  replies              Message[]             @relation("Replies")
+  delivery             NotificationDelivery? @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  attachments          Attachment[]
+  confirmationResponse ConfirmationRequest?
+
+  @@unique([provider, providerMessageId])
+  @@unique([conversationId, id])
+  @@index([conversationId, callSessionId])
+  @@index([conversationId, replyToId])
+  @@index([conversationId, createdAt, id])
+  @@index([senderId])
+}
+
+/// Restricted link to the citizen and original chat. A conversation can produce multiple tickets.
+model GrievanceIdentity {
+  grievanceId    String       @id
+  conversationId String
+  grievance      Grievance    @relation(fields: [grievanceId], references: [id])
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId])
+}
+
+enum GrievanceStatus {
+  DRAFT
+  SUBMITTED
+  HUMAN_REVIEW
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  REOPENED
+  CLOSED
+}
+
+/// Keep personal details in the private chat. Create identity and draft together.
+/// On confirmation validate completeness, issue a reference and snapshot category policy and SLA.
+/// Write each transition, history entry, audit record and outbound jobs atomically.
+model Grievance {
+  id                    String                       @id @default(cuid())
+  reference             String?                      @unique
+  status                GrievanceStatus              @default(DRAFT)
+  /// Increment on substantive edits so stale confirmations cannot submit a revised draft.
+  draftVersion          Int                          @default(1)
+  confirmations         ConfirmationRequest[]
+  language              Language
+  description           String?
+  categoryId            String?
+  taluka                String?
+  locality              String?
+  urgency               Priority?
+  missingDetails        String[]                     @default([])
+  severity              Priority?
+  affectedPopulation    Int?
+  priority              Priority?
+  priorityRationale     String?
+  sensitive             Boolean                      @default(true)
+  identityHiding        Boolean                      @default(true)
+  autoResolutionAllowed Boolean                      @default(false)
+  slaDays               Int?
+  departmentId          String?
+  assigneeId            String?
+  incidentId            String?
+  createdAt             DateTime                     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                     @updatedAt @db.Timestamptz(3)
+  confirmedAt           DateTime?                    @db.Timestamptz(3)
+  submittedAt           DateTime?                    @db.Timestamptz(3)
+  dueAt                 DateTime?                    @db.Timestamptz(3)
+  closedAt              DateTime?                    @db.Timestamptz(3)
+  embedding             Unsupported("vector(1536)")?
+  embeddingModel        String?
+  identity              GrievanceIdentity?
+  category              GrievanceCategory?           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  department            Department?                  @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignee              User?                        @relation(fields: [departmentId, assigneeId], references: [departmentId, id], onDelete: Restrict, onUpdate: Restrict)
+  incident              Incident?                    @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  matches               DuplicateMatch[]             @relation("Source")
+  candidates            DuplicateMatch[]             @relation("Candidate")
+  history               GrievanceHistory[]
+  attachments           Attachment[]
+  runs                  AgentRun[]
+  resolutions           Resolution[]
+  alerts                EscalationAlert[]
+  actions               AuditLog[]
+  workOrders            WorkOrder[]
+  notifications         Notification[]
+
+  @@index([departmentId, status, dueAt])
+  @@index([assigneeId, status])
+  @@index([status, dueAt])
+  @@index([categoryId, taluka, submittedAt])
+  @@index([incidentId])
+}
+
+enum ConfirmationPurpose {
+  SUBMIT_GRIEVANCE
+  ACCEPT_RESOLUTION
+}
+
+enum ConfirmationStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
+/// Bind submission to draftVersion or resolution feedback to resolutionId.
+/// Verify the owner and channel, then conditionally consume an unexpired PENDING
+/// request in the same transaction as the ticket change. Invalidate sibling requests.
+model ConfirmationRequest {
+  id                String               @id @default(cuid())
+  grievanceId       String
+  recipientId       String
+  channel           CommunicationChannel
+  purpose           ConfirmationPurpose
+  status            ConfirmationStatus   @default(PENDING)
+  tokenHash         String               @unique
+  draftVersion      Int?
+  resolutionId      String?
+  responseMessageId String?              @unique
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  expiresAt         DateTime             @db.Timestamptz(3)
+  respondedAt       DateTime?            @db.Timestamptz(3)
+  grievance         Grievance            @relation(fields: [grievanceId], references: [id])
+  recipient         User                 @relation(fields: [recipientId], references: [id])
+  resolution        Resolution?          @relation(fields: [grievanceId, resolutionId], references: [grievanceId, id], onDelete: Restrict)
+  responseMessage   Message?             @relation(fields: [responseMessageId], references: [id], onDelete: Restrict)
+
+  @@index([grievanceId, purpose, status])
+  @@index([recipientId, status, expiresAt])
+}
+
+enum Actor {
+  AI_SYSTEM
+  HUMAN_OFFICER
+  CITIZEN
+  SYSTEM
+}
+
+/// Append a snapshot on submission, transfer, reassignment, review or status change.
+/// Preserve the historical officer ID even when the officer moves departments.
+model GrievanceHistory {
+  id           String          @id @default(cuid())
+  grievanceId  String
+  status       GrievanceStatus
+  departmentId String?
+  assigneeId   String?
+  dueAt        DateTime?       @db.Timestamptz(3)
+  publicUpdate String?
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  grievance    Grievance       @relation(fields: [grievanceId], references: [id])
+  department   Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignee     User?           @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
+
+  @@index([grievanceId, createdAt])
+  @@index([departmentId, createdAt])
+  @@index([assigneeId])
+}
+
+enum AttachmentPurpose {
+  COMPLAINT
+  EVIDENCE
+  BEFORE_RESOLUTION
+  AFTER_RESOLUTION
+}
+
+/// Private storage keys for image, voice, video or document evidence.
+model Attachment {
+  id           String            @id @default(cuid())
+  grievanceId  String
+  messageId    String?
+  message      Message?          @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  originalName String?
+  purpose      AttachmentPurpose
+  storageKey   String            @unique
+  mimeType     String
+  sizeBytes    BigInt
+  aiAssessment String?
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  grievance    Grievance         @relation(fields: [grievanceId], references: [id])
+
+  @@index([grievanceId, purpose])
+  @@index([messageId])
+}
+
+enum ExecutionStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+}
+
+enum AgentKind {
+  INTAKE
+  RETRIEVAL
+  POLICY
+  DUPLICATE_DETECTION
+  SLA_PREDICTION
+  ROUTING
+  RESOLUTION
+  NOTIFICATION
+}
+
+enum PolicyOutcome {
+  HUMAN_REVIEW
+  AUTO_RESOLUTION_ALLOWED
+}
+
+/// Intake can begin before a draft exists. Link the run to the ticket once created.
+model AgentRun {
+  id             String          @id @default(cuid())
+  conversationId String?
+  grievanceId    String?
+  trigger        String
+  status         ExecutionStatus @default(QUEUED)
+  traceId        String?         @unique
+  traceUrl       String?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  startedAt      DateTime?       @db.Timestamptz(3)
+  finishedAt     DateTime?       @db.Timestamptz(3)
+  conversation   Conversation?   @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  grievance      Grievance?      @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+  steps          AgentStep[]
+
+  @@index([grievanceId, createdAt])
+  @@index([conversationId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// Persist redacted inputs, recommendations and concise explanations only.
+/// For policy steps snapshot the category, exact rule, flags, threshold and outcome.
+/// Missing policy, sensitivity or uncertainty requires human review.
+model AgentStep {
+  id           String          @id @default(cuid())
+  runId        String
+  sequence     Int
+  agent        AgentKind
+  status       ExecutionStatus @default(QUEUED)
+  spanId       String?
+  parentSpanId String?
+  model        String?
+  input        Json?
+  output       Json?
+  toolCalls    Json?
+  inputTokens  Int?
+  outputTokens Int?
+  confidence   Float?
+  explanation  String?
+  error        String?
+  startedAt    DateTime?       @db.Timestamptz(3)
+  finishedAt   DateTime?       @db.Timestamptz(3)
+
+  aiSummary             String?
+  sentiment             String?
+  categoryId            String?
+  sensitive             Boolean?
+  identityHiding        Boolean?
+  autoResolutionAllowed Boolean?
+  threshold             Float?
+  policyRule            String?
+  outcome               PolicyOutcome?
+  breachProbability     Float?
+  recurrenceProbability Float?
+  predictedResolutionAt DateTime?      @db.Timestamptz(3)
+
+  run         AgentRun           @relation(fields: [runId], references: [id])
+  category    GrievanceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  evidence    RetrievedCase[]
+  alerts      EscalationAlert[]
+  actions     AuditLog[]
+  resolutions Resolution[]
+
+  @@unique([runId, sequence])
+  @@index([categoryId])
+  @@index([agent, status])
+}
+
+model RetrievedCase {
+  stepId       String
+  historicalId String
+  rank         Int
+  similarity   Float
+  rationale    String
+  step         AgentStep           @relation(fields: [stepId], references: [id])
+  historical   HistoricalGrievance @relation(fields: [historicalId], references: [id])
+
+  @@id([stepId, historicalId])
+  @@unique([stepId, rank])
+  @@index([historicalId])
+}
+
+/// Append one record per action. AI_SYSTEM actions must reference the step containing
+/// the model, confidence, applicable rule and explanation. Log human reviewers by userId.
+model AuditLog {
+  id          String     @id @default(cuid())
+  actor       Actor
+  userId      String?
+  stepId      String?
+  grievanceId String?
+  action      String
+  entityType  String
+  entityId    String
+  summary     String
+  metadata    Json?
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  user        User?      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  step        AgentStep? @relation(fields: [stepId], references: [id], onDelete: Restrict)
+  grievance   Grievance? @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([grievanceId, createdAt])
+  @@index([stepId])
+  @@index([userId, createdAt])
+}
+
+enum ResponseType {
+  CONFIRM
+  DISPUTE
+}
+
+/// One row per resolution cycle. Recheck current policy before acting. Never let AI
+/// reject a case, assign liability or close a sensitive case. Only the owner may
+/// respond. A dispute must reopen the grievance in the same transaction.
+model Resolution {
+  confirmations ConfirmationRequest[]
+  id            String                @id @default(cuid())
+  grievanceId   String
+  policyStepId  String?
+  actor         Actor
+  officerId     String?
+  description   String
+  resolvedAt    DateTime              @default(now()) @db.Timestamptz(3)
+  response      ResponseType?
+  feedback      String?
+  respondedAt   DateTime?             @db.Timestamptz(3)
+  grievance     Grievance             @relation(fields: [grievanceId], references: [id])
+  policyStep    AgentStep?            @relation(fields: [policyStepId], references: [id], onDelete: Restrict)
+  officer       User?                 @relation(fields: [officerId], references: [id], onDelete: Restrict)
+
+  @@unique([grievanceId, id])
+  @@index([grievanceId, resolvedAt])
+  @@index([officerId])
+  @@index([policyStepId])
+}
+
+model Incident {
+  id         String      @id @default(cuid())
+  summary    String
+  taluka     String
+  locality   String?
+  startedAt  DateTime    @db.Timestamptz(3)
+  endedAt    DateTime?   @db.Timestamptz(3)
+  grievances Grievance[]
+
+  @@index([taluka, startedAt])
+}
+
+enum MatchStatus {
+  PENDING
+  CONFIRMED
+  DISMISSED
+}
+
+/// Order distinct IDs consistently before insertion. After human confirmation,
+/// link both tickets to an incident and continue notifying each owner separately.
+model DuplicateMatch {
+  sourceId              String
+  candidateId           String
+  semanticScore         Float
+  locationScore         Float
+  timeDifferenceMinutes Int
+  combinedScore         Float
+  rationale             String
+  status                MatchStatus @default(PENDING)
+  suggestedAt           DateTime    @default(now()) @db.Timestamptz(3)
+  reviewerId            String?
+  reviewedAt            DateTime?   @db.Timestamptz(3)
+  source                Grievance   @relation("Source", fields: [sourceId], references: [id])
+  candidate             Grievance   @relation("Candidate", fields: [candidateId], references: [id])
+  reviewer              User?       @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@id([sourceId, candidateId])
+  @@index([candidateId])
+  @@index([status, suggestedAt])
+  @@index([reviewerId])
+}
+
+enum AlertKind {
+  SLA_AT_RISK
+  SLA_BREACHED
+  RECURRENCE
+}
+
+model EscalationAlert {
+  id               String         @id @default(cuid())
+  grievanceId      String
+  departmentId     String
+  stepId           String?
+  kind             AlertKind
+  reason           String
+  raisedAt         DateTime       @default(now()) @db.Timestamptz(3)
+  acknowledgedById String?
+  acknowledgedAt   DateTime?      @db.Timestamptz(3)
+  resolvedAt       DateTime?      @db.Timestamptz(3)
+  grievance        Grievance      @relation(fields: [grievanceId], references: [id])
+  department       Department     @relation(fields: [departmentId], references: [id])
+  step             AgentStep?     @relation(fields: [stepId], references: [id], onDelete: Restrict)
+  acknowledgedBy   User?          @relation(fields: [acknowledgedById], references: [id], onDelete: Restrict)
+  workOrders       WorkOrder[]
+  notifications    Notification[]
+
+  @@unique([stepId, kind])
+  @@index([departmentId, resolvedAt, raisedAt])
+  @@index([grievanceId, raisedAt])
+  @@index([acknowledgedById])
+}
+
+enum WorkOrderKind {
+  ROUTE
+  TRANSFER
+  ESCALATE
+  RESOLVE
+}
+
+enum WorkOrderStatus {
+  QUEUED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+model WorkOrder {
+  id               String           @id @default(cuid())
+  deduplicationKey String           @unique
+  grievanceId      String
+  departmentId     String
+  alertId          String?
+  kind             WorkOrderKind
+  mockWebhookId    String?
+  payload          Json
+  status           WorkOrderStatus  @default(QUEUED)
+  attempts         Int              @default(0)
+  nextAttemptAt    DateTime?        @default(now()) @db.Timestamptz(3)
+  lastError        String?
+  externalId       String?
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  grievance        Grievance        @relation(fields: [grievanceId], references: [id])
+  department       Department       @relation(fields: [departmentId], references: [id])
+  alert            EscalationAlert? @relation(fields: [alertId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([grievanceId, createdAt])
+  @@index([departmentId, status])
+  @@index([alertId])
+}
+
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP
+  SMS
+}
+
+/// Opt-in is specific to the topic, channel and verified destination.
+model NotificationPreference {
+  userId          String
+  topic           String
+  channel         NotificationChannel
+  destinationHash String
+  enabled         Boolean             @default(false)
+  consentedAt     DateTime?           @db.Timestamptz(3)
+  revokedAt       DateTime?           @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, topic, channel])
+}
+
+model NotificationTemplate {
+  id                 String                 @id @default(cuid())
+  key                String
+  language           Language
+  channel            NotificationChannel
+  version            Int                    @default(1)
+  subject            String?
+  body               String
+  providerTemplateId String?
+  deliveries         NotificationDelivery[]
+
+  @@unique([key, language, channel, version])
+  @@unique([id, channel])
+}
+
+/// One recipient per logical event. Create with the business change and fan out by channel.
+/// Use a stable deduplication key such as the originating event ID.
+model Notification {
+  id               String                 @id @default(cuid())
+  recipientId      String
+  topic            String
+  deduplicationKey String
+  grievanceId      String?
+  alertId          String?
+  variables        Json
+  createdAt        DateTime               @default(now()) @db.Timestamptz(3)
+  recipient        User                   @relation(fields: [recipientId], references: [id])
+  grievance        Grievance?             @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+  alert            EscalationAlert?       @relation(fields: [alertId], references: [id], onDelete: Restrict)
+  deliveries       NotificationDelivery[]
+
+  @@unique([recipientId, topic, deduplicationKey])
+  @@index([recipientId, createdAt])
+  @@index([grievanceId, createdAt])
+  @@index([alertId])
+}
+
+enum DeliveryStatus {
+  QUEUED
+  PROCESSING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  SUPPRESSED
+  CANCELLED
+}
+
+/// Outbox entry. Recheck consent before sending and use the delivery ID for provider idempotency.
+model NotificationDelivery {
+  message              Message?
+  id                   String               @id @default(cuid())
+  notificationId       String
+  channel              NotificationChannel
+  templateId           String
+  destinationEncrypted String
+  status               DeliveryStatus       @default(QUEUED)
+  nextAttemptAt        DateTime?            @default(now()) @db.Timestamptz(3)
+  leaseUntil           DateTime?            @db.Timestamptz(3)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(3)
+  notification         Notification         @relation(fields: [notificationId], references: [id])
+  template             NotificationTemplate @relation(fields: [templateId, channel], references: [id, channel])
+  provider             String?
+  providerMessageId    String?
+  retryCount           Int                  @default(0)
+  lastError            String?
+  createdAt            DateTime             @default(now()) @db.Timestamptz(3)
+  sentAt               DateTime?            @db.Timestamptz(3)
+  deliveredAt          DateTime?            @db.Timestamptz(3)
+  readAt               DateTime?            @db.Timestamptz(3)
+  failedAt             DateTime?            @db.Timestamptz(3)
+
+  @@unique([provider, providerMessageId])
+  @@unique([notificationId, channel])
+  @@index([status, nextAttemptAt])
+  @@index([templateId, channel])
 }
