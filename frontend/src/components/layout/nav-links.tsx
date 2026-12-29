@@ -37,7 +37,7 @@ export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex h-11 items-center rounded-full px-4 text-sm transition-colors duration-200 lg:px-5",
-              active ? "bg-ink text-white" : "hover:bg-muted",
+              active ? "bg-ink text-ink-foreground" : "hover:bg-muted",
             )}
           >
             {name}

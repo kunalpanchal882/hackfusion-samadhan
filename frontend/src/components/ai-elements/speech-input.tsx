@@ -309,7 +309,7 @@ export const SpeechInput = ({
         className={cn(
           "relative z-10 rounded-full transition-all duration-300",
           isListening
-            ? "bg-brand text-white hover:bg-primary hover:text-white"
+            ? "bg-brand text-primary-foreground hover:bg-primary hover:text-primary-foreground"
             : "hover:bg-muted",
           className
         )}

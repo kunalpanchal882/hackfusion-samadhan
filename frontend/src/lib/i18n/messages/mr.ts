@@ -10,6 +10,8 @@ export const mr: Text = {
     tagline: "नांदेड जिल्हा हेल्पलाइन",
     skip: "मुख्य मजकुराकडे जा",
     language: "भाषा",
+    theme: "थीम",
+    themes: { light: "उजळ", dark: "गडद", device: "डिव्हाइसप्रमाणे" },
     loading: "लोड होत आहे",
   },
   nav: {

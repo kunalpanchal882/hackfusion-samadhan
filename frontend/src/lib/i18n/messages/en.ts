@@ -9,6 +9,8 @@ export const en = {
     tagline: "Nanded district helpline",
     skip: "Skip to content",
     language: "Language",
+    theme: "Theme",
+    themes: { light: "Light", dark: "Dark", device: "Same as device" },
     loading: "Loading",
   },
   nav: {

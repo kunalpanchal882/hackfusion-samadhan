@@ -19,7 +19,7 @@ export function BrandMark({ className }: { className: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex items-center justify-center rounded-lg bg-linear-to-br from-brand to-primary-active text-white ${className}`}
+      className={`flex items-center justify-center rounded-lg bg-linear-to-br from-brand to-primary-active text-primary-foreground ${className}`}
     >
       <MessagesSquareIcon className="size-3/5" />
     </span>

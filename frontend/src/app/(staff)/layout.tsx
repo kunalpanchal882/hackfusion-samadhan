@@ -8,6 +8,7 @@ import { getUser } from "@/features/auth/queries";
 import { LiveUpdates } from "@/features/notifications/components/live-updates";
 import { UpdatesBell } from "@/features/notifications/components/updates-bell";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
+import { ThemeSwitch } from "@/features/settings/components/theme-switch";
 import { getText } from "@/lib/i18n/server";
 import { StaffSide } from "./_components/staff-side";
 
@@ -57,8 +58,9 @@ async function Account() {
   return (
     <>
       <LiveUpdates />
-      <div className="max-lg:hidden">
+      <div className="flex max-lg:hidden">
         <LanguageSwitch signedIn />
+        <ThemeSwitch />
       </div>
       <UpdatesBell />
       <AccountMenu

@@ -35,7 +35,7 @@ export function SideLink({
 
 export function SideHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mt-3 mb-1 border-t border-white/60 px-3 pt-4 text-xs font-medium text-muted-foreground">
+    <h2 className="mt-3 mb-1 border-t border-panel-line px-3 pt-4 text-xs font-medium text-muted-foreground">
       {children}
     </h2>
   );

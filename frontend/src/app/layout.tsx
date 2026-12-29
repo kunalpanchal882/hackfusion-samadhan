@@ -3,6 +3,7 @@ import { Geist_Mono, Noto_Sans_Devanagari, Urbanist } from "next/font/google";
 import { type ReactNode, Suspense } from "react";
 import { getText } from "@/lib/i18n/server";
 import { TextProvider } from "@/lib/i18n/text-provider";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const urbanist = Urbanist({
@@ -26,7 +27,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eaf0fb",
   viewportFit: "cover",
 };
 
@@ -34,8 +34,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // The script below adds the `dark` class before React starts.
+      suppressHydrationWarning
       className={`${urbanist.variable} ${geistMono.variable} ${devanagari.variable} antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <Suspense>
           <Translated>{children}</Translated>

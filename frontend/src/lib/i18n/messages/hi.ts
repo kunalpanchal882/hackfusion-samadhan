@@ -10,6 +10,8 @@ export const hi: Text = {
     tagline: "नांदेड़ ज़िला हेल्पलाइन",
     skip: "मुख्य सामग्री पर जाएँ",
     language: "भाषा",
+    theme: "थीम",
+    themes: { light: "हल्की", dark: "गहरी", device: "डिवाइस जैसी" },
     loading: "लोड हो रहा है",
   },
   nav: {

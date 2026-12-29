@@ -2,6 +2,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PageFrame } from "@/components/layout/page-frame";
 import { SiteHeader } from "@/components/layout/site-header";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
+import { ThemeSwitch } from "@/features/settings/components/theme-switch";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -9,6 +10,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       header={
         <SiteHeader>
           <LanguageSwitch signedIn={false} />
+          <ThemeSwitch />
         </SiteHeader>
       }
     >

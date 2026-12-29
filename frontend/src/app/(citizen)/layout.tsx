@@ -9,6 +9,7 @@ import { getUser } from "@/features/auth/queries";
 import { LiveUpdates } from "@/features/notifications/components/live-updates";
 import { UnreadBadge } from "@/features/notifications/components/unread-badge";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
+import { ThemeSwitch } from "@/features/settings/components/theme-switch";
 import { getText } from "@/lib/i18n/server";
 import { CitizenSide } from "./_components/citizen-side";
 
@@ -39,6 +40,7 @@ async function Account() {
   return (
     <>
       <LanguageSwitch signedIn={user !== null} />
+      <ThemeSwitch />
       {user ? (
         <>
           <LiveUpdates />
@@ -56,7 +58,10 @@ async function Account() {
           </div>
         </>
       ) : (
-        <SignInLink />
+        // On a phone, Complaints and Profile in the bottom bar lead to signing in.
+        <div className="max-md:hidden">
+          <SignInLink />
+        </div>
       )}
     </>
   );

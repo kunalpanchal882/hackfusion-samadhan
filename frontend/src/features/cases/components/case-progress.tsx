@@ -45,7 +45,7 @@ export async function CaseProgress({ status }: { status: CaseStatus }) {
               aria-hidden="true"
               className={cn(
                 "relative z-10 flex size-6 items-center justify-center rounded-full border-2",
-                done && "border-brand bg-brand text-white",
+                done && "border-brand bg-brand text-primary-foreground",
                 now && "border-brand bg-card",
                 !done && !now && "border-border bg-card",
               )}
