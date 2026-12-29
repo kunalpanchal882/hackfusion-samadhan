@@ -3,7 +3,7 @@ import { z } from "zod";
 export const languageSchema = z.enum(["EN", "HI", "MR"]);
 export type Language = z.infer<typeof languageSchema>;
 
-export const userRoleSchema = z.enum(["CITIZEN", "OFFICER", "SUPERVISOR", "ADMIN"]);
+export const userRoleSchema = z.enum(["CITIZEN", "OFFICER", "SUPERVISOR", "SENIOR_OFFICER", "ADMIN"]);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
 export const staffRoleSchema = userRoleSchema.exclude(["CITIZEN"]);

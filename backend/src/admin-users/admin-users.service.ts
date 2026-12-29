@@ -120,11 +120,12 @@ export class AdminUsersService {
 }
 
 function assertDepartment(role: UserRole, departmentId: string | null) {
-  if (role === 'ADMIN' ? departmentId !== null : departmentId === null) {
+  const needsDepartment = role === 'OFFICER' || role === 'SUPERVISOR';
+  if (needsDepartment !== (departmentId !== null)) {
     throw new BadRequestException(
-      role === 'ADMIN'
-        ? 'An admin does not belong to a department'
-        : 'Choose a department for this role',
+      needsDepartment
+        ? 'Choose a department for this role'
+        : 'Senior officers and admins do not belong to a department',
     );
   }
 }

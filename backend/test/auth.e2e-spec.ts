@@ -230,6 +230,7 @@ describe('Sign-in and roles (e2e)', () => {
       await create(admin, { ...input, role: 'CITIZEN' }).expect(400);
       await create(admin, { ...input, departmentId: null }).expect(400);
       await create(admin, { ...input, departmentId: 'NOPE' }).expect(409);
+      await create(admin, { ...input, role: 'SENIOR_OFFICER' }).expect(400);
       const created = await create(admin, input).expect(201);
       expect(created.body).toMatchObject({ inviteSent: true });
       await create(admin, input).expect(409);

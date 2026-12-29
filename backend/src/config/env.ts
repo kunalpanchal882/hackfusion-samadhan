@@ -19,6 +19,9 @@ const envSchema = z
         'Use prefixes such as +91,+1',
       ),
 
+    /** Lets an admin shift case deadlines for a demo. */
+    DEMO_CLOCK: z.stringbool().default(false),
+
     SMS_DRIVER: z.enum(['mock', 'twilio']).default('mock'),
     TWILIO_ACCOUNT_SID: z.string().optional(),
     TWILIO_API_KEY: z.string().optional(),

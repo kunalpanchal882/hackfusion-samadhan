@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { resetDatabase } from './reset-database.js';
 
 const TEST_DATABASE = 'hackfusion_test';
 
@@ -34,6 +35,7 @@ export default async function setup() {
     OTP_ALLOWED_PREFIXES: '+91',
     SMS_DRIVER: 'mock',
     EMAIL_DRIVER: 'mock',
+    DEMO_CLOCK: 'true',
   });
   execFileSync('bunx', ['prisma', 'migrate', 'deploy'], {
     shell: process.platform === 'win32',
@@ -42,7 +44,7 @@ export default async function setup() {
 
   const test = connect(url.href);
   try {
-    await test.$executeRaw`TRUNCATE "User", "OtpChallenge", department_directory CASCADE`;
+    await resetDatabase(test);
   } finally {
     await test.$disconnect();
   }

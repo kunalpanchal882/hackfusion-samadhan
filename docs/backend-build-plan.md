@@ -18,10 +18,10 @@ The no-Redis choice assumes **one backend process**. A second instance would nee
 
 ## 2. Current state
 
-- The Prisma schema has 32 models. The `full_schema` migration creates all of them.
+- The Prisma schema has 44 models. Three migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0 and 1 are built and tested. The starter `/users` routes and page are gone.
+- Phases 0, 1 and 2A are built and tested. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -56,7 +56,22 @@ CREATE UNIQUE INDEX "EscalationAlert_open_key"
 | 10 | `AgentRun`: `attempts`, `nextAttemptAt`, `leaseUntil`, `lastError` | Lets the table act as the agent job queue. |
 | 11 | New `ProviderCredential`: `provider`, `key`, `valueEncrypted` | Keeps the WhatsApp pairing across restarts and redeploys. |
 
-### 3.3 Not needed now
+### 3.3 Added for the seven extensions
+
+**Status: applied** in the `problem_statement_extensions` migration.
+
+| Extension | Models and fields |
+|---|---|
+| 1. Live policy | `PolicyVersion`, `PolicyCategory`, `PolicyLocalRule`, `PolicyField`, `PolicyImport` (version log). `Grievance.policyVersionId`, `answers`, `reviewRequired`, `evidenceMode`. |
+| 3. Several departments | `DepartmentTask`, `TaskDependency`. `TransferRequest` and `WorkOrder` now belong to a task. |
+| 4. Photo checks | `EvidenceReview`. `Attachment` gains hashes, capture time and location. |
+| 5. Poor connectivity | `Grievance.clientSubmissionId`, `attentionFlaggedAt`, `attentionReason` |
+| 6. Hotspots | `Hotspot`, `HotspotCase`, `Incident.categoryId` |
+| 7. Escalation | `Escalation`, `SENIOR_OFFICER` role, `escalationLevel`, `escalationOwnerId`, `escalationDueAt`, `DemoClock` |
+
+`GrievanceCategory` keeps a copy of the active policy for joins. Change it only by activating a version. `confidenceThreshold` is our own setting and survives activation.
+
+### 3.4 Not needed now
 
 - **Map coordinates.** Taluka and locality are enough for area-level markers. Exact pins stay in `Message.metadata`.
 - **Vector index.** An exact scan over 800 rows is fast.
@@ -143,6 +158,7 @@ Each prompt file exports a `version` string. The version is saved in `AgentStep.
 | Citizen | Own conversations, grievances and notifications |
 | Officer | Assigned cases and review work in own department |
 | Supervisor | Everything in own department |
+| Senior officer | All submitted cases and tasks in every department. No system settings. |
 | Admin | Configuration, system health and aggregates. Protected identities stay hidden. |
 
 ## 6. REST API
@@ -191,8 +207,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /grievances/:id/ai-review` | Staff | Agent steps, similar cases, policy reason |
 | `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Officer | Body carries both grievance IDs |
 | `GET /incidents`, `GET /incidents/:id` | Staff | Grouped cases |
-| `POST /grievances/:id/transfer-requests` | Officer | Request a transfer |
-| `POST /transfer-requests/:id/approve`, `POST /transfer-requests/:id/reject` | Supervisor | Decide a transfer |
+| `POST /tasks/:id/transfers` | Officer | Request a transfer of one task |
 | `GET /alerts`, `POST /alerts/:id/acknowledge` | Supervisor | Escalations |
 | `GET /work-orders`, `POST /work-orders/:id/retry` | Staff | Mock work orders |
 | `GET /reports/overview`, `GET /reports/workload`, `GET /reports/sla` | Supervisor, admin | Dashboards |
@@ -207,6 +222,26 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /admin/integrations`, `POST /admin/integrations/whatsapp/pair` | Health and pairing |
 | `POST /webhooks/vapi` | Signed call events |
 | `GET /health` | Process and database |
+
+### Policy, tasks and senior officer (built)
+
+| Method and path | Role | Purpose |
+|---|---|---|
+| `POST /admin/policies` | Admin | Apply V2, V3 or V4. Body: `version` and the text of the four CSV files. |
+| `GET /admin/policies` | Admin | Versions and every import attempt with its reasons |
+| `GET /policies/evaluate` | Any | Department, due date, questions and review rule for a category and taluka |
+| `GET /admin/clock`, `PUT /admin/clock` | Admin | Demo clock for case deadlines, when `DEMO_CLOCK=true` |
+| `GET /grievances/:id/tasks` | Case access | Tasks, what each waits for, and whether all required work is done |
+| `POST /grievances/:id/tasks` | Lead department, senior officer | Split a case across departments |
+| `GET /tasks` | Officer, supervisor, senior officer | Work queue |
+| `PUT /tasks/:id/dependencies` | Lead department, senior officer | Change the order of work |
+| `POST /tasks/:id/start`, `/progress`, `/complete` | Task department, senior officer | Do the work |
+| `POST /tasks/:id/transfers` | Task department | Request a move. Stops a hand-off loop. |
+| `POST /transfers/:id/review` | Sending supervisor, senior officer | Approve or reject |
+| `POST /tasks/:id/decide-loop` | Senior officer | Name the responsible department |
+| `GET /senior-officer/overview` | Senior officer | Stopped transfers, escalated cases, interventions, workload |
+
+Category rules change only through policy versions, so `/admin/categories` edits the confidence threshold only.
 
 ## 7. MCP server
 
@@ -230,6 +265,15 @@ Endpoint: `POST /mcp`, Streamable HTTP.
 - Tool results are redacted for the caller's scope.
 
 **To verify in phase 5:** whether Vapi passes a call identifier with each MCP request. We need it to know which conversation is calling. If it does not, Vapi uses its server-tools webhook, which calls the same services.
+
+## 7A. Policy engine (built)
+
+- **All or nothing.** The four files are checked first. Any problem rejects the whole update with file, row, ID and cause, and the previous version stays active.
+- **In order, once.** V3 needs V2. Repeating the same files changes nothing. The same version with different content is rejected.
+- **Open cases move.** Submitted cases that are not resolved, closed or cancelled get the new department, deadline and questions in the same transaction. The deadline always counts from the original submission, in India calendar days.
+- **Protection only grows.** An update can add review or identity protection to a case and never removes it.
+- **Human transfers survive.** A task that staff moved by hand stays put unless the rule for its department changed.
+- **Verified** against a second implementation on all 24,000 supplied cases with no differences.
 
 ## 8. Agent harness
 
@@ -308,8 +352,10 @@ stateDiagram-v2
   IN_PROGRESS --> RESOLVED
   RESOLVED --> CLOSED: citizen accepts
   RESOLVED --> REOPENED: citizen disputes
-  REOPENED --> HUMAN_REVIEW
+  REOPENED --> IN_PROGRESS: escalated one level
 ```
+
+A case can be resolved only when every required task is complete. A dispute or missed deadline moves accountability from officer to supervisor to senior officer, using the hours in the active policy (24 and 12 until V4). `Escalation.triggerKey` makes each trigger count once. After the senior officer misses a deadline, the case is flagged for human intervention.
 
 One `transition()` function owns every change. In a single transaction it checks the current status with a conditional update, then writes `GrievanceHistory`, `AuditLog`, `Notification` and delivery rows. A second tap finds the status already changed and returns the existing result.
 
@@ -335,6 +381,7 @@ A crash after sending but before saving can cause a second send. The delivery ID
 | Transfer decided | Officer | Yes | No | No | No |
 | Transfer requested | Supervisor | Yes | No | No | No |
 | SLA at risk, SLA breached, recurrence, dispute | Supervisor | Yes | No | No | Yes |
+| Transfer loop stopped, second escalation, intervention needed | Senior officer | Yes | No | No | Yes |
 | WhatsApp disconnected, repeated delivery failure | Admin | Yes | No | No | Yes |
 | Sign-in code | Citizen | No | No | Always | No |
 
@@ -381,11 +428,12 @@ Each phase ends with something that can be run and tested.
 |---|---|---|
 | **0. Foundation** (done) | ~~pgvector image, schema changes, migration~~ (done), config validation, seed script, `/health`, remove open user routes | A clean database migrates and seeds, and all joins are valid |
 | **1. Access** (done) | OTP, staff login, sessions, role guard, row scope, admin users | Role and scope tests pass, and OTP replay and guess limits are enforced |
-| **2. Core case flow** | Conversations, drafts, confirmation, state machine, attachments, resolution, dispute | A case goes from draft to closed, and from disputed to reopened, through REST with no AI |
+| **2A. Policy and tasks** (done) | Live policy versions, department tasks, loop stopping, senior officer role, demo clock | Demo checks for extensions 1 and 3 pass |
+| **2B. Core case flow** | Conversations, drafts, answers, confirmation, state machine, attachments, resolution, dispute, escalation, retry-safe submission, reminders | Demo checks for extensions 5 and 7 pass through REST with no AI |
 | **3. Notifications** | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
-| **4. Agent and MCP** | Model registry, prompts, tools, intake agent, triage pipeline, MCP server, Langfuse | Web chat produces a confirmed case, and a missing policy goes to human review |
+| **4. Agent and MCP** | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
 | **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
-| **6. Operations** | Duplicates, incidents, SLA alerts, transfers, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end |
+| **6. Operations** | Duplicates, incidents, hotspots, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end. The demo check for extension 6 passes. |
 
 Phase 2 comes before the agent on purpose. The agent then calls a workflow that already works, and the demo still functions if a model provider is down.
 

@@ -6,11 +6,14 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ClockModule } from './clock/clock.module.js';
 import { CommonModule } from './common/common.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DEFAULT_THROTTLE } from './constants/auth.js';
 import { MessagingModule } from './integrations/messaging.module.js';
+import { PolicyModule } from './policy/policy.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
   imports: [
@@ -21,6 +24,9 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ThrottlerModule.forRoot([DEFAULT_THROTTLE]),
     AuthModule,
     AdminUsersModule,
+    ClockModule,
+    PolicyModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [

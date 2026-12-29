@@ -2,7 +2,7 @@
 
 **A citizen can start a complaint by phone in Marathi, Hindi or English, add a photo on WhatsApp, and track the repair without creating a password or visiting the portal.** Staff see the same case, its evidence, the responsible department and the next deadline.
 
-This is the implementation plan. The Bun workspace, shared TypeScript package, starter apps and [32-model Prisma schema](backend/prisma/schema.prisma) exist. The agent workflows, provider connections, dashboards and maps described below still need implementation. See [README](README.md) for workspace setup.
+This is the implementation plan. The Bun workspace, shared TypeScript package, starter apps and [44-model Prisma schema](backend/prisma/schema.prisma) exist. The agent workflows, provider connections, dashboards and maps described below still need implementation. See [README](README.md) for workspace setup.
 
 ## The experience to demonstrate
 
@@ -74,6 +74,7 @@ The general agent reasoning model is configurable. Gemini is the embedding choic
 | Citizen | Mobile number + SMS one-time password (OTP) | Draft review, reference, status, evidence requests, resolution and dispute results | Any mix of WhatsApp, SMS and email the citizen selects. Each needs consent and a verified destination. |
 | Officer | Staff email + password | Assignments, transfers, reviews, deadlines and reopened cases | Email for actionable assignments and urgent reminders |
 | Supervisor | Staff email + password | Breach risk, overdue work, recurrence and disputes | Email for escalations and unresolved alerts |
+| Senior officer | Staff email + password | Stopped transfer loops, second-level escalations and cases needing intervention | Email for every new responsibility and missed deadline |
 | Admin | Staff email + password | Import failures, integration health and access changes | Email for security and operational alerts |
 
 **Citizen sign-in.** Normalize the phone number, send a short-lived code by SMS and verify it before creating a session or linking existing cases. An unverified caller can describe a new issue. For a phone-only journey collect the code through a private keypad step outside the AI transcript. Never ask for it in WhatsApp, send it to an agent or log it in Langfuse. Limit sends and guesses, expire old challenges on resend and consume a valid code once. OTP verifies phone access. Draft submission still needs a separate confirmation.
@@ -144,10 +145,13 @@ flowchart TD
   B -->|SUPERVISOR| E["Department overview"]
   E --> E1["Inspect SLA alerts and map → assign or escalate"]
   E1 --> E2["Review reopened cases and workload"]
+  B -->|SENIOR_OFFICER| H["District overview"]
+  H --> H1["Decide stopped transfers → name the responsible department"]
+  H --> H2["Own second-level escalations → resolve or intervene"]
   B -->|ADMIN| F["Operations overview"]
   F --> F1["Manage departments, staff, category rules and imports"]
   F --> F2["Monitor delivery failures, audit events and traces"]
-  C & D & E & F --> G["Location map · filtered by role and jurisdiction"]
+  C & D & E & H & F --> G["Location map · filtered by role and jurisdiction"]
 ```
 
 **Sidebar order and actions** · The first item in each row is the landing page. Use badges for actionable counts. Put language, accessibility, profile and sign-out in the shared footer.
@@ -157,9 +161,19 @@ flowchart TD
 | Citizen · own records | My complaints · New complaint · Conversations · Area map · Updates · Preferences | Resume drafts, call or chat, correct a location, attach evidence, track deadlines, dispute a resolution, set language and channel consent. |
 | Officer · assigned cases and authorized department review | My queue · Human review · Incident matches · Work orders · Area map · Reopened cases | Filter by due date, read the redacted summary, inspect retrieved evidence, confirm or dismiss matches, post progress, request transfer and upload repair proof. |
 | Supervisor · own department | Overview · Department queue · Escalations · Team workload · Incident map · Disputes · Reports | Acknowledge alerts, reassign staff, approve transfers, investigate repeat failures and compare SLA performance by area. |
+| Senior officer · all departments, casework only | District overview · Stopped transfers · Escalated to me · Needs intervention · All cases · Department workload · Hotspots · Area map | Name the department that must do a looping task, take over disputed or overdue cases after the supervisor, start or move any task, approve preventive inspections. No access to users, policies or system settings. |
 | Admin · system configuration and oversight | Overview · Departments and jurisdictions · Users and roles · Category master and SLA · Data imports · District map · Notifications · Integrations · Audit and traces | Manage staff, validate policy changes, monitor ingestion and indexing, version templates, retry failed jobs and inspect redacted traces. Admin status alone does not reveal protected identities. |
 
 **Shared case page.** Show reference, status, priority, assigned department and deadline first. Below that, use Overview, Timeline, Evidence, Related reports and Resolution tabs. Add a staff-only AI review tab with sentiment, confidence, policy reason, similar cases, risk factors and trace link. Show only actions valid for the current role and state.
+
+### One complaint, several departments
+
+Every submitted complaint has a primary task for its own category. When other teams must act, the lead department adds tasks under the same reference number. Each task has a category, and the active policy picks its department and deadline from that category and the taluka.
+
+- **Order.** A task can wait for others. Road repair waits for the pipe, while the streetlight inspection starts at once. The system rejects tasks that wait for each other.
+- **Visibility.** Every department with a task sees the case and works only on its own task. The citizen sees one complaint with the progress of each task.
+- **Completion.** The complaint stays open until all required tasks are complete.
+- **Transfers.** Only the task moves, after the sending supervisor approves. Its deadline does not change. If it would return to a department that already passed it on without progress, transfers stop and a senior officer becomes responsible.
 
 ## Location map · where the problem occurs
 

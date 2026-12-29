@@ -25,7 +25,7 @@ export interface User {
 const staffFields = z.object({
   name: z.string().trim().min(1).max(100),
   role: staffRoleSchema,
-  /** Required for officers and supervisors. Must be null for admins. */
+  /** Required for officers and supervisors. Null for senior officers and admins, who have none. */
   departmentId: z.string().min(1).nullable(),
 });
 

@@ -16,11 +16,13 @@ enum Language {
   MR
 }
 
-/// Staff roles apply to one department. Restrict role changes to administrators.
+/// Officers and supervisors belong to one department. Senior officers cover every department.
+/// Restrict role changes to administrators.
 enum UserRole {
   CITIZEN
   OFFICER
   SUPERVISOR
+  SENIOR_OFFICER
   ADMIN
 }
 
@@ -57,6 +59,15 @@ model User {
   channelIdentities  ChannelIdentity[]
   transfersRequested TransferRequest[]        @relation("TransferRequester")
   transfersReviewed  TransferRequest[]        @relation("TransferReviewer")
+  escalatedCases     Grievance[]              @relation("EscalationOwner")
+  tasks              DepartmentTask[]         @relation("TaskAssignee")
+  heldTasks          DepartmentTask[]         @relation("TaskHolder")
+  policyImports      PolicyImport[]
+  escalationsFrom    Escalation[]             @relation("EscalatedFrom")
+  escalationsTo      Escalation[]             @relation("EscalatedTo")
+  evidenceReviews    EvidenceReview[]
+  hotspotReviews     Hotspot[]
+  uploads            Attachment[]
 
   @@unique([departmentId, id])
   @@index([departmentId, role])
@@ -115,6 +126,9 @@ model Department {
   workOrders          WorkOrder[]
   transfersOut        TransferRequest[]     @relation("TransferFrom")
   transfersIn         TransferRequest[]     @relation("TransferTo")
+  tasks               DepartmentTask[]
+  policyCategories    PolicyCategory[]
+  localRules          PolicyLocalRule[]
 
   @@index([jurisdictionMapping], type: Gin)
   @@map("department_directory")
@@ -127,6 +141,8 @@ enum Priority {
   CRITICAL
 }
 
+/// Stable category identity plus a copy of the active policy. Change policy columns only by
+/// activating a policy version. confidenceThreshold is ours and survives activation.
 model GrievanceCategory {
   id                      String                @id @map("category_id")
   category                String
@@ -144,6 +160,10 @@ model GrievanceCategory {
   history                 HistoricalGrievance[]
   grievances              Grievance[]
   decisions               AgentStep[]
+  policies                PolicyCategory[]
+  tasks                   DepartmentTask[]
+  hotspots                Hotspot[]
+  incidents               Incident[]
 
   @@index([responsibleDepartmentId])
   @@index([category, subcategory])
@@ -177,6 +197,7 @@ model HistoricalGrievance {
   master          GrievanceCategory            @relation(fields: [categoryId], references: [id])
   department      Department                   @relation(fields: [departmentId], references: [id])
   evidence        RetrievedCase[]
+  hotspots        HotspotCase[]
 
   @@index([departmentId, submittedOn])
   @@index([categoryId, taluka, submittedOn])
@@ -379,8 +400,32 @@ model Grievance {
   workOrders            WorkOrder[]
   notifications         Notification[]
   transferRequests      TransferRequest[]
+  /// Sent by the client so a retried submission returns the same ticket.
+  clientSubmissionId    String?                      @unique
+  /// Rules last applied. Open tickets move to each newly activated version.
+  policyVersionId       String?
+  /// Intake answers by field ID. missingDetails lists absent or invalid required fields.
+  answers               Json                         @default("{}")
+  reviewRequired        Boolean                      @default(true)
+  evidenceMode          EvidenceMode?
+  escalationLevel       EscalationLevel              @default(OFFICER)
+  /// Accountable supervisor or senior officer once escalated. The assignee stays the duty officer.
+  escalationOwnerId     String?
+  /// Timer for the current level. dueAt stays counted from the original submission.
+  escalationDueAt       DateTime?                    @db.Timestamptz(3)
+  /// Set when an urgent reply is missing or the senior officer misses the deadline.
+  attentionFlaggedAt    DateTime?                    @db.Timestamptz(3)
+  attentionReason       String?
+  policyVersion         PolicyVersion?               @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  escalationOwner       User?                        @relation("EscalationOwner", fields: [escalationOwnerId], references: [id], onDelete: Restrict)
+  tasks                 DepartmentTask[]
+  escalations           Escalation[]
+  evidenceReviews       EvidenceReview[]
+  hotspots              HotspotCase[]
 
   @@index([departmentId, status, dueAt])
+  @@index([escalationLevel, escalationDueAt])
+  @@index([escalationOwnerId])
   @@index([assigneeId, status])
   @@index([status, dueAt])
   @@index([categoryId, taluka, submittedAt])
@@ -436,17 +481,21 @@ enum Actor {
 /// Append a snapshot on submission, transfer, reassignment, review or status change.
 /// Preserve the historical officer ID even when the officer moves departments.
 model GrievanceHistory {
-  id           String          @id @default(cuid())
-  grievanceId  String
-  status       GrievanceStatus
-  departmentId String?
-  assigneeId   String?
-  dueAt        DateTime?       @db.Timestamptz(3)
-  publicUpdate String?
-  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
-  grievance    Grievance       @relation(fields: [grievanceId], references: [id])
-  department   Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  assignee     User?           @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
+  id              String           @id @default(cuid())
+  grievanceId     String
+  status          GrievanceStatus
+  departmentId    String?
+  assigneeId      String?
+  dueAt           DateTime?        @db.Timestamptz(3)
+  publicUpdate    String?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  grievance       Grievance        @relation(fields: [grievanceId], references: [id])
+  department      Department?      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignee        User?            @relation(fields: [assigneeId], references: [id], onDelete: Restrict)
+  reason          String?
+  policyVersionId String?
+  escalationLevel EscalationLevel?
+  policyVersion   PolicyVersion?   @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
 
   @@index([grievanceId, createdAt])
   @@index([departmentId, createdAt])
@@ -462,20 +511,34 @@ enum AttachmentPurpose {
 
 /// Private storage keys for image, voice, video or document evidence.
 model Attachment {
-  id           String            @id @default(cuid())
-  grievanceId  String
-  messageId    String?
-  message      Message?          @relation(fields: [messageId], references: [id], onDelete: Restrict)
-  originalName String?
-  purpose      AttachmentPurpose
-  storageKey   String            @unique
-  mimeType     String
-  sizeBytes    BigInt
-  aiAssessment String?
-  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
-  grievance    Grievance         @relation(fields: [grievanceId], references: [id])
+  id               String            @id @default(cuid())
+  grievanceId      String
+  messageId        String?
+  message          Message?          @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  originalName     String?
+  purpose          AttachmentPurpose
+  storageKey       String            @unique
+  mimeType         String
+  sizeBytes        BigInt
+  aiAssessment     String?
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  grievance        Grievance         @relation(fields: [grievanceId], references: [id])
+  taskId           String?
+  uploadedById     String?
+  /// Exact and perceptual hashes find reused and cropped photos.
+  sha256           String?
+  perceptualHash   String?
+  /// Read from the file when present. Absence is not proof of fraud.
+  capturedAt       DateTime?         @db.Timestamptz(3)
+  latitude         Float?
+  longitude        Float?
+  task             DepartmentTask?   @relation(fields: [grievanceId, taskId], references: [grievanceId, id], onDelete: Restrict, onUpdate: Restrict)
+  uploadedBy       User?             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  reviewedAsBefore EvidenceReview[]  @relation("Before")
+  reviewedAsAfter  EvidenceReview[]  @relation("After")
 
   @@index([grievanceId, purpose])
+  @@index([sha256])
   @@index([messageId])
 }
 
@@ -496,6 +559,9 @@ enum AgentKind {
   ROUTING
   RESOLUTION
   NOTIFICATION
+  TASK_PLANNING
+  EVIDENCE_VERIFICATION
+  HOTSPOT_DETECTION
 }
 
 enum PolicyOutcome {
@@ -564,12 +630,14 @@ model AgentStep {
   recurrenceProbability Float?
   predictedResolutionAt DateTime?      @db.Timestamptz(3)
 
-  run         AgentRun           @relation(fields: [runId], references: [id])
-  category    GrievanceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  evidence    RetrievedCase[]
-  alerts      EscalationAlert[]
-  actions     AuditLog[]
-  resolutions Resolution[]
+  run             AgentRun           @relation(fields: [runId], references: [id])
+  category        GrievanceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  evidence        RetrievedCase[]
+  alerts          EscalationAlert[]
+  actions         AuditLog[]
+  resolutions     Resolution[]
+  evidenceReviews EvidenceReview[]
+  hotspots        Hotspot[]
 
   @@unique([runId, sequence])
   @@index([categoryId])
@@ -623,20 +691,21 @@ enum ResponseType {
 /// reject a case, assign liability or close a sensitive case. Only the owner may
 /// respond. A dispute must reopen the grievance in the same transaction.
 model Resolution {
-  confirmations ConfirmationRequest[]
-  id            String                @id @default(cuid())
-  grievanceId   String
-  policyStepId  String?
-  actor         Actor
-  officerId     String?
-  description   String
-  resolvedAt    DateTime              @default(now()) @db.Timestamptz(3)
-  response      ResponseType?
-  feedback      String?
-  respondedAt   DateTime?             @db.Timestamptz(3)
-  grievance     Grievance             @relation(fields: [grievanceId], references: [id])
-  policyStep    AgentStep?            @relation(fields: [policyStepId], references: [id], onDelete: Restrict)
-  officer       User?                 @relation(fields: [officerId], references: [id], onDelete: Restrict)
+  confirmations   ConfirmationRequest[]
+  id              String                @id @default(cuid())
+  grievanceId     String
+  policyStepId    String?
+  actor           Actor
+  officerId       String?
+  description     String
+  resolvedAt      DateTime              @default(now()) @db.Timestamptz(3)
+  response        ResponseType?
+  feedback        String?
+  respondedAt     DateTime?             @db.Timestamptz(3)
+  grievance       Grievance             @relation(fields: [grievanceId], references: [id])
+  policyStep      AgentStep?            @relation(fields: [policyStepId], references: [id], onDelete: Restrict)
+  officer         User?                 @relation(fields: [officerId], references: [id], onDelete: Restrict)
+  evidenceReviews EvidenceReview[]
 
   @@unique([grievanceId, id])
   @@index([grievanceId, resolvedAt])
@@ -645,13 +714,16 @@ model Resolution {
 }
 
 model Incident {
-  id         String      @id @default(cuid())
+  id         String             @id @default(cuid())
   summary    String
   taluka     String
   locality   String?
-  startedAt  DateTime    @db.Timestamptz(3)
-  endedAt    DateTime?   @db.Timestamptz(3)
+  startedAt  DateTime           @db.Timestamptz(3)
+  endedAt    DateTime?          @db.Timestamptz(3)
   grievances Grievance[]
+  categoryId String?
+  category   GrievanceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  hotspots   HotspotCase[]
 
   @@index([taluka, startedAt])
 }
@@ -690,6 +762,8 @@ enum AlertKind {
   SLA_AT_RISK
   SLA_BREACHED
   RECURRENCE
+  HANDOFF_LOOP
+  HUMAN_INTERVENTION
 }
 
 /// A partial unique index in the migration allows one open alert per ticket and kind.
@@ -751,6 +825,8 @@ model WorkOrder {
   grievance        Grievance        @relation(fields: [grievanceId], references: [id])
   department       Department       @relation(fields: [departmentId], references: [id])
   alert            EscalationAlert? @relation(fields: [alertId], references: [id], onDelete: Restrict)
+  taskId           String?
+  task             DepartmentTask?  @relation(fields: [grievanceId, taskId], references: [grievanceId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([status, nextAttemptAt])
   @@index([grievanceId, createdAt])
@@ -923,9 +999,11 @@ enum TransferStatus {
   PENDING
   APPROVED
   REJECTED
+  STOPPED_LOOP
 }
 
-/// An officer requests and a supervisor decides. Move the ticket in the same transaction as approval.
+/// Moves one task, not the whole ticket. An officer requests and a supervisor decides.
+/// A return to a department that already held the unchanged task is stored as STOPPED_LOOP.
 model TransferRequest {
   id               String         @id @default(cuid())
   grievanceId      String
@@ -943,6 +1021,10 @@ model TransferRequest {
   toDepartment     Department     @relation("TransferTo", fields: [toDepartmentId], references: [id])
   requestedBy      User           @relation("TransferRequester", fields: [requestedById], references: [id])
   reviewedBy       User?          @relation("TransferReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  taskId           String
+  /// Task progress when requested. An unchanged value on return means a hand-off loop.
+  progressVersion  Int
+  task             DepartmentTask @relation(fields: [grievanceId, taskId], references: [grievanceId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([status, createdAt])
   @@index([grievanceId])
@@ -956,4 +1038,298 @@ model ProviderCredential {
   updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 
   @@id([provider, key])
+}
+
+enum PolicyStatus {
+  ACTIVE
+  SUPERSEDED
+}
+
+/// A complete, immutable policy snapshot. A partial unique index allows one ACTIVE version.
+model PolicyVersion {
+  id          String             @id
+  sequence    Int                @unique
+  status      PolicyStatus
+  contentHash String             @unique
+  activatedAt DateTime           @db.Timestamptz(3)
+  categories  PolicyCategory[]
+  localRules  PolicyLocalRule[]
+  fields      PolicyField[]
+  grievances  Grievance[]
+  history     GrievanceHistory[]
+}
+
+enum PolicyImportStatus {
+  ACTIVATED
+  UNCHANGED
+  REJECTED
+}
+
+/// Version log. Records every attempt, including rejected files and the reasons.
+model PolicyImport {
+  id           String             @id @default(cuid())
+  versionId    String
+  contentHash  String
+  status       PolicyImportStatus
+  errors       Json               @default("[]")
+  summary      Json               @default("{}")
+  importedById String?
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  importedBy   User?              @relation(fields: [importedById], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+}
+
+enum EvidenceMode {
+  BEFORE_AFTER
+  OFFICER_NOTE
+}
+
+/// Master rule for one category in one version. A matching local rule replaces department and SLA.
+model PolicyCategory {
+  versionId             String
+  categoryId            String
+  departmentId          String
+  defaultAssignee       String
+  slaDays               Int
+  sensitive             Boolean
+  identityHiding        Boolean
+  autoResolutionAllowed Boolean
+  defaultPriority       Priority
+  requiredFields        String[]
+  evidenceMode          EvidenceMode?
+  supervisorHours       Int
+  seniorOfficerHours    Int
+  note                  String?
+  version               PolicyVersion     @relation(fields: [versionId], references: [id])
+  category              GrievanceCategory @relation(fields: [categoryId], references: [id])
+  department            Department        @relation(fields: [departmentId], references: [id])
+
+  @@id([versionId, categoryId])
+  @@index([categoryId])
+  @@index([departmentId])
+}
+
+model PolicyLocalRule {
+  versionId     String
+  categoryId    String
+  taluka        String
+  departmentId  String
+  slaDays       Int
+  requireReview Boolean
+  version       PolicyVersion @relation(fields: [versionId], references: [id])
+  department    Department    @relation(fields: [departmentId], references: [id])
+
+  @@id([versionId, categoryId, taluka])
+  @@index([departmentId])
+}
+
+enum PolicyFieldType {
+  TEXT
+  INTEGER
+  BOOLEAN
+  ENUM
+}
+
+/// An intake question. INTEGER uses the inclusive min and max. ENUM uses options.
+model PolicyField {
+  versionId String
+  fieldId   String
+  position  Int
+  prompt    String
+  type      PolicyFieldType
+  min       Int?
+  max       Int?
+  options   String[]
+  version   PolicyVersion   @relation(fields: [versionId], references: [id])
+
+  @@id([versionId, fieldId])
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+/// One department's share of a ticket. Every submitted ticket has a primary task, and more when
+/// several departments must act. Each task follows the policy of its own category.
+/// Waiting is derived from dependencies. The ticket stays open until required tasks complete.
+model DepartmentTask {
+  id              String            @id @default(cuid())
+  grievanceId     String
+  categoryId      String
+  departmentId    String
+  title           String
+  primary         Boolean           @default(false)
+  required        Boolean           @default(true)
+  status          TaskStatus        @default(PENDING)
+  assigneeId      String?
+  slaDays         Int
+  dueAt           DateTime          @db.Timestamptz(3)
+  /// Increases when work advances. Transfers alone do not change it.
+  progressVersion Int               @default(0)
+  /// Set while a hand-off loop is stopped. Transfers stay blocked until the holder decides.
+  heldAt          DateTime?         @db.Timestamptz(3)
+  holderId        String?
+  completionNote  String?
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  startedAt       DateTime?         @db.Timestamptz(3)
+  completedAt     DateTime?         @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  grievance       Grievance         @relation(fields: [grievanceId], references: [id])
+  category        GrievanceCategory @relation(fields: [categoryId], references: [id])
+  department      Department        @relation(fields: [departmentId], references: [id])
+  assignee        User?             @relation("TaskAssignee", fields: [departmentId, assigneeId], references: [departmentId, id], onDelete: Restrict, onUpdate: Restrict)
+  holder          User?             @relation("TaskHolder", fields: [holderId], references: [id], onDelete: Restrict)
+  dependsOn       TaskDependency[]  @relation("Dependent")
+  blocks          TaskDependency[]  @relation("Prerequisite")
+  transfers       TransferRequest[]
+  workOrders      WorkOrder[]
+  attachments     Attachment[]
+  evidenceReviews EvidenceReview[]
+
+  @@unique([grievanceId, id])
+  @@index([departmentId, status, dueAt])
+  @@index([assigneeId, status])
+  @@index([holderId])
+}
+
+/// taskId waits for dependsOnId. Both belong to the same ticket. The service rejects cycles.
+model TaskDependency {
+  grievanceId String
+  taskId      String
+  dependsOnId String
+  task        DepartmentTask @relation("Dependent", fields: [grievanceId, taskId], references: [grievanceId, id], onDelete: Cascade)
+  dependsOn   DepartmentTask @relation("Prerequisite", fields: [grievanceId, dependsOnId], references: [grievanceId, id], onDelete: Cascade)
+
+  @@id([taskId, dependsOnId])
+  @@index([dependsOnId])
+}
+
+enum EscalationLevel {
+  OFFICER
+  SUPERVISOR
+  SENIOR_OFFICER
+}
+
+enum EscalationTrigger {
+  CITIZEN_DISPUTE
+  DEADLINE_MISSED
+}
+
+/// Append one row per move up. triggerKey makes each dispute or missed deadline count once.
+model Escalation {
+  id            String            @id @default(cuid())
+  grievanceId   String
+  triggerKey    String            @unique
+  trigger       EscalationTrigger
+  fromLevel     EscalationLevel
+  toLevel       EscalationLevel
+  fromOwnerId   String?
+  toOwnerId     String?
+  previousDueAt DateTime?         @db.Timestamptz(3)
+  nextDueAt     DateTime?         @db.Timestamptz(3)
+  reason        String
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  grievance     Grievance         @relation(fields: [grievanceId], references: [id])
+  fromOwner     User?             @relation("EscalatedFrom", fields: [fromOwnerId], references: [id], onDelete: Restrict)
+  toOwner       User?             @relation("EscalatedTo", fields: [toOwnerId], references: [id], onDelete: Restrict)
+
+  @@index([grievanceId, createdAt])
+}
+
+enum EvidenceVerdict {
+  PLAUSIBLE
+  NEEDS_MORE_EVIDENCE
+  SUSPICIOUS
+}
+
+enum ReviewDecision {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+/// Repair evidence check. The verdict is advice. Only a human decision accepts doubtful evidence.
+model EvidenceReview {
+  id           String          @id @default(cuid())
+  grievanceId  String
+  taskId       String?
+  resolutionId String?
+  beforeId     String?
+  afterId      String?
+  stepId       String?
+  verdict      EvidenceVerdict
+  matched      String[]
+  suspicious   String[]
+  uncertain    String[]
+  decision     ReviewDecision  @default(PENDING)
+  reviewerId   String?
+  reviewNote   String?
+  reviewedAt   DateTime?       @db.Timestamptz(3)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  grievance    Grievance       @relation(fields: [grievanceId], references: [id])
+  task         DepartmentTask? @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  resolution   Resolution?     @relation(fields: [resolutionId], references: [id], onDelete: Restrict)
+  before       Attachment?     @relation("Before", fields: [beforeId], references: [id], onDelete: Restrict)
+  after        Attachment?     @relation("After", fields: [afterId], references: [id], onDelete: Restrict)
+  step         AgentStep?      @relation(fields: [stepId], references: [id], onDelete: Restrict)
+  reviewer     User?           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([grievanceId, createdAt])
+  @@index([decision, createdAt])
+}
+
+enum HotspotStatus {
+  PROPOSED
+  INSPECTION_APPROVED
+  DISMISSED
+}
+
+/// Separate incidents that return after repair. Several reports of one incident do not count.
+model Hotspot {
+  id                 String             @id @default(cuid())
+  taluka             String
+  locality           String
+  categoryId         String?
+  possibleCause      String
+  uncertainty        String
+  proposedInspection String
+  status             HotspotStatus      @default(PROPOSED)
+  stepId             String?
+  reviewerId         String?
+  reviewedAt         DateTime?          @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  category           GrievanceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  step               AgentStep?         @relation(fields: [stepId], references: [id], onDelete: Restrict)
+  reviewer           User?              @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  cases              HotspotCase[]
+
+  @@index([status, createdAt])
+  @@index([taluka, locality])
+}
+
+/// A cited case. Set exactly one of incidentId, grievanceId and historicalId.
+model HotspotCase {
+  id           String               @id @default(cuid())
+  hotspotId    String
+  incidentId   String?
+  grievanceId  String?
+  historicalId String?
+  occurredOn   DateTime             @db.Date
+  hotspot      Hotspot              @relation(fields: [hotspotId], references: [id], onDelete: Cascade)
+  incident     Incident?            @relation(fields: [incidentId], references: [id], onDelete: Restrict)
+  grievance    Grievance?           @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+  historical   HistoricalGrievance? @relation(fields: [historicalId], references: [id], onDelete: Restrict)
+
+  @@index([hotspotId])
+}
+
+/// One row. Shifts case deadlines for demos. Sign-in and sessions always use real time.
+model DemoClock {
+  id            Int      @id @default(1)
+  offsetSeconds Int
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 }

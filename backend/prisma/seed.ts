@@ -5,10 +5,12 @@ import { emailSchema, passwordSchema } from '@hackfusion/shared';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
+import { ClockService } from '../src/clock/clock.service.js';
 import { CryptoService } from '../src/common/crypto.service.js';
 import { parseEnv } from '../src/config/env.js';
-import { DEFAULT_CONFIDENCE_THRESHOLD } from '../src/constants/policy.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { PolicyService } from '../src/policy/policy.service.js';
+import type { PrismaService } from '../src/prisma/prisma.service.js';
 
 // Safe to repeat: rows that already exist are left alone, so admin edits survive a reseed.
 
@@ -17,42 +19,6 @@ const optionalText = z.string().transform((value) => value || null);
 const bool = z.enum(['True', 'False']).transform((value) => value === 'True');
 const days = z.coerce.number().int().positive();
 const day = z.iso.date().transform((value) => new Date(value));
-const priority = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
-
-const departmentRow = z.object({
-  department_id: text,
-  department_name: text,
-  service_scope: text,
-  jurisdiction_type: text,
-  // "All 16 sample talukas: Nanded; Ardhapur; ..."
-  jurisdiction_mapping: text.transform((value) =>
-    value
-      .slice(value.indexOf(':') + 1)
-      .split(';')
-      .map((taluka) => taluka.trim()),
-  ),
-  contact_email_demo: optionalText,
-  contact_channel: optionalText,
-  mock_webhook_id: optionalText,
-});
-
-const categoryRow = z
-  .object({
-    category_id: text,
-    category: text,
-    subcategory: text,
-    responsible_department_id: text,
-    default_assignee: text,
-    sla_days: days,
-    sensitive: bool,
-    identity_hiding: bool,
-    default_priority: priority,
-    auto_resolution_allowed: bool,
-  })
-  .refine(
-    (row) => !(row.sensitive && row.auto_resolution_allowed),
-    'A sensitive category must not allow automatic resolution',
-  );
 
 const historyRow = z.object({
   grievance_id: text,
@@ -96,71 +62,51 @@ const prisma = new PrismaClient({
 });
 
 async function seedDatasets() {
-  const departments = load('department_directory', departmentRow);
-  const categories = load('grievance_category_master', categoryRow);
+  // V1 is the supplied starting policy. Admins apply V2 onwards while the app runs.
+  if (await prisma.policyVersion.findFirst()) {
+    console.log('A policy is already active. Policies were left alone.');
+  } else {
+    const file = (name: string) =>
+      readFileSync(join(import.meta.dirname, 'data', name), 'utf8');
+    const service = prisma as PrismaService;
+    await new PolicyService(service, new ClockService(service, env)).import(
+      'V1',
+      {
+        'department_directory.csv': file('department_directory.csv'),
+        'grievance_category_master.csv': file('grievance_category_master.csv'),
+      },
+      null,
+    );
+    console.log('Activated policy V1.');
+  }
+
   const history = load('mock_grievance_history', historyRow);
 
-  // Foreign keys reject a broken join, and the transaction keeps a failed import from half-loading.
-  const [d, c, h] = await prisma.$transaction([
-    prisma.department.createMany({
-      skipDuplicates: true,
-      data: departments.map((row) => ({
-        id: row.department_id,
-        name: row.department_name,
-        serviceScope: row.service_scope,
-        jurisdictionType: row.jurisdiction_type,
-        jurisdictionMapping: row.jurisdiction_mapping,
-        contactEmailDemo: row.contact_email_demo,
-        contactChannel: row.contact_channel,
-        mockWebhookId: row.mock_webhook_id,
-      })),
-    }),
-    prisma.grievanceCategory.createMany({
-      skipDuplicates: true,
-      data: categories.map((row) => ({
-        id: row.category_id,
-        category: row.category,
-        subcategory: row.subcategory,
-        responsibleDepartmentId: row.responsible_department_id,
-        defaultAssignee: row.default_assignee,
-        slaDays: row.sla_days,
-        sensitive: row.sensitive,
-        identityHiding: row.identity_hiding,
-        defaultPriority: row.default_priority,
-        autoResolutionAllowed: row.auto_resolution_allowed,
-        confidenceThreshold: row.auto_resolution_allowed
-          ? DEFAULT_CONFIDENCE_THRESHOLD
-          : null,
-      })),
-    }),
-    prisma.historicalGrievance.createMany({
-      skipDuplicates: true,
-      data: history.map((row) => ({
-        id: row.grievance_id,
-        complaintText: row.complaint_text,
-        categoryId: row.category_id,
-        category: row.category,
-        subcategory: row.subcategory,
-        departmentId: row.department_id,
-        taluka: row.broad_location_taluka,
-        locality: row.broad_location_locality,
-        submittedOn: row.submission_date,
-        resolvedOn: row.resolution_date,
-        status: row.status,
-        resolutionText: row.resolution_text,
-        citizenFeedback: row.citizen_feedback,
-        priority: row.priority,
-        slaDays: row.sla_days,
-        sensitive: row.sensitive,
-        identityHiding: row.identity_hiding,
-        resolutionActor: row.resolution_actor,
-        aiAutoClosed: row.ai_auto_closed,
-      })),
-    }),
-  ]);
-  console.log(
-    `Added ${d.count} departments, ${c.count} categories, ${h.count} historical cases.`,
-  );
+  const added = await prisma.historicalGrievance.createMany({
+    skipDuplicates: true,
+    data: history.map((row) => ({
+      id: row.grievance_id,
+      complaintText: row.complaint_text,
+      categoryId: row.category_id,
+      category: row.category,
+      subcategory: row.subcategory,
+      departmentId: row.department_id,
+      taluka: row.broad_location_taluka,
+      locality: row.broad_location_locality,
+      submittedOn: row.submission_date,
+      resolvedOn: row.resolution_date,
+      status: row.status,
+      resolutionText: row.resolution_text,
+      citizenFeedback: row.citizen_feedback,
+      priority: row.priority,
+      slaDays: row.sla_days,
+      sensitive: row.sensitive,
+      identityHiding: row.identity_hiding,
+      resolutionActor: row.resolution_actor,
+      aiAutoClosed: row.ai_auto_closed,
+    })),
+  });
+  console.log(`Added ${added.count} historical cases.`);
 }
 
 async function seedAdmin() {
