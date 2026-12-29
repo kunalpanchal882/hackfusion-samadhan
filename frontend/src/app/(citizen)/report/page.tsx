@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
-import { getUser } from "@/features/auth/queries";
+import { getVisitor } from "@/features/auth/queries";
 import { ReportWorkspace } from "@/features/report/components/report-workspace";
 import { getCurrentConversation, getFormLists } from "@/features/report/queries";
 import { policyText } from "@/lib/i18n/policy-text";
@@ -21,7 +21,7 @@ async function Workspace({ searchParams }: PageProps<"/report">) {
   const [query, { text, language }, user, current, lists] = await Promise.all([
     searchParams,
     getText(),
-    getUser(),
+    getVisitor(),
     getCurrentConversation(),
     getFormLists(),
   ]);

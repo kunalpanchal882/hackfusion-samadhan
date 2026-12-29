@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/i18n/language";
+import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getTimeline } from "../queries";
@@ -35,8 +36,17 @@ export async function Timeline({ id }: { id: string }) {
               {entry.publicUpdate && (
                 <p className="mt-1 text-sm break-words">{entry.publicUpdate}</p>
               )}
+              {entry.reason && (
+                <p className="mt-1 text-sm break-words">
+                  <span className="text-muted-foreground">{text.staff.case.internal}: </span>
+                  {entry.reason}
+                </p>
+              )}
               <p className="mt-1 text-sm text-muted-foreground">
-                {[entry.department?.name, formatDate(entry.at, language, true)]
+                {[
+                  entry.department && policyText(entry.department.name, language),
+                   formatDate(entry.at, language, true),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </p>

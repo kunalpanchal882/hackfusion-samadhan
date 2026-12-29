@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
@@ -25,6 +25,8 @@ export default function ComplaintPage(props: PageProps<"/complaints/[id]">) {
 
 async function Complaint({ params, searchParams }: PageProps<"/complaints/[id]">) {
   const [{ id }, { sent }, user] = await Promise.all([params, searchParams, getUser()]);
+  // Links in messages lead here for everyone.
+  if (user && user.role !== "CITIZEN") redirect(`/work/cases/${id}`);
   const item = await getCase(id);
   if (!item) notFound();
   if (item.status === "DRAFT") {

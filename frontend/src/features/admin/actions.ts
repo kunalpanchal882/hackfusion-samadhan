@@ -1,0 +1,36 @@
+import type {
+  CategorySettings,
+  ClockState,
+  CreateStaffInput,
+  CreateStaffResponse,
+  ImportPolicyInput,
+  PolicyImportResult,
+  UpdateStaffInput,
+  User,
+} from "@hackfusion/shared";
+import { request } from "@/lib/api/client";
+
+export const createStaff = (input: CreateStaffInput) =>
+  request<CreateStaffResponse>("/admin/users", { method: "POST", body: input });
+
+export const updateStaff = (id: string, input: UpdateStaffInput) =>
+  request<User>(`/admin/users/${id}`, { method: "PATCH", body: input });
+
+export const importPolicy = (input: ImportPolicyInput) =>
+  request<PolicyImportResult>("/admin/policies", { method: "POST", body: input });
+
+export const setThreshold = (id: string, confidenceThreshold: number | null) =>
+  request<CategorySettings>(`/admin/categories/${id}`, {
+    method: "PATCH",
+    body: { confidenceThreshold },
+  });
+
+/** Null returns to real time. */
+export const setClock = (now: string | null) =>
+  request<ClockState>("/admin/clock", { method: "PUT", body: { now } });
+
+export const checkDeadlines = () =>
+  request<unknown>("/admin/deadline-checks", { method: "POST" });
+
+export const resendMessage = (id: string) =>
+  request<unknown>(`/admin/deliveries/${id}/retry`, { method: "POST" });

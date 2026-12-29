@@ -71,3 +71,17 @@ export interface PolicyDecision {
   seniorOfficerHours: number;
   questions: IntakeQuestion[];
 }
+
+/** Every version and every attempt to import one, newest first. */
+export interface PolicyLog {
+  versions: { id: string; status: string; activatedAt: string | null }[];
+  imports: {
+    id: string;
+    versionId: string;
+    status: "ACTIVATED" | "UNCHANGED" | "REJECTED";
+    errors: PolicyProblem[];
+    summary: PolicyImportSummary | null;
+    createdAt: string;
+    importedBy: { id: string; name: string | null } | null;
+  }[];
+}

@@ -1,4 +1,8 @@
-import type { EvaluatePolicyQuery, PolicyDecision } from '@hackfusion/shared';
+import type {
+  EvaluatePolicyQuery,
+  PolicyDecision,
+  PolicyLog,
+} from '@hackfusion/shared';
 import {
   ConflictException,
   Injectable,
@@ -8,6 +12,7 @@ import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { dueAt, indiaDate, type PolicyRules } from '../domain/policy-rules.js';
+import { toLogEntry } from '../mappers/policy-log.mapper.js';
 import { toQuestion } from '../mappers/question.mapper.js';
 import { loadRules, lockPolicyForUse } from './policy-store.js';
 
@@ -64,7 +69,7 @@ export class PolicyService {
     };
   }
 
-  async log() {
+  async log(): Promise<PolicyLog> {
     const [versions, imports] = await Promise.all([
       this.prisma.policyVersion.findMany({
         orderBy: { sequence: 'desc' },
@@ -84,6 +89,12 @@ export class PolicyService {
         },
       }),
     ]);
-    return { versions, imports };
+    return {
+      versions: versions.map((version) => ({
+        ...version,
+        activatedAt: version.activatedAt?.toISOString() ?? null,
+      })),
+      imports: imports.map(toLogEntry),
+    };
   }
 }

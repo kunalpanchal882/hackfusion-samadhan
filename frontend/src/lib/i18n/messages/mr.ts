@@ -1,6 +1,8 @@
 import type { Text } from "./en";
+import { staffMr } from "./staff-mr";
 
 export const mr: Text = {
+  staff: staffMr,
   app: {
     name: "समाधान",
     tagline: "नांदेड जिल्हा हेल्पलाइन",

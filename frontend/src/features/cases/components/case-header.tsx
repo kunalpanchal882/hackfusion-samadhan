@@ -8,10 +8,12 @@ import { DueDate } from "./due-date";
 
 export async function CaseHeader({
   item,
-  justSent,
+  justSent = false,
+  forStaff = false,
 }: {
   item: CaseDetail;
-  justSent: boolean;
+  justSent?: boolean;
+  forStaff?: boolean;
 }) {
   const { text, language } = await getText();
   return (
@@ -40,13 +42,13 @@ export async function CaseHeader({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <StatusBadge status={item.status} />
+        <StatusBadge status={item.status} forStaff={forStaff} />
         <DueDate item={item} className="text-sm" />
       </div>
       {item.identityProtected && (
         <p className="flex gap-3 rounded-xl bg-info-tint p-4 text-sm">
           <ShieldCheckIcon className="size-5 shrink-0" aria-hidden="true" />
-          {text.draft.protected}
+          {forStaff ? text.staff.case.hidden : text.draft.protected}
         </p>
       )}
     </header>

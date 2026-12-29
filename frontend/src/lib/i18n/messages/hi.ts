@@ -1,6 +1,8 @@
 import type { Text } from "./en";
+import { staffHi } from "./staff-hi";
 
 export const hi: Text = {
+  staff: staffHi,
   app: {
     name: "समाधान",
     tagline: "नांदेड़ ज़िला हेल्पलाइन",

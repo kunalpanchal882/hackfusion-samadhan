@@ -1,3 +1,4 @@
+import type { ClockState } from '@hackfusion/shared';
 import {
   ForbiddenException,
   Inject,
@@ -31,7 +32,7 @@ export class ClockService implements OnModuleInit {
     return new Date(Date.now() + this.offsetMs);
   }
 
-  state() {
+  state(): ClockState {
     return {
       now: this.now().toISOString(),
       simulated: this.offsetMs !== 0,

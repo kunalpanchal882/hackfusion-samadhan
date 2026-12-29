@@ -1,30 +1,29 @@
-import Link from "next/link";
+import type { Route } from "next";
+import { FilterPills } from "@/components/filter-pills";
 import { getText } from "@/lib/i18n/server";
-import { cn } from "@/lib/utils";
-import { type CaseFilter, FILTERS } from "../queries";
+import type { CaseFilter } from "../queries";
 
-export async function CaseFilters({ active }: { active: CaseFilter }) {
+export async function CaseFilters({
+  base,
+  filters,
+  active,
+  taluka,
+}: {
+  base: Route;
+  filters: readonly CaseFilter[];
+  active: CaseFilter;
+  /** Kept when the filter changes. */
+  taluka?: string;
+}) {
   const { text } = await getText();
   return (
-    <nav
-      aria-label={text.cases.title}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
-    >
-      {FILTERS.map((filter) => (
-        <Link
-          key={filter}
-          href={{ pathname: "/complaints", query: { filter } }}
-          aria-current={filter === active ? "page" : undefined}
-          className={cn(
-            "flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium transition-colors duration-200",
-            filter === active
-              ? "border-foreground bg-foreground text-background"
-              : "hover:border-foreground",
-          )}
-        >
-          {text.cases.filters[filter]}
-        </Link>
-      ))}
-    </nav>
+    <FilterPills
+      label={text.cases.title}
+      pills={filters.map((filter) => ({
+        href: { pathname: base, query: { filter, ...(taluka && { taluka }) } },
+        label: text.cases.filters[filter],
+        active: filter === active,
+      }))}
+    />
   );
 }

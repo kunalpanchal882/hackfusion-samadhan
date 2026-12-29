@@ -8,16 +8,18 @@ import { getText } from "@/lib/i18n/server";
 export async function CaseFacts({
   item,
   questions,
+  forStaff = false,
 }: {
   item: CaseDetail;
   questions: IntakeQuestion[];
+  forStaff?: boolean;
 }) {
   const { text, language } = await getText();
   const { locale } = LANGUAGES[language];
   const place = [item.locality, item.taluka && policyText(item.taluka, language)];
   const answered = questions.filter(({ fieldId }) => fieldId in item.answers);
   const facts = [
-    [text.cases.department, item.department?.name],
+    [text.cases.department, item.department && policyText(item.department.name, language)],
     [text.cases.location, place.filter(Boolean).join(", ")],
     [text.draft.people, item.affectedPopulation?.toLocaleString(locale)],
     ...answered.map(({ fieldId, prompt }) => {
@@ -32,7 +34,9 @@ export async function CaseFacts({
   return (
     <section className="grid gap-6">
       <div>
-        <h2 className="text-xl font-semibold">{text.cases.description}</h2>
+        <h2 className="text-xl font-semibold">
+          {forStaff ? text.staff.case.reported : text.cases.description}
+        </h2>
         <p className="mt-3 break-words whitespace-pre-wrap">{item.description}</p>
         {item.submittedAt && (
           <p className="mt-2 text-sm text-muted-foreground">
@@ -51,7 +55,7 @@ export async function CaseFacts({
       {item.attachments.length > 0 && (
         <div className="grid gap-3">
           <h2 className="text-xl font-semibold">{text.cases.photos}</h2>
-          <AttachmentList attachments={item.attachments} />
+          <AttachmentList attachments={item.attachments} forStaff={forStaff} />
         </div>
       )}
     </section>

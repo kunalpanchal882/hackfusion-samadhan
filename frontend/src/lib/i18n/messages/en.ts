@@ -1,4 +1,7 @@
+import { staffEn } from "./staff-en";
+
 export const en = {
+  staff: staffEn,
   app: {
     name: "Samadhan",
     tagline: "Nanded district helpline",

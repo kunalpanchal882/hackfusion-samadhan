@@ -36,10 +36,13 @@ const TINT: Partial<Record<CaseStatus, string>> = {
 export function StatusBadge({
   status,
   floating = false,
+  forStaff = false,
 }: {
   status: CaseStatus;
   /** Lies on a photo. */
   floating?: boolean;
+  /** The citizen is asked to confirm a fix. Staff only wait for it. */
+  forStaff?: boolean;
 }) {
   const { text } = useText();
   const Icon = ICONS[status];
@@ -51,7 +54,9 @@ export function StatusBadge({
       )}
     >
       <Icon className={cn("size-3.5", TINT[status])} aria-hidden="true" />
-      {text.status[status]}
+      {forStaff && status === "RESOLVED"
+        ? text.staff.case.toConfirm
+        : text.status[status]}
     </span>
   );
 }

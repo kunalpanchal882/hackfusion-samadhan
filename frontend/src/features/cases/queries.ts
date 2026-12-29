@@ -7,15 +7,28 @@ import type {
 } from "@hackfusion/shared";
 import { read, readOrNull } from "@/lib/api/server";
 
-export const FILTERS = ["all", "open", "resolved", "closed", "drafts"] as const;
+/** Staff never see drafts, which are private until they are sent. */
+export const STAFF_FILTERS = ["all", "open", "resolved", "closed"] as const;
+export const FILTERS = [...STAFF_FILTERS, "drafts"] as const;
 export type CaseFilter = (typeof FILTERS)[number];
 
 export function toFilter(value: unknown): CaseFilter {
   return FILTERS.find((filter) => filter === value) ?? "all";
 }
 
-export function listCases(filter: CaseFilter, cursor?: string, limit = 20) {
+export function listCases({
+  filter,
+  taluka,
+  cursor,
+  limit = 20,
+}: {
+  filter: CaseFilter;
+  taluka?: string;
+  cursor?: string;
+  limit?: number;
+}) {
   const query = new URLSearchParams({ filter, limit: String(limit) });
+  if (taluka) query.set("taluka", taluka);
   if (cursor) query.set("cursor", cursor);
   return read<Page<CaseSummary>>(`/grievances?${query}`);
 }

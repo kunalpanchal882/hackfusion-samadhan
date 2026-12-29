@@ -10,13 +10,21 @@ import { useText } from "@/lib/i18n/text-provider";
 const isShown = (mimeType: string) =>
   mimeType.startsWith("image/") && mimeType !== "image/heic";
 
-export function AttachmentList({ attachments }: { attachments: CaseAttachment[] }) {
+export function AttachmentList({
+  attachments,
+  forStaff = false,
+}: {
+  attachments: CaseAttachment[];
+  forStaff?: boolean;
+}) {
   const { text } = useText();
   if (attachments.length === 0) return null;
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {attachments.map(({ id, mimeType, purpose }) => {
-        const label = text.cases.photoOf[purpose];
+        const fromCitizen = purpose === "COMPLAINT" || purpose === "EVIDENCE";
+        const label =
+          forStaff && fromCitizen ? text.staff.case.photo : text.cases.photoOf[purpose];
         return (
           <li key={id}>
             <a

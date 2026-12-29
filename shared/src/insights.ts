@@ -226,3 +226,11 @@ export interface IntegrationStatus {
   mode: "live" | "mock" | "off";
   detail: string | null;
 }
+
+export interface ClockState {
+  now: string;
+  /** True while the demo clock runs apart from real time. */
+  simulated: boolean;
+  /** False when this server does not allow moving the clock. */
+  enabled: boolean;
+}

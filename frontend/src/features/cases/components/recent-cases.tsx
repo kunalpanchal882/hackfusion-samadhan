@@ -4,7 +4,7 @@ import { listCases } from "../queries";
 import { CaseCard } from "./case-card";
 
 export async function RecentCases() {
-  const [{ text }, { items }] = await Promise.all([getText(), listCases("all", undefined, 4)]);
+  const [{ text }, { items }] = await Promise.all([getText(), listCases({ filter: "all", limit: 4 })]);
   if (items.length === 0) return null;
   return (
     <section>

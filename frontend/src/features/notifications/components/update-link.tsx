@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useText } from "@/lib/i18n/text-provider";
 import { cn } from "@/lib/utils";
@@ -8,14 +9,14 @@ import { markRead } from "../actions";
 /** Opening an update also marks it as read. */
 export function UpdateLink({
   id,
-  grievanceId,
+  href,
   title,
   body,
   date,
   unread,
 }: {
   id: string;
-  grievanceId: string | null;
+  href: Route;
   title: string;
   body: string;
   date: string;
@@ -24,7 +25,7 @@ export function UpdateLink({
   const { text } = useText();
   return (
     <Link
-      href={grievanceId ? `/complaints/${grievanceId}` : "/complaints"}
+      href={href}
       onClick={() => {
         // The next live event corrects the count if this one fails.
         if (unread) void markRead(id).catch(() => null);

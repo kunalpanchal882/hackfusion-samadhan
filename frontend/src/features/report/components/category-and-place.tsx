@@ -2,13 +2,10 @@
 
 import type { CaseDetail } from "@hackfusion/shared";
 import { useState } from "react";
+import { CategorySelect } from "@/components/forms/category-select";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { policyText } from "@/lib/i18n/policy-text";
 import { useText } from "@/lib/i18n/text-provider";
 import type { FormLists } from "../queries";
@@ -25,35 +22,18 @@ export function CategoryAndPlace({
   const { text, language } = useText();
   const [categoryId, setCategoryId] = useState(draft?.category?.id ?? "");
   const [taluka, setTaluka] = useState(draft?.taluka ?? "");
-  const groups = Object.entries(
-    Object.groupBy(lists.categories, ({ category }) => category),
-  );
   return (
     <>
-      <Field>
-        <FieldLabel htmlFor="category">{text.draft.category}</FieldLabel>
-        <NativeSelect
-          id="category"
-          name="categoryId"
-          className="w-full"
-          value={categoryId}
-          onChange={(event) => {
-            setCategoryId(event.target.value);
-            onChange(event.target.value, taluka);
-          }}
-        >
-          <NativeSelectOption value="">{text.common.choose}</NativeSelectOption>
-          {groups.map(([group, categories = []]) => (
-            <NativeSelectOptGroup key={group} label={policyText(group, language)}>
-              {categories.map(({ id, subcategory }) => (
-                <NativeSelectOption key={id} value={id}>
-                  {policyText(subcategory, language)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelectOptGroup>
-          ))}
-        </NativeSelect>
-      </Field>
+      <CategorySelect
+        id="category"
+        label={text.draft.category}
+        categories={lists.categories}
+        value={categoryId}
+        onChange={(event) => {
+          setCategoryId(event.target.value);
+          onChange(event.target.value, taluka);
+        }}
+      />
       <Field>
         <FieldLabel htmlFor="taluka">{text.draft.taluka}</FieldLabel>
         <NativeSelect

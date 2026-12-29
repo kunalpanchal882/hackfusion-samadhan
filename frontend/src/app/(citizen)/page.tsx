@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
-import { getUser } from "@/features/auth/queries";
+import { getVisitor } from "@/features/auth/queries";
 import { RecentCases } from "@/features/cases/components/recent-cases";
 import { Hero } from "@/features/home/components/hero";
 import { HowItWorks } from "@/features/home/components/how-it-works";
@@ -17,6 +17,7 @@ export default function HomePage() {
 }
 
 async function Home() {
+  await getVisitor();
   return (
       <PageFrame className="grid grid-cols-1 gap-14 md:gap-16">
         <Hero talukas={await getTalukas()} />
@@ -30,6 +31,6 @@ async function Home() {
 }
 
 async function Recent() {
-  const user = await getUser();
-  return user?.role === "CITIZEN" ? <RecentCases /> : null;
+  const user = await getVisitor();
+  return user && <RecentCases />;
 }

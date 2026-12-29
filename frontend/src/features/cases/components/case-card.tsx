@@ -7,17 +7,23 @@ import { getText } from "@/lib/i18n/server";
 import { DueDate } from "./due-date";
 
 /** Picture first, then a few quiet lines. */
-export async function CaseCard({ item }: { item: CaseSummary }) {
+export async function CaseCard({ 
+  item,
+  base = "/complaints",
+}: {
+  item: CaseSummary;
+  base?: "/complaints" | "/work/cases";
+}) {
   const { text, language } = await getText();
   const place = [item.locality, item.taluka && policyText(item.taluka, language)]
     .filter(Boolean)
     .join(", ");
   return (
-    <Link href={`/complaints/${item.id}`} className="group block rounded-xl outline-offset-4">
+    <Link href={`${base}/${item.id}`} className="group block rounded-xl outline-offset-4">
       <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl bg-muted">
         <CasePhoto item={item} />
         <div className="absolute top-3 left-3">
-          <StatusBadge status={item.status} floating />
+          <StatusBadge status={item.status} floating forStaff={base !== "/complaints"} />
         </div>
       </div>
       <h3 className="mt-3 truncate font-semibold">
