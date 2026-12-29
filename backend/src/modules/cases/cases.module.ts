@@ -45,5 +45,11 @@ import { UrgentDraftsService } from './services/urgent-drafts.service.js';
     SubmissionService,
     UrgentDraftsService,
   ],
+  exports: [
+    CaseQueriesService,
+    ConversationsService,
+    DraftsService,
+    SubmissionService,
+  ],
 })
 export class CasesModule {}

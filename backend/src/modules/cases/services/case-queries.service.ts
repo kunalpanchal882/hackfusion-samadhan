@@ -70,6 +70,24 @@ export class CaseQueriesService {
     return toDetail(item, rules, isStaff(viewer), this.clock.now());
   }
 
+  /** The unsent complaint of a conversation. There is at most one being worked on. */
+  async findDraft(
+    viewer: Viewer,
+    conversationId: string,
+  ): Promise<CaseDetail | null> {
+    const draft = await this.prisma.grievance.findFirst({
+      where: {
+        AND: [
+          { status: 'DRAFT', identity: { conversationId } },
+          visibleCases(viewer),
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    return draft && this.get(viewer, draft.id);
+  }
+
   async timeline(viewer: Viewer, id: string): Promise<TimelineEntry[]> {
     await assertCaseVisible(this.prisma, id, visibleCases(viewer));
     const entries = await this.prisma.grievanceHistory.findMany({

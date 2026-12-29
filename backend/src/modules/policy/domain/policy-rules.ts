@@ -35,6 +35,10 @@ export class PolicyRules {
     this.fields = new Map(snapshot.fields.map((f) => [f.fieldId, f]));
   }
 
+  list(): CategoryRow[] {
+    return [...this.categories.values()];
+  }
+
   /** Null when the category is not part of this version. Send that case to human review. */
   find(categoryId: string, taluka: string | null): EffectivePolicy | null {
     const category = this.categories.get(categoryId);

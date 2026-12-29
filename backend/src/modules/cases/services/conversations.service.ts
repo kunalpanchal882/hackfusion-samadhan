@@ -71,6 +71,36 @@ export class ConversationsService {
     return latest.reverse().map(toMessage);
   }
 
+  async get(viewer: Viewer, id: string): Promise<Conversation> {
+    return toConversation(await this.assertOwn(viewer, id));
+  }
+
+  /** Text of the assistant's answer to one message, if it was already written. */
+  async replyTo(messageId: string): Promise<string | null> {
+    const reply = await this.prisma.message.findFirst({
+      where: { replyToId: messageId, role: 'ASSISTANT' },
+      select: { content: true },
+    });
+    return reply?.content ?? null;
+  }
+
+  async addReply(id: string, replyToId: string, content: string) {
+    const { language } = await this.prisma.conversation.update({
+      where: { id },
+      data: { updatedAt: new Date() },
+    });
+    await this.prisma.message.create({
+      data: {
+        conversationId: id,
+        replyToId,
+        role: 'ASSISTANT',
+        direction: 'OUTBOUND',
+        language,
+        content,
+      },
+    });
+  }
+
   async addMessage(
     viewer: Viewer,
     id: string,

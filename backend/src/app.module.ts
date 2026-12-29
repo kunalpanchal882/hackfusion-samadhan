@@ -6,11 +6,13 @@ import { UsersModule } from './modules/users/users.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { AuthGuard } from './modules/auth/guards/auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AgentModule } from './modules/agent/agent.module.js';
 import { CasesModule } from './modules/cases/cases.module.js';
 import { ClockModule } from './modules/clock/clock.module.js';
 import { CommonModule } from './common/common.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DEFAULT_THROTTLE } from './constants/auth.js';
+import { AiModule } from './integrations/ai/ai.module.js';
 import { MessagingModule } from './integrations/messaging.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PolicyModule } from './modules/policy/policy.module.js';
@@ -31,6 +33,8 @@ import { TasksModule } from './modules/tasks/tasks.module.js';
     PolicyModule,
     TasksModule,
     CasesModule,
+    AgentModule,
+    AiModule,
     HealthModule,
     NotificationsModule,
   ],

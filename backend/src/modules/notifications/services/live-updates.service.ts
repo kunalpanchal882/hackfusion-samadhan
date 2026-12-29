@@ -1,4 +1,4 @@
-import type { InboxEvent } from '@hackfusion/shared';
+import type { ConversationEvent, InboxEvent } from '@hackfusion/shared';
 import {
   Inject,
   Injectable,
@@ -30,6 +30,12 @@ import { InboxService } from './inbox.service.js';
 
 const RECONNECT_MS = 2_000;
 
+interface Change {
+  userId: string;
+  /** Set when a conversation changed, and left out for the inbox. */
+  conversationId?: string;
+}
+
 /**
  * Pushes "your inbox changed" to open browsers. PostgreSQL announces a change only after its
  * transaction commits, so nobody hears about work that was rolled back, and no Redis is needed.
@@ -38,8 +44,8 @@ const RECONNECT_MS = 2_000;
 @Injectable()
 export class LiveUpdatesService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(LiveUpdatesService.name);
-  /** A user ID, or null when every open browser should check again. */
-  private readonly changes = new Subject<string | null>();
+  /** Null when every open browser should check again. */
+  private readonly changes = new Subject<Change | null>();
   private readonly stopped = new Subject<void>();
   private client: Client | null = null;
   private stopping = false;
@@ -62,8 +68,20 @@ export class LiveUpdatesService implements OnModuleInit, OnModuleDestroy {
   }
 
   stream(actor: Actor): Observable<MessageEvent> {
-    const inbox = this.changes.pipe(
-      filter((userId) => userId === null || userId === actor.userId),
+    const mine = this.changes.pipe(
+      filter((change) => change === null || change.userId === actor.userId),
+    );
+    const conversations = mine.pipe(
+      filter((change) => change?.conversationId !== undefined),
+      map((change) => ({
+        type: 'conversation',
+        data: {
+          conversationId: change!.conversationId!,
+        } satisfies ConversationEvent,
+      })),
+    );
+    const inbox = mine.pipe(
+      filter((change) => change?.conversationId === undefined),
       startWith(null),
       concatMap(() => this.inbox.countUnread(actor.userId)),
       map((unread) => ({
@@ -76,7 +94,7 @@ export class LiveUpdatesService implements OnModuleInit, OnModuleDestroy {
       concatMap(() => this.sessions.isActive(actor.sessionId)),
       map((active) => (active ? { comment: 'still here' } : null)),
     );
-    return merge(inbox, heartbeat).pipe(
+    return merge(inbox, conversations, heartbeat).pipe(
       takeWhile((event) => event !== null),
       takeUntil(this.stopped),
     );
@@ -85,7 +103,8 @@ export class LiveUpdatesService implements OnModuleInit, OnModuleDestroy {
   private async listen() {
     const client = new Client({ connectionString: this.env.DATABASE_URL });
     client.on('notification', ({ payload }) => {
-      if (payload) this.changes.next(payload);
+      const [userId, conversationId] = payload?.split(' ') ?? [];
+      if (userId) this.changes.next({ userId, conversationId });
     });
     client.on('error', (error) => {
       this.logger.warn(`Live update connection lost: ${error.message}`);

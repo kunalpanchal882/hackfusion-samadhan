@@ -34,6 +34,14 @@ export async function notify(
 
 export const INBOX_CHANNEL = 'inbox_changed';
 
+/** Tells the citizen's open pages that a conversation or its draft changed. */
+export const announceConversation = (
+  db: Tx,
+  userId: string,
+  conversationId: string,
+) =>
+  db.$executeRaw`SELECT pg_notify(${INBOX_CHANNEL}, ${`${userId} ${conversationId}`})`;
+
 /** Wakes open browsers once this transaction commits. A rollback cancels it. */
 export async function announceInbox(tx: Tx, userIds: string[]) {
   for (const userId of userIds) {

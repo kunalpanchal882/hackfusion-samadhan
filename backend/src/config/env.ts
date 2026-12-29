@@ -35,6 +35,17 @@ const envSchema = z
     /** `off` hides the channel. The real connection comes with the WhatsApp phase. */
     WHATSAPP_DRIVER: z.enum(['off', 'mock']).default('mock'),
 
+    /** Provider and models for chat and case sorting. Embeddings always use Gemini. */
+    AGENT_PROVIDER: z.enum(['openai', 'google', 'anthropic']).default('openai'),
+    AGENT_MODEL: z.string().default('gpt-6-astra'),
+    AGENT_FAST_MODEL: z.string().default('gpt-6-luna'),
+    OPENAI_API_KEY: z.string().optional(),
+    GEMINI_API_KEY: z.string().optional(),
+    ANTHROPIC_API_KEY: z.string().optional(),
+    /** Full-duplex browser voice. Uses OPENAI_API_KEY. */
+    LIVE_MODEL: z.string().default('gpt-live-1.2'),
+    LIVE_VOICE: z.string().default('marin'),
+
     EMAIL_DRIVER: z.enum(['mock', 'emailjs']).default('mock'),
     EMAILJS_SERVICE_ID: z.string().optional(),
     EMAILJS_TEMPLATE_ID: z.string().optional(),
@@ -76,6 +87,16 @@ const envSchema = z
         ],
         'EMAIL_DRIVER=emailjs',
       );
+    }
+    if (
+      env.AGENT_PROVIDER !== 'openai' &&
+      [env.AGENT_MODEL, env.AGENT_FAST_MODEL].some((m) => m.startsWith('gpt-'))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AGENT_MODEL'],
+        message: `Set AGENT_MODEL and AGENT_FAST_MODEL for ${env.AGENT_PROVIDER}`,
+      });
     }
     // The mock drivers print sign-in codes and reset links to the log.
     if (env.NODE_ENV === 'production') {

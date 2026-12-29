@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import type { LanguageModel } from 'ai';
 import { AppModule } from '../src/app.module.js';
 import {
   type EmailMessage,
@@ -14,11 +15,16 @@ import {
   type WhatsAppMessage,
   WhatsAppSender,
 } from '../src/integrations/whatsapp/whatsapp.sender.js';
+import { ModelRegistry } from '../src/integrations/ai/model-registry.js';
+import { LiveVoiceProvider } from '../src/integrations/live-voice/live-voice.provider.js';
+import { FakeLiveVoice } from './fake-live-voice.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 
 /** The real app with only the outgoing SMS and email providers replaced. */
 export async function createTestApp() {
+  const model: { current: LanguageModel | null } = { current: null };
+  const live = new FakeLiveVoice();
   const sms: SmsMessage[] = [];
   const emails: EmailMessage[] = [];
   const whatsapps: WhatsAppMessage[] = [];
@@ -39,6 +45,10 @@ export async function createTestApp() {
         return Promise.resolve();
       },
     })
+    .overrideProvider(ModelRegistry)
+    .useValue({ language: () => model.current, embedding: () => null })
+    .overrideProvider(LiveVoiceProvider)
+    .useValue(live)
     .overrideProvider(WhatsAppSender)
     .useValue({
       available: true,
@@ -53,6 +63,8 @@ export async function createTestApp() {
   await app.init();
   return {
     app,
+    model,
+    live,
     sms,
     emails,
     whatsapps,
