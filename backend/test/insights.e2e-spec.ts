@@ -250,7 +250,7 @@ describe('Incidents, hotspots and insights (e2e)', () => {
       const secret = await report(spot, 0, 'C017');
       const citizen = await signedIn(ctx.app, 'CITIZEN');
       const query = { taluka: 'Mahur' };
-      expect(await read(citizen, '/map/areas', query)).toEqual({
+      expect(await read(citizen, '/map/areas', query)).toMatchObject({
         areas: [],
         protectedCases: null,
       });

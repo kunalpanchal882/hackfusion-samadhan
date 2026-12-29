@@ -1,5 +1,7 @@
 # Airbnb design study
 
+> Reference only. We use the principles in here, not the look. Our own look is defined in [frontend/AGENTS.md](../frontend/AGENTS.md#interface) and `frontend/src/app/globals.css`.
+
 A study of how Airbnb's web product is designed, and how to apply the same thinking in our frontend (Next.js 16, React 19, Tailwind v4).
 
 **Source and date.** Measured on 29 December 2026 from the public pages `airbnb.co.in/` (home), `/s/Goa--India/homes` (search results), `/host/homes` (marketing) and `/help`, plus the main stylesheet those pages load (`core-guest-spa`, about 1.9 MB of CSS, 731 design tokens).

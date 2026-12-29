@@ -1,6 +1,7 @@
 "use client";
 
 import type { CaseDetail, ChatMessage } from "@hackfusion/shared";
+import { useEffect, useEffectEvent } from "react";
 import {
   Conversation,
   ConversationContent,
@@ -12,16 +13,21 @@ import { FormError } from "@/components/forms/form-error";
 import { Button } from "@/components/ui/button";
 import { useText } from "@/lib/i18n/text-provider";
 import { messageText, useReportChat } from "../hooks/use-report-chat";
+import { useUpload } from "../hooks/use-upload";
+import { takeReport } from "../pending-report";
 import type { ReportSession } from "../report-session";
 import { Composer } from "./composer";
+import { UploadProblem } from "./upload-problem";
 
 export function ChatPane({
   session,
+  draft,
   saved,
   starter,
   onDraft,
 }: {
   session: ReportSession;
+  draft: CaseDetail | null;
   saved: ChatMessage[];
   starter: string;
   onDraft: (draft: CaseDetail) => void;
@@ -30,6 +36,19 @@ export function ChatPane({
   const { messages, status, error, activity, sendMessage, regenerate } =
     useReportChat({ session, saved, onDraft });
   const busy = status === "submitted" || status === "streaming";
+  const upload = useUpload({
+    getDraft: async () => draft ?? session.save(null, {}),
+    onChange: onDraft,
+  });
+
+  // Continues what was started on the home page. The photos go first, so both use one draft.
+  const start = useEffectEvent(async () => {
+    const report = takeReport();
+    if (!report) return;
+    await upload.upload(report.files);
+    if (report.text) await sendMessage({ text: report.text });
+  });
+  useEffect(() => void start(), []);
 
   return (
     <>
@@ -51,6 +70,10 @@ export function ChatPane({
               {activity ? text.report.activity[activity] : text.report.replying}
             </Shimmer>
           )}
+          {upload.pending && (
+            <Shimmer className="text-sm">{text.report.addingPhotos}</Shimmer>
+          )}
+          <UploadProblem upload={upload} />
           {error && (
             <div className="grid justify-items-start gap-3">
               <p className="text-sm">{text.report.failed}</p>
@@ -65,7 +88,8 @@ export function ChatPane({
       </Conversation>
       <Composer
         starter={starter}
-        busy={busy}
+        busy={busy || upload.pending}
+        onPhotos={(files) => void upload.upload(files)}
         onSend={(value) => void sendMessage({ text: value })}
       />
     </>

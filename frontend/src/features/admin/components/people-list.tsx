@@ -49,7 +49,7 @@ export async function PeopleList({
         {items.map(({ id, name, email, departmentId, disabled }) => (
           <li key={id} className="flex flex-wrap items-center gap-4 py-4">
             <span
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-foreground text-lg font-semibold text-background"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
               aria-hidden="true"
             >
               {(name ?? email ?? "•").charAt(0).toUpperCase()}

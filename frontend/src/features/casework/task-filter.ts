@@ -21,3 +21,11 @@ export function matchesFilter(task: DepartmentTask, filter: TaskFilter): boolean
       return task.status === "PENDING" && !task.canStart;
   }
 }
+
+/** The tasks of a filter in the order they are listed: late, due today, later. */
+export function byUrgency(tasks: DepartmentTask[], filter: TaskFilter): DepartmentTask[] {
+  const rank = ({ overdue, dueToday }: DepartmentTask) => (overdue ? 0 : dueToday ? 1 : 2);
+  return tasks
+    .filter((task) => matchesFilter(task, filter))
+    .toSorted((a, b) => rank(a) - rank(b));
+}

@@ -2,6 +2,7 @@ import { redact } from '../../../common/redact.js';
 import type { CaseDetail, CaseSummary } from '@hackfusion/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { isFinished } from '../../case-core/case-status.js';
+import { dueState } from '../../case-core/due-state.js';
 import {
   findUnanswered,
   type PolicyRules,
@@ -74,7 +75,7 @@ export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
         : firstPhoto(item),
     submittedAt: item.submittedAt?.toISOString() ?? null,
     dueAt: item.dueAt?.toISOString() ?? null,
-    overdue: !isFinished(item.status) && deadline !== null && deadline < now,
+    ...dueState(isFinished(item.status) ? null : deadline, now),
   };
 }
 

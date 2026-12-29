@@ -49,7 +49,7 @@ export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
             {badge}
             <span
               className={cn(
-                "absolute inset-x-2.5 bottom-0 h-0.5 origin-center rounded-full bg-foreground transition-transform duration-300 ease-enter",
+                "absolute inset-x-2.5 bottom-0 h-0.5 origin-center rounded-full bg-brand transition-transform duration-300 ease-enter",
                 active ? "scale-x-100" : "scale-x-0",
               )}
               aria-hidden="true"
@@ -67,7 +67,7 @@ export function BottomBar({ links, label }: { links: NavLink[]; label: string })
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {links.map(({ href, label: name, Icon, badge }) => {
         const active = isActive(href);

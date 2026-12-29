@@ -122,6 +122,8 @@ export interface CaseSummary {
   submittedAt: string | null;
   dueAt: string | null;
   overdue: boolean;
+  /** Still in time, but the last day in India. */
+  dueToday: boolean;
 }
 
 export interface CaseAttachment {

@@ -24,7 +24,7 @@ export function CasePhoto({
   return (
     <CategoryIcon
       group={item.category?.category}
-      className="size-14 text-muted-foreground transition-transform duration-500 ease-enter group-hover:scale-110"
+      className="size-7 text-primary"
     />
   );
 }

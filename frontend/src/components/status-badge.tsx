@@ -35,12 +35,9 @@ const TINT: Partial<Record<CaseStatus, string>> = {
 
 export function StatusBadge({
   status,
-  floating = false,
   forStaff = false,
 }: {
   status: CaseStatus;
-  /** Lies on a photo. */
-  floating?: boolean;
   /** The citizen is asked to confirm a fix. Staff only wait for it. */
   forStaff?: boolean;
 }) {
@@ -48,10 +45,7 @@ export function StatusBadge({
   const Icon = ICONS[status];
   return (
     <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
-        floating ? "bg-background shadow-raised" : "bg-secondary",
-      )}
+      className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold"
     >
       <Icon className={cn("size-3.5", TINT[status])} aria-hidden="true" />
       {forStaff && status === "RESOLVED"

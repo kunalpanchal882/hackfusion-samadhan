@@ -3,13 +3,15 @@
 import { ImagePlusIcon, type LucideIcon } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { useText } from "@/lib/i18n/text-provider";
+import { cn } from "@/lib/utils";
 
-/** A dashed area that opens the file picker. */
+/** Opens the file picker: a dashed area, or a button in a row of tools. */
 export function FileDrop({
   label,
   accept,
   multiple = false,
   pending = false,
+  compact = false,
   Icon = ImagePlusIcon,
   onFiles,
 }: {
@@ -17,12 +19,20 @@ export function FileDrop({
   accept: string;
   multiple?: boolean;
   pending?: boolean;
+  compact?: boolean;
   Icon?: LucideIcon;
   onFiles: (files: File[]) => void;
 }) {
   const { text } = useText();
   return (
-    <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-input px-4 text-center text-sm font-medium transition-colors duration-200 hover:bg-muted has-disabled:cursor-wait has-focus-visible:ring-2 has-focus-visible:ring-ring">
+    <label
+      className={cn(
+        "flex cursor-pointer items-center justify-center gap-2 px-4 text-center text-sm font-medium transition-colors duration-200 has-disabled:cursor-wait has-focus-visible:ring-2 has-focus-visible:ring-ring",
+        compact
+          ? "min-h-11 rounded-full bg-secondary hover:bg-brand-tint"
+          : "min-h-14 rounded-xl border border-dashed border-input hover:bg-muted",
+      )}
+    >
       {pending ? <Spinner /> : <Icon className="size-5 shrink-0" aria-hidden="true" />}
       {pending ? text.draft.uploading : label}
       <input

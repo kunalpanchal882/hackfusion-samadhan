@@ -22,7 +22,7 @@ export function OpenQuestions({
   const router = useRouter();
   const { run, pending, error } = useAction();
   return (
-    <section className="grid gap-5 rounded-xl border p-5 shadow-raised md:p-6">
+    <section className="grid gap-5 rounded-xl border bg-card p-5 shadow-raised md:p-6">
       <div>
         <h2 className="text-xl font-semibold">{text.cases.questionsTitle}</h2>
         <p className="mt-1 text-muted-foreground">{text.cases.questionsText}</p>

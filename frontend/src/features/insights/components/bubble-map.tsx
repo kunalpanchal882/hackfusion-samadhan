@@ -3,24 +3,34 @@
 import { useState } from "react";
 import { policyText } from "@/lib/i18n/policy-text";
 import { useText } from "@/lib/i18n/text-provider";
-import { type Bubble, MAP_HEIGHT, MAP_WIDTH } from "../bubbles";
+import { type Bubble, type QuietPlace, MAP_HEIGHT, MAP_WIDTH } from "../bubbles";
 import { BubbleTooltip } from "./bubble-tooltip";
+import { QuietDot } from "./quiet-dot";
 
 /** The list beside the map holds the same numbers for people who cannot point at a circle. */
-export function BubbleMap({ bubbles }: { bubbles: Bubble[] }) {
+export function BubbleMap({
+  bubbles,
+  quiet,
+}: {
+  bubbles: Bubble[];
+  quiet: QuietPlace[];
+}) {
   const { text, language } = useText();
   const { map } = text.staff;
   const [shown, setShown] = useState<Bubble | null>(null);
   const summary = (bubble: Bubble) =>
     `${map.problems}: ${bubble.problems}, ${map.open}: ${bubble.open}, ${map.overdue}: ${bubble.overdue}`;
   return (
-    <figure className="relative rounded-xl bg-muted">
+    <figure className="relative rounded-2xl border bg-card">
       <svg
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         role="group"
         aria-label={map.title}
         className="w-full"
       >
+        {quiet.map((place) => (
+          <QuietDot key={place.taluka} place={place} />
+        ))}
         {bubbles.map((bubble) => (
           <g
             key={bubble.taluka}
@@ -39,7 +49,7 @@ export function BubbleMap({ bubbles }: { bubbles: Bubble[] }) {
               cx={bubble.x}
               cy={bubble.y}
               r={bubble.radius}
-              className="fill-foreground/15 stroke-foreground stroke-1 transition-[stroke-width] duration-200 group-hover:stroke-2 group-focus-visible:stroke-3"
+              className="fill-chart-1/25 stroke-brand stroke-1 transition-[stroke-width] duration-200 group-hover:stroke-2 group-focus-visible:stroke-3"
             />
             {bubble.overdue > 0 && (
               <circle
@@ -53,7 +63,7 @@ export function BubbleMap({ bubbles }: { bubbles: Bubble[] }) {
               x={bubble.x}
               y={bubble.y + bubble.radius + 13}
               textAnchor="middle"
-              className="fill-foreground stroke-muted text-xs font-medium [paint-order:stroke] [stroke-width:3px]"
+              className="fill-foreground stroke-card text-xs font-medium [paint-order:stroke] [stroke-width:3px]"
             >
               {policyText(bubble.taluka, language)}
             </text>

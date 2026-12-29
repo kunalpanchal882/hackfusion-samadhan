@@ -1,4 +1,5 @@
 import type {
+  CaseDetail,
   CaseTasks,
   DepartmentTask,
   SeniorOfficerOverview,
@@ -124,6 +125,26 @@ describe('One case across departments (e2e)', () => {
     expect(
       await ctx.prisma.workOrder.count({ where: { grievanceId: id } }),
     ).toBe(3);
+  });
+
+  it('makes the officer who starts an unclaimed case its officer', async () => {
+    const { id, pipe } = await burstPipe();
+    const unclaimed = { data: { assigneeId: null } };
+    await ctx.prisma.departmentTask.update({
+      where: { id: pipe.id },
+      ...unclaimed,
+    });
+    await ctx.prisma.grievance.update({ where: { id }, ...unclaimed });
+
+    await post(water, `/tasks/${pipe.id}/start`).expect(200);
+
+    const response = await http()
+      .get(`${API}/grievances/${id}`)
+      .set('Cookie', water.cookie)
+      .expect(200);
+    expect((response.body as CaseDetail).staff?.officer?.id).toBe(
+      water.user.id,
+    );
   });
 
   it('blocks the road until the pipe is fixed, while the light goes ahead', async () => {

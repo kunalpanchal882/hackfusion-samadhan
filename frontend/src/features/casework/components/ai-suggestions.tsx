@@ -46,7 +46,7 @@ export async function AiSuggestions({
         </p>
       )}
       {review?.instructionsIgnored && (
-        <p className="mt-4 flex gap-3 rounded-lg bg-background p-4 text-sm">
+        <p className="mt-4 flex gap-3 rounded-lg bg-card p-4 text-sm">
           <ShieldAlertIcon className="size-5 shrink-0 text-destructive" aria-hidden="true" />
           {ai.instructions}
         </p>
@@ -56,17 +56,17 @@ export async function AiSuggestions({
           <p className="break-words">{review.summary}</p>
           <ul className="flex flex-wrap gap-2 text-sm">
             {review.confidence !== null && (
-              <li className="rounded-full bg-background px-3 py-1.5">
+              <li className="rounded-full bg-card px-3 py-1.5">
                 {fill(ai.sure, { percent: percent(review.confidence) })}
               </li>
             )}
             {review.breachProbability !== null && (
-              <li className="rounded-full bg-background px-3 py-1.5">
+              <li className="rounded-full bg-card px-3 py-1.5">
                 {fill(ai.risk, { percent: percent(review.breachProbability) })}
               </li>
             )}
             {review.suggestedCategoryId && (
-              <li className="rounded-full bg-background px-3 py-1.5">
+              <li className="rounded-full bg-card px-3 py-1.5">
                 {ai.category}: {nameOf(review.suggestedCategoryId)}
               </li>
             )}

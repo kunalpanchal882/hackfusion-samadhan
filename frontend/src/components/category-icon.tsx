@@ -51,5 +51,5 @@ const ICONS = [
 
 export function CategoryIcon({ group, ...props }: LucideProps & { group?: string }) {
   const Icon = ICONS.find(([words]) => group && words.test(group))?.[1] ?? CircleHelpIcon;
-  return <Icon strokeWidth={1.25} aria-hidden="true" {...props} />;
+  return <Icon strokeWidth={1.75} aria-hidden="true" {...props} />;
 }

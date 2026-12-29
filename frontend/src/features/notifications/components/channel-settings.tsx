@@ -21,7 +21,7 @@ export function ChannelSettings({ saved }: { saved: ChannelPreference[] }) {
         </h2>
         <p className="mt-1 text-muted-foreground">{text.profile.channelsHint}</p>
       </div>
-      <ul className="divide-y rounded-xl border px-5">
+      <ul className="divide-y rounded-xl border bg-card px-5">
         {channels.map(({ channel, enabled, available, destination }) => (
           <li key={channel} className="py-3">
             <label className="flex min-h-11 items-center justify-between gap-4">

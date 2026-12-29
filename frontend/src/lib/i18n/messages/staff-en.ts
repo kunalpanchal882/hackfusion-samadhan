@@ -37,6 +37,10 @@ export const staffEn = {
     staffLink: "Staff sign in",
   },
   today: {
+    fullPage: "Open full page",
+    choose: "Choose a case to see it here",
+    later: "Later",
+    dueToday: "Due today",
     welcome: "Welcome, {name}",
     tasks: "Your work",
     filters: {

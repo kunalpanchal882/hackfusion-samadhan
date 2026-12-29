@@ -43,16 +43,23 @@ export class TaskWorkService {
           `Wait for: ${waiting.map(({ title }) => title).join(', ')}`,
         );
       }
+      // Starting a queued task claims it.
+      const claimedBy =
+        !task.assigneeId && actor.role === 'OFFICER' ? actor.userId : undefined;
       await tx.departmentTask.update({
         where: { id: taskId },
         data: {
           status: 'IN_PROGRESS',
           startedAt: this.clock.now(),
-          // Starting a queued task claims it.
-          ...(!task.assigneeId &&
-            actor.role === 'OFFICER' && { assigneeId: actor.userId }),
+          assigneeId: claimedBy,
         },
       });
+      if (task.primary && claimedBy) {
+        await tx.grievance.update({
+          where: { id: item.id },
+          data: { assigneeId: claimedBy },
+        });
+      }
       if (item.status === 'ASSIGNED' || item.status === 'REOPENED') {
         const started = await tx.grievance.update({
           where: { id: item.id },

@@ -29,6 +29,15 @@
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-brand: var(--brand);
+  --color-brand-tint: var(--brand-tint);
+  --color-topic-roads: var(--topic-roads);
+  --color-topic-water: var(--topic-water);
+  --color-topic-waste: var(--topic-waste);
+  --color-topic-drains: var(--topic-drains);
+  --color-topic-lights: var(--topic-lights);
+  --color-topic-health: var(--topic-health);
+  --color-topic-schools: var(--topic-schools);
+  --color-topic-ration: var(--topic-ration);
   --color-primary-active: var(--primary-active);
   --color-success: var(--success);
   --color-success-tint: var(--success-tint);
@@ -72,52 +81,64 @@
   --text-rating--letter-spacing: -0.0156em;
 }
 
-/* Light only. Measured values from docs/airbnb-design-study.md, section 12. */
+/* Light only. A pale canvas with white cards, one deep teal, and red kept for what is late. */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #222222;
+  --background: #f4f7f6;
+  --foreground: #17211f;
   --card: #ffffff;
-  --card-foreground: #222222;
+  --card-foreground: #17211f;
   --popover: #ffffff;
-  --popover-foreground: #222222;
-  /* Rausch. For the search orb, the logo and highlights, never behind small white text. */
-  --brand: #ff385c;
-  /* Its darker step carries text: white on it has a contrast of 4.9 to 1. */
-  --primary: #e00b41;
-  --primary-active: #c00a38;
+  --popover-foreground: #17211f;
+  /* Icons, progress and highlights. */
+  --brand: #0f766e;
+  --brand-tint: #dcefec;
+  /* Its darker step fills buttons and large areas: white on it has a contrast of 7.5 to 1. */
+  --primary: #0f5e5a;
+  --primary-active: #0a4744;
   --primary-foreground: #ffffff;
-  --secondary: #f2f2f2;
-  --secondary-foreground: #222222;
-  --muted: #f7f7f7;
-  --muted-foreground: #6a6a6a;
-  --accent: #f2f2f2;
-  --accent-foreground: #222222;
-  --destructive: #c13515;
-  --danger-tint: #fff5f3;
+  --secondary: #e4ecea;
+  --secondary-foreground: #17211f;
+  --muted: #e8efed;
+  --muted-foreground: #52615d;
+  --accent: #e4ecea;
+  --accent-foreground: #17211f;
+  /* Only for late work, errors and actions that cannot be undone. */
+  --destructive: #b42318;
+  --danger-tint: #fdeceb;
   --success: #03702a;
-  --success-tint: #e6f6e9;
-  --warning: #9a4200;
-  --warning-tint: #fff3e8;
-  --info-tint: #f7f7f7;
-  --border: #dddddd;
+  --success-tint: #e2f4e6;
+  --warning: #8a4b00;
+  --warning-tint: #fff1dc;
+  --info-tint: #dcefec;
+  --border: #d5dedb;
   /* Dark enough to see the edge of a field (3:1). */
-  --input: #8c8c8c;
-  --ring: #222222;
-  --chart-1: #222222;
-  --chart-2: #e00b41;
-  --chart-3: #929292;
-  --chart-4: #c1c1c1;
-  --chart-5: #ebebeb;
+  --input: #7a8985;
+  --ring: #0f5e5a;
+  /* White text on each of these has a contrast above 5.5 to 1. */
+  --topic-roads: #96580c;
+  --topic-water: #1f5fa8;
+  --topic-waste: #3c7430;
+  --topic-drains: #0e6b7c;
+  --topic-lights: #806000;
+  --topic-health: #b03060;
+  --topic-schools: #6a47a8;
+  --topic-ration: #a8480f;
+  /* 1 is in time, 2 is late. Checked for colour blindness as a pair. */
+  --chart-1: #2a9d8f;
+  --chart-2: #b42318;
+  --chart-3: #7a8985;
+  --chart-4: #b5c2be;
+  --chart-5: #e4ecea;
   --radius: 0.5rem;
-  --sidebar: #f7f7f7;
-  --sidebar-foreground: #222222;
-  --sidebar-primary: #e00b41;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17211f;
+  --sidebar-primary: #0f5e5a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ebebeb;
-  --sidebar-accent-foreground: #222222;
-  --sidebar-border: #dddddd;
-  --sidebar-ring: #222222;
+  --sidebar-accent: #e4ecea;
+  --sidebar-accent-foreground: #17211f;
+  --sidebar-border: #d5dedb;
+  --sidebar-ring: #0f5e5a;
 }
 
 /* Lists arrive one after another, once. */

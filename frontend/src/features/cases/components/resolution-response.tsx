@@ -32,7 +32,7 @@ export function ResolutionResponse({
     });
 
   return (
-    <section className="grid gap-4 rounded-xl border p-5 shadow-raised md:p-6">
+    <section className="grid gap-4 rounded-xl border bg-card p-5 shadow-raised md:p-6">
       <div>
         <h2 className="text-xl font-semibold">{text.cases.resolvedTitle}</h2>
         <p className="mt-1 text-muted-foreground">{text.cases.resolvedText}</p>

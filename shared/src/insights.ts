@@ -112,6 +112,8 @@ export interface MapArea {
 
 export interface MapResult {
   areas: MapArea[];
+  /** Every taluka, so the map keeps its shape when some have no problems. */
+  places: { taluka: string; latitude: number; longitude: number }[];
   /** Protected cases in the selection. They are never placed on the map. Null for the public. */
   protectedCases: number | null;
 }

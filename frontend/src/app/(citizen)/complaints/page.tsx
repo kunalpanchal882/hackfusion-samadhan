@@ -30,7 +30,6 @@ async function Complaints({ searchParams }: PageProps<"/complaints">) {
         <CaseFilters base="/complaints" filters={FILTERS} active={active} />
       </div>
       <CaseList
-        base="/complaints"
         filter={active}
         cursor={typeof cursor === "string" ? cursor : undefined}
         empty={<NoComplaints />}

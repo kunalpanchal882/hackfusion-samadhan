@@ -27,7 +27,7 @@ export function PaneSwitch({
           onClick={() => onChange(option)}
           className={cn(
             "flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-200",
-            pane === option ? "bg-background shadow-raised" : "text-muted-foreground",
+            pane === option ? "bg-card shadow-raised" : "text-muted-foreground",
           )}
         >
           {labels[option]}

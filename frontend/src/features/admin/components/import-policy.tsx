@@ -60,7 +60,7 @@ export function ImportPolicy() {
 
   return (
     <form
-      className="grid gap-5 rounded-xl border p-5 md:p-6"
+      className="grid gap-5 rounded-xl border bg-card p-5 md:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         submit(String(new FormData(event.currentTarget).get("version")).trim().toUpperCase());

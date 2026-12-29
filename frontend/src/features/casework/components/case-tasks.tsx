@@ -47,7 +47,7 @@ export async function CaseTasks({
           />
         )}
       </div>
-      <ul className="mt-4 divide-y rounded-xl border">
+      <ul className="mt-4 divide-y rounded-xl border bg-card">
         {tasks.map((task) => (
           <li key={task.id} className="grid gap-3 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">

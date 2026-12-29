@@ -69,6 +69,9 @@ export type SpeechInputProps = ComponentProps<typeof Button> & {
    */
   onAudioRecorded?: (audioBlob: Blob) => Promise<string>;
   lang?: string;
+  /** Shown beside the icon. */
+  label?: string;
+  stopLabel?: string;
 };
 
 const detectSpeechInputMode = (): SpeechInputMode => {
@@ -92,6 +95,8 @@ export const SpeechInput = ({
   onTranscriptionChange,
   onAudioRecorded,
   lang = "en-US",
+  label,
+  stopLabel,
   ...props
 }: SpeechInputProps) => {
   const [isListening, setIsListening] = useState(false);
@@ -279,12 +284,10 @@ export const SpeechInput = ({
     }
   }, [mode, isListening, startMediaRecorder, stopMediaRecorder]);
 
-  // Determine if button should be disabled
-  const isDisabled =
-    mode === "none" ||
-    (mode === "speech-recognition" && !isRecognitionReady) ||
-    (mode === "media-recorder" && !onAudioRecorded) ||
-    isProcessing;
+  // The server and unsupported browsers have nothing to show.
+  if (!isRecognitionReady && !(mode === "media-recorder" && onAudioRecorded)) {
+    return null;
+  }
 
   return (
     <div className="relative inline-flex items-center justify-center">
@@ -292,7 +295,7 @@ export const SpeechInput = ({
       {isListening &&
         [0, 1, 2].map((index) => (
           <div
-            className="absolute inset-0 animate-ping rounded-full border-2 border-red-400/30"
+            className="absolute inset-0 animate-ping rounded-full border-2 border-brand/30"
             key={index}
             style={{
               animationDelay: `${index * 0.3}s`,
@@ -306,17 +309,18 @@ export const SpeechInput = ({
         className={cn(
           "relative z-10 rounded-full transition-all duration-300",
           isListening
-            ? "bg-destructive text-white hover:bg-destructive/80 hover:text-white"
-            : "bg-primary text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground",
+            ? "bg-brand text-white hover:bg-primary hover:text-white"
+            : "bg-secondary hover:bg-brand-tint",
           className
         )}
-        disabled={isDisabled}
+        disabled={isProcessing}
         onClick={toggleListening}
         {...props}
       >
         {isProcessing && <Spinner />}
         {!isProcessing && isListening && <SquareIcon className="size-4" />}
-        {!(isProcessing || isListening) && <MicIcon className="size-4" />}
+        {!(isProcessing || isListening) && <MicIcon className="size-5" />}
+        {isListening ? stopLabel : label}
       </Button>
     </div>
   );

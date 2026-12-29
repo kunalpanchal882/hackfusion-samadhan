@@ -41,6 +41,7 @@ export function ReportWorkspace({
       >
         <ChatPane
           session={session}
+          draft={draft}
           saved={current.messages}
           starter={starter}
           onDraft={setDraft}

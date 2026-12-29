@@ -1,6 +1,7 @@
 import type { MapFilter, MapResult } from '@hackfusion/shared';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
+import { TALUKA_CENTERS } from '../../../constants/talukas.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { caseScope } from '../../case-core/case-access.js';
@@ -64,6 +65,9 @@ export class MapService {
     ]);
     return {
       protectedCases,
+      places: Object.entries(TALUKA_CENTERS).map(
+        ([taluka, [latitude, longitude]]) => ({ taluka, latitude, longitude }),
+      ),
       areas: summarizeAreas(
         cases.map((item) => ({
           id: item.id,

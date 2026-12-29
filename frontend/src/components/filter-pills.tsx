@@ -25,8 +25,8 @@ export function FilterPills({ label, pills }: { label: string; pills: Pill[] }) 
           className={cn(
             "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors duration-200",
             active
-              ? "border-foreground bg-foreground text-background"
-              : "hover:border-foreground",
+              ? "border-primary bg-primary text-primary-foreground"
+              : "bg-card hover:border-primary",
           )}
         >
           {name}

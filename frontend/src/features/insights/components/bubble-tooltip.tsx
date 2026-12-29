@@ -11,7 +11,7 @@ export function BubbleTooltip({ bubble }: { bubble: Bubble }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute z-10 w-44 -translate-x-1/2 rounded-xl bg-background p-3 text-sm shadow-raised"
+      className="pointer-events-none absolute z-10 w-44 -translate-x-1/2 rounded-xl bg-card p-3 text-sm shadow-raised"
       style={{
         left: `clamp(5.5rem, ${(bubble.x / MAP_WIDTH) * 100}%, calc(100% - 5.5rem))`,
         top: `${((bubble.y + bubble.radius + 18) / MAP_HEIGHT) * 100}%`,

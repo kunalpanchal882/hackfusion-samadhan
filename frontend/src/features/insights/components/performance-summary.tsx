@@ -2,7 +2,7 @@ import type { Performance } from "@hackfusion/shared";
 import { LANGUAGES } from "@/lib/i18n/language";
 import { getText } from "@/lib/i18n/server";
 
-/** One loud number, like a home's rating, then the counts behind it. */
+/** One loud number, then the counts behind it. */
 export async function PerformanceSummary({ total }: { total: Performance }) {
   const { text, language } = await getText();
   const { reports } = text.staff;
@@ -38,7 +38,7 @@ export async function PerformanceSummary({ total }: { total: Performance }) {
         {stats.map(([label, value]) => (
           <div
             key={label}
-            className="flex flex-col justify-between gap-2 bg-background p-4 last:max-sm:col-span-2 last:sm:max-lg:col-span-2"
+            className="flex flex-col justify-between gap-2 bg-card p-4 last:max-sm:col-span-2 last:sm:max-lg:col-span-2"
           >
             <dt className="text-sm">{label}</dt>
             <dd className="text-2xl font-semibold tabular-nums">{value}</dd>

@@ -1,8 +1,17 @@
+import type { TimelineEntry } from "@hackfusion/shared";
 import { formatDate } from "@/lib/i18n/language";
+import type { Text } from "@/lib/i18n/messages/en";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getTimeline } from "../queries";
+
+/** The new status. A note that changed nothing else is just an update. */
+function titleOf(entry: TimelineEntry, before: TimelineEntry | undefined, text: Text) {
+  const raised = entry.escalationLevel && entry.escalationLevel !== "OFFICER";
+  if (raised && entry.escalationLevel !== before?.escalationLevel) return text.cases.escalated;
+  return entry.status === before?.status ? text.cases.update : text.status[entry.status];
+}
 
 /** Newest first, so the current state is on top. */
 export async function Timeline({ id }: { id: string }) {
@@ -12,7 +21,9 @@ export async function Timeline({ id }: { id: string }) {
     <section>
       <h2 className="text-xl font-semibold">{text.cases.progress}</h2>
       <ol className="mt-5">
-        {newestFirst.map((entry, index) => (
+        {newestFirst.map((entry, index) => {
+          const before = newestFirst.at(index + 1);
+          return (
           <li key={`${entry.at}-${index}`} className="relative flex gap-4 pb-6 last:pb-0">
             {index < newestFirst.length - 1 && (
               <span
@@ -23,15 +34,13 @@ export async function Timeline({ id }: { id: string }) {
             <span
               className={cn(
                 "relative mt-1.5 size-3 shrink-0 rounded-full",
-                index === 0 ? "bg-primary" : "bg-border",
+                index === 0 ? "bg-brand" : "bg-input",
               )}
               aria-hidden="true"
             />
             <div className="min-w-0">
               <p className="font-medium">
-                {entry.escalationLevel && entry.escalationLevel !== "OFFICER"
-                  ? text.cases.escalated
-                  : text.status[entry.status]}
+                {titleOf(entry, before, text)}
               </p>
               {entry.publicUpdate && (
                 <p className="mt-1 text-sm break-words">{entry.publicUpdate}</p>
@@ -52,7 +61,8 @@ export async function Timeline({ id }: { id: string }) {
               </p>
             </div>
           </li>
-        ))}
+          );
+        })}
       </ol>
     </section>
   );

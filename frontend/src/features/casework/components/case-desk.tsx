@@ -1,4 +1,5 @@
 import type { CaseDetail } from "@hackfusion/shared";
+import { PhoneIcon } from "lucide-react";
 import { fill, formatDate } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -8,7 +9,7 @@ import { getCategories } from "../queries";
 import type { Viewer } from "../task-access";
 import { CaseActions } from "./case-actions";
 
-/** The card beside a case, like the booking card beside a home: when, who, and what next. */
+/** By when, who, and what to do next. */
 export async function CaseDesk({
   item,
   viewer,
@@ -40,7 +41,7 @@ export async function CaseDesk({
   return (
     <section
       aria-label={words.actions}
-      className="grid gap-5 rounded-xl border p-5 shadow-raised md:p-6"
+      className="grid gap-5 rounded-xl border bg-card p-5 md:p-6"
     >
       {running && item.dueAt && (
         <p className={cn("text-xl font-semibold", item.overdue && "text-destructive")}>
@@ -50,24 +51,25 @@ export async function CaseDesk({
         </p>
       )}
       {attentionReason && <p className="rounded-lg bg-muted p-3 text-sm">{attentionReason}</p>}
-      <dl className="divide-y rounded-lg border">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         {people
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <div key={label} className="px-3 py-2.5">
-              <dt className="text-xs font-semibold">{label}</dt>
-              <dd className="text-sm break-words">{value}</dd>
+            <div key={label} className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="font-medium break-words">{value}</dd>
             </div>
           ))}
-        {!item.identityProtected && citizen?.phone && (
-          <a
-            href={`tel:${citizen.phone}`}
-            className="flex min-h-11 items-center px-3 text-sm font-medium underline underline-offset-4"
-          >
-            {citizen.phone}
-          </a>
-        )}
       </dl>
+      {!item.identityProtected && citizen?.phone && (
+        <a
+          href={`tel:${citizen.phone}`}
+          className="-my-2 flex min-h-11 w-fit items-center gap-2 font-medium text-primary underline underline-offset-4"
+        >
+          <PhoneIcon className="size-4" aria-hidden="true" />
+          {citizen.phone}
+        </a>
+      )}
       {duty === "lead" ? (
         <CaseActions
           item={{

@@ -5,7 +5,7 @@ import { EmptyPanel } from "@/components/empty-panel";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
-import { toBubbles } from "@/features/insights/bubbles";
+import { toBubbles, toQuietPlaces } from "@/features/insights/bubbles";
 import { AreaTable } from "@/features/insights/components/area-table";
 import { BubbleMap } from "@/features/insights/components/bubble-map";
 import { MapFilters } from "@/features/insights/components/map-filters";
@@ -26,15 +26,16 @@ export default function MapPage(props: PageProps<"/work/map">) {
 async function ProblemMap({ searchParams }: PageProps<"/work/map">) {
   await requireStaff("/work/map", CASE_ROLES);
   const query = toMapQuery(await searchParams);
-  const [{ text }, { areas, protectedCases }] = await Promise.all([getText(), getMap(query)]);
+  const [{ text }, result] = await Promise.all([getText(), getMap(query)]);
   const { map } = text.staff;
+  const { areas, protectedCases } = result;
   return (
     <PageFrame className="grid grid-cols-1 gap-8">
       <h1 className="text-3xl font-bold">{map.title}</h1>
       <MapFilters query={query} />
       {areas.length > 0 ? (
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
-          <BubbleMap bubbles={toBubbles(areas)} />
+          <BubbleMap bubbles={toBubbles(areas)} quiet={toQuietPlaces(result)} />
           <section>
             <h2 className="mb-3 text-xl font-semibold">{map.list}</h2>
             <AreaTable areas={areas} />

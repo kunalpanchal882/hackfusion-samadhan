@@ -1,6 +1,7 @@
 import type { DepartmentTask } from '@hackfusion/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
+import { dueState } from '../../case-core/due-state.js';
 import { waitingOn } from '../domain/task-rules.js';
 
 const person = { select: { id: true, name: true, role: true } } as const;
@@ -39,7 +40,7 @@ export function toTaskView(
     required: task.required,
     status: task.status,
     dueAt: task.dueAt.toISOString(),
-    overdue: open && task.dueAt < now,
+    ...dueState(open ? task.dueAt : null, now),
     canStart: task.status === 'PENDING' && !task.heldAt && !waiting.length,
     waitingOn: waiting,
     loopStopped: task.heldAt !== null,

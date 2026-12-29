@@ -28,10 +28,10 @@ export function AccountMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={text.nav.menu}
-        className="flex h-12 cursor-pointer items-center gap-3 rounded-full border bg-background pr-2 pl-3.5 transition-shadow duration-200 ease-standard hover:shadow-raised aria-expanded:shadow-raised"
+        className="flex h-12 cursor-pointer items-center gap-3 rounded-full border bg-card pr-2 pl-3.5 transition-shadow duration-200 ease-standard hover:shadow-raised aria-expanded:shadow-raised"
       >
         <MenuIcon className="size-4.5" aria-hidden="true" />
-        <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background">
+        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
           {name.trim().charAt(0).toUpperCase() || "•"}
         </span>
       </DropdownMenuTrigger>

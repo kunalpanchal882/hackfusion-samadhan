@@ -1,4 +1,4 @@
-import type { MapArea } from "@hackfusion/shared";
+import type { MapArea, MapResult } from "@hackfusion/shared";
 
 /** A frame around Nanded district, in degrees. */
 const BOUNDS = { west: 76.9, east: 78.45, south: 18.35, north: 20 };
@@ -23,6 +23,25 @@ export interface Bubble {
   overdue: number;
 }
 
+const toPoint = (latitude: number, longitude: number) => ({
+  x: (longitude - BOUNDS.west) * SQUEEZE * SCALE,
+  y: (BOUNDS.north - latitude) * SCALE,
+});
+
+export interface QuietPlace {
+  taluka: string;
+  x: number;
+  y: number;
+}
+
+/** Talukas without problems in the selection. They keep the shape of the district visible. */
+export function toQuietPlaces({ areas, places }: MapResult): QuietPlace[] {
+  const busy = new Set(areas.map(({ taluka }) => taluka));
+  return places
+    .filter(({ taluka }) => !busy.has(taluka))
+    .map(({ taluka, latitude, longitude }) => ({ taluka, ...toPoint(latitude, longitude) }));
+}
+
 /** One circle per taluka. Its area, not its radius, follows the number of problems. */
 export function toBubbles(areas: MapArea[]): Bubble[] {
   const placed = areas.flatMap((area) =>
@@ -33,8 +52,7 @@ export function toBubbles(areas: MapArea[]): Bubble[] {
   const talukas = Object.entries(Object.groupBy(placed, ({ taluka }) => taluka)).map(
     ([taluka, parts = []]) => ({
       taluka,
-      x: (parts[0].lon - BOUNDS.west) * SQUEEZE * SCALE,
-      y: (BOUNDS.north - parts[0].lat) * SCALE,
+      ...toPoint(parts[0].lat, parts[0].lon),
       problems: sum(parts.map(({ incidents }) => incidents)),
       open: sum(parts.map(({ openIncidents }) => openIncidents)),
       overdue: sum(parts.map(({ overdueIncidents }) => overdueIncidents ?? 0)),

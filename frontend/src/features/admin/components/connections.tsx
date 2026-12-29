@@ -20,7 +20,7 @@ export async function Connections() {
         {items.map(({ name, mode, detail }) => {
           const Icon = ICONS[mode];
           return (
-            <li key={name} className="flex gap-4 rounded-xl border p-5">
+            <li key={name} className="flex gap-4 rounded-xl border bg-card p-5">
               <Icon
                 className={mode === "live" ? "size-6 shrink-0 text-success" : "size-6 shrink-0"}
                 strokeWidth={1.5}

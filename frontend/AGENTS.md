@@ -54,8 +54,13 @@ src/
 
 ## Interface
 
-- The look follows Airbnb: see [the token spec](../docs/airbnb-design-spec.md). White canvas, ink text, 8px controls, 14px cards, pills, one shadow (`shadow-raised`), modest titles, picture-first cards. The accent appears once per screen, on the main action.
-- `brand` is for the search orb, logo and small highlights. `primary` is its darker step, for buttons with text.
+- Airbnb is our reference for how a screen helps people, **not** for how it looks. Keep: one clear action per screen, plain words, a little at a time, saved as you go, and at every doubt who has it, by when, and what happens next. Leave out: search pills, photo grids, and empty space for its own sake.
+- Our own look: pale canvas (`background`), white cards (`card`), deep teal for the main action (`primary`) and for progress and highlights (`brand`, `brand-tint`). Lists on work screens are compact rows, not cards.
+- Red (`destructive`) only means late, wrong or cannot be undone. Unread counts and selected items are teal.
+- `topic-*` colours belong to the problem tiles on the home page.
+- A citizen's complaint always shows the progress tracker, the next step in one sentence, and the deadline.
+- Staff lists sort into overdue, due today and later. The API decides which (`overdue`, `dueToday`), because it knows the demo clock. A wide screen opens the case beside the list.
+- Complaint text never goes in an address: keep it in memory between pages.
 - Use design tokens through Tailwind classes. No hex values and no arbitrary pixel sizes in components.
 - All visible text comes from a language file. English, Hindi and Marathi ship together.
 - Use real elements: `button`, `a`, `label`, `dialog`. Every icon-only button has a name.

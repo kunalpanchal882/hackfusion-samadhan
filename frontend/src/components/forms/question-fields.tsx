@@ -109,7 +109,7 @@ function ChoiceField({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center rounded-full border border-input px-5 text-sm transition-colors duration-200 hover:bg-muted has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            className="flex min-h-11 cursor-pointer items-center rounded-full border border-input bg-card px-5 text-sm transition-colors duration-200 hover:bg-muted has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
           >
             <input
               type="radio"

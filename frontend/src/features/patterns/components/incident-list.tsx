@@ -14,7 +14,7 @@ export async function IncidentList() {
   const { patterns } = text.staff;
 
   const card = ({ id, summary, locality, taluka, startedAt, reports }: Incident) => (
-    <li key={id} className="rounded-xl border p-5">
+    <li key={id} className="rounded-xl border bg-card p-5">
       <h3 className="font-semibold break-words">{summary}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
         {[

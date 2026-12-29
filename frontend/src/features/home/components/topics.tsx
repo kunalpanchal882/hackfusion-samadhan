@@ -2,39 +2,38 @@ import Link from "next/link";
 import { CategoryIcon } from "@/components/category-icon";
 import type { Text } from "@/lib/i18n/messages/en";
 import { getText } from "@/lib/i18n/server";
+import { cn } from "@/lib/utils";
 
-/** Each topic borrows the drawing of its policy group. */
-const TOPICS: { id: keyof Text["topics"]; group: string }[] = [
-  { id: "roads", group: "Roads" },
-  { id: "water", group: "Water" },
-  { id: "waste", group: "Waste" },
-  { id: "drains", group: "Drainage" },
-  { id: "lights", group: "Lighting" },
-  { id: "health", group: "Health" },
-  { id: "schools", group: "Schools" },
-  { id: "ration", group: "Ration" },
+/** Each topic borrows the drawing of its policy group. The colour helps to find it again. */
+const TOPICS: { id: keyof Text["topics"]; group: string; color: string }[] = [
+  { id: "roads", group: "Roads", color: "bg-topic-roads" },
+  { id: "water", group: "Water", color: "bg-topic-water" },
+  { id: "waste", group: "Waste", color: "bg-topic-waste" },
+  { id: "drains", group: "Drainage", color: "bg-topic-drains" },
+  { id: "lights", group: "Lighting", color: "bg-topic-lights" },
+  { id: "health", group: "Health", color: "bg-topic-health" },
+  { id: "schools", group: "Schools", color: "bg-topic-schools" },
+  { id: "ration", group: "Ration", color: "bg-topic-ration" },
 ];
 
-/** A strip that scrolls sideways on phones, with the next card peeking in. */
+/** For people who would rather point than write. */
 export async function Topics() {
   const { text } = await getText();
   return (
     <section>
       <h2 className="text-xl font-semibold">{text.home.topics}</h2>
-      <ul className="stagger-in -mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-x-4 md:gap-y-8 md:overflow-visible md:px-0 xl:grid-cols-8">
-        {TOPICS.map(({ id, group }) => (
-          <li key={id} className="w-36 shrink-0 snap-start md:w-auto">
+      <ul className="stagger-in mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {TOPICS.map(({ id, group, color }) => (
+          <li key={id}>
             <Link
               href={{ pathname: "/report", query: { topic: id } }}
-              className="group block rounded-xl outline-offset-4"
+              className={cn(
+                "flex min-h-28 flex-col justify-between gap-4 rounded-2xl p-4 text-white transition-[box-shadow,transform] duration-200 ease-standard hover:shadow-raised active:scale-[0.98] md:min-h-32 md:p-5",
+                color,
+              )}
             >
-              <span className="flex aspect-square items-center justify-center rounded-xl bg-muted">
-                <CategoryIcon
-                  group={group}
-                  className="size-14 transition-transform duration-500 ease-enter group-hover:scale-110"
-                />
-              </span>
-              <span className="mt-3 block text-sm font-semibold">
+              <CategoryIcon group={group} className="size-9" />
+              <span className="text-lg leading-tight font-semibold">
                 {text.topics[id].label}
               </span>
             </Link>

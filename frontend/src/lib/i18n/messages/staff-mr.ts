@@ -37,6 +37,10 @@ export const staffMr: StaffText = {
     staffLink: "कर्मचारी साइन इन",
   },
   today: {
+    fullPage: "पूर्ण पान उघडा",
+    choose: "येथे पाहण्यासाठी प्रकरण निवडा",
+    later: "नंतर",
+    dueToday: "आज अखेरचा दिवस",
     welcome: "स्वागत आहे, {name}",
     tasks: "तुमचे काम",
     filters: {

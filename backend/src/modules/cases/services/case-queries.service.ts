@@ -65,7 +65,11 @@ export class CaseQueriesService {
         ],
       },
       include: summaryInclude,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      // Staff work by deadline. Citizens look for what they sent last.
+      orderBy:
+        filter === 'open' && isStaff({ actor })
+          ? [{ dueAt: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }]
+          : [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     });

@@ -61,6 +61,8 @@ export interface DepartmentTask {
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
   dueAt: string;
   overdue: boolean;
+  /** Still in time, but the last day in India. */
+  dueToday: boolean;
   canStart: boolean;
   waitingOn: { id: string; title: string }[];
   /** A senior officer must decide before this task can move again. */

@@ -11,7 +11,7 @@ export function CheckboxRow({
       <span className="relative flex size-6 shrink-0">
         <input
           type="checkbox"
-          className="peer size-6 cursor-pointer appearance-none rounded border border-input transition-colors duration-200 outline-none checked:border-foreground checked:bg-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="peer size-6 cursor-pointer appearance-none rounded border border-input transition-colors duration-200 outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           {...props}
         />
         <CheckIcon
