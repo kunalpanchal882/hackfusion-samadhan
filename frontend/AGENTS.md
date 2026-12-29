@@ -18,7 +18,8 @@ src/
       actions.ts          writes, called from the browser
       store.ts            browser-only state, if needed
   components/
-    ui/                   buttons, inputs, dialogs. No knowledge of cases.
+    ui/                   shadcn/ui on Base UI. Library code.
+    ai-elements/          chat building blocks. Library code.
     layout/               header, sidebar, page frame
   lib/
     api/                  client.ts and server.ts, the only places that call fetch
@@ -33,6 +34,13 @@ src/
 - Pass a Client Component only the fields it shows. Everything passed is visible in the browser.
 - One component per file. Props are typed in the same file. More than about seven props usually means two components.
 - Each route with data has loading, error and empty states. Use `notFound()` for a missing case.
+
+## Library components
+
+- `components/ui` and `components/ai-elements` are copied library code. Use them before writing your own. Do not put product text, data or rules in them.
+- Change one only to fix a bug or a token, and say why in a comment. The size limits do not apply there.
+- This project uses **Base UI**, not Radix. Use `render`, not `asChild`. Menu items use `onClick`, not `onSelect`. Style states with `data-open`, `data-closed` and `data-panel-open`. Hover card delays go on the trigger.
+- AI Elements were written for Radix and corrected here. The `ai-elements` command would bring the old versions back. Add new parts with `bunx shadcn@latest add` instead.
 
 ## Data
 

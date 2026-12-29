@@ -32,6 +32,33 @@ const eslintConfig = defineConfig([
     ["@/app/*", "@/features/*"],
     "Use relative imports inside a feature, and none from another. See frontend/AGENTS.md.",
   ),
+  // Copied from shadcn/ui and AI Elements. Kept close to the original, so updates stay easy.
+  // Everything else follows the rules above.
+  {
+    files: [
+      "src/components/ui/**",
+      "src/components/ai-elements/**",
+      "src/hooks/use-mobile.ts",
+      "src/hooks/use-highlighted-code.ts",
+      "src/lib/highlighter.tsx",
+    ],
+    rules: {
+      "max-lines": "off",
+      "max-lines-per-function": "off",
+      "no-restricted-imports": "off",
+      "@next/next/no-img-element": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+      "jsx-a11y/role-has-required-aria-props": "off",
+      "react-hooks/immutability": "off",
+      "react-hooks/purity": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/preserve-manual-memoization": "off",
+      "react-hooks/static-components": "off",
+      "react-hooks/incompatible-library": "off",
+      "react-hooks/exhaustive-deps": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
