@@ -11,9 +11,17 @@ import { type Answers, missingBasics } from '../domain/case-rules.js';
 
 const person = { select: { id: true, name: true, role: true } } as const;
 
+/** HEIC opens only in Safari. */
+const SHOWN_IN_BROWSERS = ['image/jpeg', 'image/png', 'image/webp'];
+
 export const summaryInclude = {
   category: { select: { id: true, category: true, subcategory: true } },
   department: { select: { id: true, name: true } },
+  attachments: {
+    where: { purpose: 'COMPLAINT', mimeType: { in: SHOWN_IN_BROWSERS } },
+    orderBy: { createdAt: 'asc' },
+    take: 1,
+  },
 } satisfies Prisma.GrievanceInclude;
 
 export const detailInclude = {
@@ -39,6 +47,14 @@ type DetailRecord = Prisma.GrievanceGetPayload<{
   include: typeof detailInclude;
 }>;
 
+function firstPhoto({ attachments }: SummaryRecord): string | null {
+  const photo = attachments.find(
+    ({ purpose, mimeType }) =>
+      purpose === 'COMPLAINT' && SHOWN_IN_BROWSERS.includes(mimeType),
+  );
+  return photo?.id ?? null;
+}
+
 /** Contains no complaint text or identity, so it is safe for lists. */
 export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
   const deadline = item.escalationDueAt ?? item.dueAt;
@@ -51,6 +67,11 @@ export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
     locality: item.locality,
     department: item.department,
     priority: item.priority,
+    // Only its owner sees a draft, so its photo needs no protection.
+    photoId:
+      item.status !== 'DRAFT' && (item.sensitive || item.identityHiding)
+        ? null
+        : firstPhoto(item),
     submittedAt: item.submittedAt?.toISOString() ?? null,
     dueAt: item.dueAt?.toISOString() ?? null,
     overdue: !isFinished(item.status) && deadline !== null && deadline < now,
@@ -74,7 +95,6 @@ export function toDetail(
     : findUnanswered(questions, answers);
   const basics = missingBasics(item);
   const hide = isStaff && identityProtected;
-  const citizen = item.identity?.conversation.citizen;
   const [resolution] = item.resolutions;
   return {
     ...toSummary(item, now),
@@ -106,7 +126,11 @@ export function toDetail(
         max,
         options,
       })),
-    identityProtected,
+    // A stored draft counts as protected until it is sent. The citizen sees what will apply.
+    identityProtected:
+      item.status === 'DRAFT'
+        ? Boolean(policy?.category.sensitive || policy?.category.identityHiding)
+        : identityProtected,
     escalationLevel: item.escalationLevel,
     escalationDueAt: item.escalationDueAt?.toISOString() ?? null,
     resolution: resolution
@@ -125,15 +149,18 @@ export function toDetail(
       sizeBytes: Number(file.sizeBytes),
       createdAt: file.createdAt.toISOString(),
     })),
-    staff: isStaff
-      ? {
-          citizen: hide || !citizen ? null : citizen,
-          officer: item.assignee,
-          escalationOwner: item.escalationOwner,
-          reviewRequired: item.reviewRequired,
-          evidenceMode: item.evidenceMode,
-          attentionReason: item.attentionReason,
-        }
-      : null,
+    staff: isStaff ? staffView(item, hide) : null,
+  };
+}
+
+function staffView(item: DetailRecord, hide: boolean): CaseDetail['staff'] {
+  const citizen = item.identity?.conversation.citizen;
+  return {
+    citizen: hide || !citizen ? null : citizen,
+    officer: item.assignee,
+    escalationOwner: item.escalationOwner,
+    reviewRequired: item.reviewRequired,
+    evidenceMode: item.evidenceMode,
+    attentionReason: item.attentionReason,
   };
 }

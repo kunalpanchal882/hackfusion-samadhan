@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type {
   CaseDetail,
+  CaseSummary,
   CaseTasks,
   CurrentConversation,
   EvidenceReview,
   OtpChallengeResponse,
+  Page,
   TimelineEntry,
 } from '@hackfusion/shared';
 import request from 'supertest';
@@ -209,7 +211,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       };
       expect(await resume(guest)).toMatchObject({
         conversation: { id: conversationId },
-        draft: { id, readyToSubmit: true },
+        draft: { id, readyToSubmit: true, identityProtected: false },
       });
       expect(await resume('')).toEqual({
         conversation: null,
@@ -281,7 +283,10 @@ describe('Complaint from draft to closure (e2e)', () => {
         description: 'Harassment near the stop. Call me on 98765 43210.',
         answers: {},
       });
-      expect(item.readyToSubmit).toBe(true);
+      expect(item).toMatchObject({
+        readyToSubmit: true,
+        identityProtected: true,
+      });
       const sent = await post(citizen, `/grievances/${item.id}/submit`, {
         draftVersion: 1,
       }).expect(200);
@@ -419,6 +424,17 @@ describe('Complaint from draft to closure (e2e)', () => {
         .get(path)
         .set('Cookie', officer.cookie)
         .expect(200);
+      const cover = async (person: Person) => {
+        const list = await http()
+          .get(`${API}/grievances`)
+          .set('Cookie', person.cookie)
+          .expect(200);
+        const { items } = list.body as Page<CaseSummary>;
+        return items.find((item) => item.id === id)!.photoId;
+      };
+      expect(await cover(citizen)).toBeNull();
+      const shown = await upload(citizen, id, 'COMPLAINT').expect(201);
+      expect(await cover(citizen)).toBe((shown.body as { id: string }).id);
       expect(file.headers['x-content-type-options']).toBe('nosniff');
       expect(file.headers['cache-control']).toBe('private, no-store');
       expect(Buffer.compare(file.body as Buffer, content)).toBe(0);

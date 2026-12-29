@@ -117,6 +117,8 @@ export interface CaseSummary {
   locality: string | null;
   department: { id: string; name: string } | null;
   priority: Priority | null;
+  /** First picture the citizen sent, for cards. Null for protected cases. */
+  photoId: string | null;
   submittedAt: string | null;
   dueAt: string | null;
   overdue: boolean;

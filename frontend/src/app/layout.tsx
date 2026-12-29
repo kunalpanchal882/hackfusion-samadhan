@@ -1,5 +1,8 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
+import { type ReactNode, Suspense } from "react";
+import { getText } from "@/lib/i18n/server";
+import { TextProvider } from "@/lib/i18n/text-provider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,18 +15,37 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const devanagari = Noto_Sans_Devanagari({
+  variable: "--font-devanagari",
+  subsets: ["devanagari"],
+});
+
 export const metadata: Metadata = {
-  title: "hackfusion",
-  description: "NestJS + Next.js monorepo",
+  title: { default: "Samadhan", template: "%s | Samadhan" },
+  description: "Grievance helpline for Nanded district",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${devanagari.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body>
+        <Suspense>
+          <Translated>{children}</Translated>
+        </Suspense>
+      </body>
     </html>
   );
+}
+
+async function Translated({ children }: { children: ReactNode }) {
+  const { language } = await getText();
+  return <TextProvider language={language}>{children}</TextProvider>;
 }

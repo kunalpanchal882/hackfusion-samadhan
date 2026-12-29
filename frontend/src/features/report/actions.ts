@@ -1,0 +1,48 @@
+import type {
+  CaseAttachment,
+  CaseDetail,
+  Conversation,
+  CreateDraftInput,
+  DraftFields,
+  Language,
+  PolicyDecision,
+} from "@hackfusion/shared";
+import { request } from "@/lib/api/client";
+
+export const startConversation = (language: Language) =>
+  request<Conversation>("/conversations", { method: "POST", body: { language } });
+
+export const createDraft = (input: CreateDraftInput) =>
+  request<CaseDetail>("/grievances", { method: "POST", body: input });
+
+export const updateDraft = (id: string, fields: DraftFields) =>
+  request<CaseDetail>(`/grievances/${id}/draft`, { method: "PATCH", body: fields });
+
+export const cancelDraft = (id: string) =>
+  request<CaseDetail>(`/grievances/${id}/cancel`, { method: "POST" });
+
+export const submitDraft = (id: string, draftVersion: number) =>
+  request<CaseDetail>(`/grievances/${id}/submit`, {
+    method: "POST",
+    body: { draftVersion },
+  });
+
+export const loadCase = (id: string) => request<CaseDetail>(`/grievances/${id}`);
+
+export function uploadFile(id: string, file: File) {
+  const body = new FormData();
+  // The API reads the fields before the file.
+  body.set("purpose", "COMPLAINT");
+  body.set("file", file);
+  return request<CaseAttachment>(`/grievances/${id}/attachments`, {
+    method: "POST",
+    body,
+  });
+}
+
+/** The questions a department asks for this kind of problem in this taluka. */
+export async function loadQuestions(categoryId: string, taluka: string) {
+  const query = new URLSearchParams({ categoryId, taluka });
+  const { questions } = await request<PolicyDecision>(`/policies/evaluate?${query}`);
+  return questions;
+}

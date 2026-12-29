@@ -1,26 +1,32 @@
-import type { ApiError, User } from "@hackfusion/shared";
+import { RequestError } from "./request-error";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+export const API_BASE = "/api/v1";
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}/api/v1${path}`, {
-    ...init,
-    // Sends the session cookie to the backend's origin.
-    credentials: "include",
-    headers: { "Content-Type": "application/json", ...init?.headers },
+interface Options {
+  method?: "POST" | "PATCH" | "PUT" | "DELETE";
+  /** Sent as JSON, unless it is a form with files. */
+  body?: unknown;
+}
+
+/** Calls the API from the browser. Next.js forwards the request to NestJS. */
+export async function request<T>(
+  path: string,
+  { method, body }: Options = {},
+): Promise<T> {
+  const isForm = body instanceof FormData;
+  const response = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers:
+      body === undefined || isForm
+        ? undefined
+        : { "Content-Type": "application/json" },
+    body: isForm ? body : JSON.stringify(body),
+  }).catch(() => {
+    throw new RequestError(0, "Could not reach the server");
   });
-
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as ApiError | null;
-    const message = body?.message ?? response.statusText;
-    throw new Error(Array.isArray(message) ? message.join(", ") : message);
-  }
+  if (!response.ok) throw await RequestError.from(response);
 
   // Some endpoints, such as logout, reply without a body.
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
-
-export const api = {
-  me: () => request<User>("/auth/me"),
-};

@@ -54,6 +54,8 @@ src/
 
 ## Interface
 
+- The look follows Airbnb: see [the token spec](../docs/airbnb-design-spec.md). White canvas, ink text, 8px controls, 14px cards, pills, one shadow (`shadow-raised`), modest titles, picture-first cards. The accent appears once per screen, on the main action.
+- `brand` is for the search orb, logo and small highlights. `primary` is its darker step, for buttons with text.
 - Use design tokens through Tailwind classes. No hex values and no arbitrary pixel sizes in components.
 - All visible text comes from a language file. English, Hindi and Marathi ship together.
 - Use real elements: `button`, `a`, `label`, `dialog`. Every icon-only button has a name.
