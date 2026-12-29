@@ -165,9 +165,17 @@ describe('Notifications (e2e)', () => {
       `http://127.0.0.1:${port}${API}/notifications/stream`,
       { headers: { Cookie: viewer.cookie } },
     );
-    const ended = response.text();
+    const decoder = new TextDecoder();
+    let received = '';
+    const ended = (async () => {
+      for await (const chunk of response.body!) {
+        received += decoder.decode(chunk as Uint8Array);
+      }
+    })();
+    await vi.waitFor(() => expect(received).toContain('event: inbox'));
     await other.app.close();
-    expect(await ended).toContain('event: inbox');
+    // Resolves only if the server closed the stream properly.
+    await ended;
   });
 
   describe('citizen channels', () => {
