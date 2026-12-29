@@ -1,0 +1,228 @@
+import { z } from "zod";
+import type { Priority } from "./cases.js";
+import { prioritySchema } from "./cases.js";
+import type { Person } from "./tasks.js";
+
+// Related reports
+
+export const matchPairSchema = z.object({
+  sourceId: z.string().min(1),
+  candidateId: z.string().min(1),
+});
+
+export interface MatchedReport {
+  id: string;
+  reference: string | null;
+  status: string;
+  description: string | null;
+  taluka: string | null;
+  locality: string | null;
+  submittedAt: string | null;
+  incidentId: string | null;
+}
+
+export interface DuplicateMatch {
+  sourceId: string;
+  candidateId: string;
+  score: number;
+  reason: string;
+  reports: [MatchedReport, MatchedReport];
+}
+
+export interface Incident {
+  id: string;
+  summary: string;
+  taluka: string;
+  locality: string | null;
+  startedAt: string;
+  reports: Omit<MatchedReport, "description">[];
+}
+
+// Hotspots
+
+export const checkHotspotSchema = z.object({
+  taluka: z.string().min(1),
+  locality: z.string().min(1),
+  problemGroup: z.enum(["underground", "electricity", "waste"]),
+});
+export const decideHotspotSchema = z.object({
+  approve: z.boolean(),
+  note: z.string().trim().min(5).max(500),
+});
+export const listHotspotsSchema = z.object({
+  status: z.enum(["PROPOSED", "INSPECTION_APPROVED", "DISMISSED"]).default("PROPOSED"),
+});
+
+export interface HotspotOccurrence {
+  startedOn: string;
+  repairedOn: string | null;
+  cases: { id: string; reference: string; category: string; reportedOn: string }[];
+}
+
+export interface HotspotCheck {
+  recurring: boolean;
+  reason: string;
+  occurrences: HotspotOccurrence[];
+}
+
+export interface Hotspot {
+  id: string;
+  taluka: string;
+  locality: string;
+  problemGroup: string;
+  status: "PROPOSED" | "INSPECTION_APPROVED" | "DISMISSED";
+  possibleCause: string;
+  uncertainty: string;
+  proposedInspection: string;
+  cases: { occurrence: number; reference: string; occurredOn: string }[];
+  reviewer: Person | null;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+// Map and reports
+
+export const mapFilterSchema = z.object({
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  taluka: z.string().optional(),
+  departmentId: z.string().optional(),
+  categoryId: z.string().optional(),
+  priority: prioritySchema.optional(),
+  state: z.enum(["all", "open", "overdue"]).default("all"),
+});
+export type MapFilter = z.output<typeof mapFilterSchema>;
+
+export interface MapArea {
+  /** Null for cases without a known place. */
+  taluka: string | null;
+  locality: string | null;
+  /** Approximate centre of the taluka, never an address. */
+  latitude: number | null;
+  longitude: number | null;
+  reports: number;
+  /** Distinct problems. Several reports of one incident count once. */
+  incidents: number;
+  openIncidents: number;
+  /** Null for the public. */
+  overdueIncidents: number | null;
+  oldestOpenAt: string | null;
+  topCategories: string[];
+}
+
+export interface MapResult {
+  areas: MapArea[];
+  /** Protected cases in the selection. They are never placed on the map. Null for the public. */
+  protectedCases: number | null;
+}
+
+export const reportRangeSchema = z.object({
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+});
+export type ReportRange = z.output<typeof reportRangeSchema>;
+
+export interface Performance {
+  submitted: number;
+  open: number;
+  overdue: number;
+  finished: number;
+  escalated: number;
+  disputed: number;
+  /** From 0 to 1. Null when no case has reached its deadline or a fix. */
+  onTimeShare: number | null;
+  medianHoursToFix: number | null;
+}
+
+export interface PerformanceReport {
+  total: Performance;
+  byDepartment: ({ id: string; name: string } & Performance)[];
+  byCategory: ({ id: string; name: string } & Performance)[];
+  byTaluka: ({ name: string } & Performance)[];
+}
+
+export interface OfficerWorkload {
+  officer: Person;
+  departmentId: string | null;
+  openTasks: number;
+  overdueTasks: number;
+  finishedLast30Days: number;
+}
+
+// Catalogue and administration
+
+export interface Department {
+  id: string;
+  name: string;
+  serviceScope: string;
+}
+
+export interface Category {
+  id: string;
+  category: string;
+  subcategory: string;
+}
+
+export interface CategorySettings extends Category {
+  departmentId: string;
+  slaDays: number;
+  sensitive: boolean;
+  identityHiding: boolean;
+  defaultPriority: Priority;
+  autoResolutionAllowed: boolean;
+  confidenceThreshold: number | null;
+  active: boolean;
+}
+
+export const setThresholdSchema = z.object({
+  /** Null sends every case of the category to a person. */
+  confidenceThreshold: z.number().min(0.5).max(1).nullable(),
+});
+
+export const listAuditSchema = z.object({
+  action: z.string().max(60).optional(),
+  grievanceId: z.string().optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actor: "AI_SYSTEM" | "HUMAN_OFFICER" | "CITIZEN" | "SYSTEM";
+  user: Person | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  summary: string;
+}
+
+export const listAgentRunsSchema = z.object({
+  status: z.enum(["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"]).optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export interface AgentRunItem {
+  id: string;
+  trigger: string;
+  status: string;
+  error: string | null;
+  traceId: string | null;
+  createdAt: string;
+  durationMs: number | null;
+  steps: {
+    agent: string;
+    model: string | null;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    rule: string | null;
+  }[];
+}
+
+export interface IntegrationStatus {
+  name: string;
+  /** "live" can reach the real service, "mock" only logs, "off" has no setup. */
+  mode: "live" | "mock" | "off";
+  detail: string | null;
+}

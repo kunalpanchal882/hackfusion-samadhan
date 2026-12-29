@@ -1,3 +1,4 @@
+import { normalizePlace } from '../../../common/place.js';
 import {
   AT_RISK_PROBABILITY,
   DUPLICATE_WEIGHTS,
@@ -21,12 +22,6 @@ export interface DuplicateScore {
   combined: number;
 }
 
-const normalize = (place: string) =>
-  place
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
-    .trim();
-
 /** Null when the two reports are not close enough to show to an officer. */
 export function scoreDuplicate(
   a: Report,
@@ -39,7 +34,7 @@ export function scoreDuplicate(
   const place =
     !a.locality || !b.locality
       ? 0.5
-      : normalize(a.locality) === normalize(b.locality)
+      : normalizePlace(a.locality) === normalizePlace(b.locality)
         ? 1
         : 0;
   // The same words in two places that are known to differ are two problems.

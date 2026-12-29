@@ -5,6 +5,7 @@ export * from "./auth.js";
 export * from "./cases.js";
 export * from "./chat.js";
 export * from "./evidence.js";
+export * from "./insights.js";
 export * from "./notifications.js";
 export * from "./policy.js";
 export * from "./tasks.js";

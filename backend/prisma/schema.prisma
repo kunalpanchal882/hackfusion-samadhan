@@ -1313,6 +1313,11 @@ model Hotspot {
   step               AgentStep?         @relation(fields: [stepId], references: [id], onDelete: Restrict)
   reviewer           User?              @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
   cases              HotspotCase[]
+  /// Kind of problem, such as underground works. One proposal per place and kind is open at a time.
+  problemGroup       String
+  /// Newest occurrence when proposed. A reviewed hotspot returns only after a newer one.
+  lastOccurredOn     DateTime           @db.Date
+  reviewNote         String?
 
   @@index([status, createdAt])
   @@index([taluka, locality])
@@ -1330,6 +1335,8 @@ model HotspotCase {
   incident     Incident?            @relation(fields: [incidentId], references: [id], onDelete: Restrict)
   grievance    Grievance?           @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
   historical   HistoricalGrievance? @relation(fields: [historicalId], references: [id], onDelete: Restrict)
+  /// Cases with the same number are reports of one occurrence.
+  occurrence   Int
 
   @@index([hotspotId])
 }

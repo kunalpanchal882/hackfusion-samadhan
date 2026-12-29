@@ -21,7 +21,7 @@ Live updates and message sending work with several backend processes. The rate l
 - The Prisma schema has 44 models. Five migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0 to 4 are built. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
+- Phases 0 to 4 and 6 are built. Phase 5, WhatsApp and phone calls, is left. Automated tests use fake providers. [testing-checklist.md](testing-checklist.md) lists what still needs a test with real ones. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -104,7 +104,7 @@ WhatsApp does not go through MCP. Its socket runs inside the backend, so it call
 
 The structure and coding rules are in [backend/AGENTS.md](../backend/AGENTS.md). Lint enforces the size limits and import directions.
 
-Features still to add under `src/modules/`: `agent`, `mcp`, `incidents`, `map` and `reports`. New providers go under `src/integrations/`: `whatsapp`, `vapi` and `openai-live`.
+Phase 5 adds the real WhatsApp and Vapi connections under `src/integrations/`.
 
 Each prompt file exports a `version` string. The version is saved in `AgentStep.input`, so any past decision can be traced to its exact prompt.
 
@@ -166,7 +166,8 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/cancel` | Cancel a draft |
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
 | `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
-| `GET /map/areas`, `GET /map/areas/:id` | Aggregates, with small groups suppressed for citizens |
+| `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. |
+| `GET /categories`, `GET /departments` | Lists for forms. Public. |
 
 ### Notifications
 
@@ -188,12 +189,15 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/updates` | Officer | Post a public update |
 | `POST /grievances/:id/resolutions` | Officer | Record a resolution with evidence |
 | `GET /grievances/:id/ai-review` | Staff | Summary, similar cases, suggested tasks, policy reason |
-| `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Officer | Body carries both grievance IDs |
-| `GET /incidents`, `GET /incidents/:id` | Staff | Grouped cases |
+| `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Staff | Body carries both grievance IDs |
+| `GET /incidents`, `GET /incidents/:id`, `DELETE /incidents/:id/reports/:grievanceId` | Staff | Grouped reports, and undoing a wrong grouping |
+| `GET /hotspots`, `GET /hotspots/check` | Staff | Recurring problems, and why one place is or is not recurring |
+| `POST /hotspots/scan` | Senior officer, admin | Search now. It also runs every night. |
+| `POST /hotspots/:id/decide` | Supervisor, senior officer | Approve an inspection or dismiss |
 | `POST /tasks/:id/transfers` | Officer | Request a transfer of one task |
 | `GET /alerts`, `POST /alerts/:id/acknowledge` | Supervisor | Escalations |
 | `GET /work-orders`, `POST /work-orders/:id/retry` | Staff | Mock work orders |
-| `GET /reports/overview`, `GET /reports/workload`, `GET /reports/sla` | Supervisor, admin | Dashboards |
+| `GET /reports/performance`, `GET /reports/workload` | Supervisor, senior officer, admin | On-time share, time to fix, disputes and workload |
 
 ### Admin and system
 
@@ -252,6 +256,15 @@ Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 - **Protection only grows.** An update can add review or identity protection to a case and never removes it.
 - **Human transfers survive.** A task that staff moved by hand stays put unless the rule for its department changed.
 - **Verified** against a second implementation on all 24,000 supplied cases with no differences.
+
+## 7B. Hotspots (built)
+
+- Reports of one place and kind of problem are split into occurrences. A new one starts only when the last was repaired and the place then stayed quiet for 30 days. Three occurrences in two years make a hotspot.
+- Water, road and drainage problems count as one kind, because a damaged pipe can cause all three.
+- Each hotspot cites its cases with dates, states what is uncertain and proposes an inspection. A person decides.
+- This is plain code, so the same reports always give the same answer.
+
+**Map positions** are approximate taluka centres in `backend/src/constants/talukas.ts`. They were entered by hand and must be checked against an official map.
 
 ## 8. Agent harness
 
@@ -449,7 +462,7 @@ Each phase ends with something that can be run and tested.
 | **3. Notifications** (done) | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
 | **4. Agent and MCP** (done) | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
 | **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
-| **6. Operations** | Duplicates, incidents, hotspots, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end. The demo check for extension 6 passes. |
+| **6. Operations** (done) | Duplicates, incidents, hotspots, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end. The demo check for extension 6 passes. |
 
 Phase 2 comes before the agent on purpose. The agent then calls a workflow that already works, and the demo still functions if a model provider is down.
 

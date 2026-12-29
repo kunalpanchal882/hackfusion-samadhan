@@ -191,6 +191,20 @@ export const STAFF_MESSAGES = {
       '{{taluka}} मध्ये कोणीतरी अतितातडीची तक्रार सुरू केली आहे, पण पाठवलेली नाही. पाठवेपर्यंत तपशील खाजगी राहील.',
     ],
   ),
+  'hotspots.found': text(
+    [
+      'Recurring problems found',
+      'New places where a problem keeps returning are ready for your review.',
+    ],
+    [
+      'बार-बार होने वाली समस्याएँ मिलीं',
+      'जिन स्थानों पर समस्या बार-बार लौट रही है, वे आपकी समीक्षा के लिए तैयार हैं।',
+    ],
+    [
+      'वारंवार येणाऱ्या समस्या आढळल्या',
+      'जिथे समस्या पुन्हा पुन्हा येत आहे अशी नवीन ठिकाणे तुमच्या पुनरावलोकनासाठी तयार आहेत.',
+    ],
+  ),
   'delivery.failed': text(
     [
       'Messages are failing',

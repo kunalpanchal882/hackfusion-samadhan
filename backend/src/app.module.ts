@@ -8,6 +8,10 @@ import { AuthGuard } from './modules/auth/guards/auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AgentModule } from './modules/agent/agent.module.js';
 import { CasesModule } from './modules/cases/cases.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { HotspotsModule } from './modules/hotspots/hotspots.module.js';
+import { IncidentsModule } from './modules/incidents/incidents.module.js';
+import { InsightsModule } from './modules/insights/insights.module.js';
 import { ClockModule } from './modules/clock/clock.module.js';
 import { CommonModule } from './common/common.module.js';
 import { ConfigModule } from './config/config.module.js';
@@ -40,6 +44,10 @@ import { TasksModule } from './modules/tasks/tasks.module.js';
     AiModule,
     HealthModule,
     NotificationsModule,
+    CatalogModule,
+    HotspotsModule,
+    IncidentsModule,
+    InsightsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: HttpThrottlerGuard },

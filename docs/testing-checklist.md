@@ -69,7 +69,7 @@ Needs the browser page, a microphone and HTTPS or localhost.
 | [ ] | 4. Bad repair | Upload a reused or cropped photo, then one from another place | Marked for review, with the reason |
 | [ ] | 5. Offline | Turn off the network during submission, reconnect, retry | One case, one reference |
 | [ ] | 5. Silence | Resolve a case and move the demo clock by 1, 3 and 7 days | Three reminders. The case stays open. |
-| [ ] | 6. Hotspot | Several reports of one leak, and separate leaks months apart | Only the second is called recurring *(not built yet)* |
+| [ ] | 6. Hotspot | Several reports of one leak, and separate leaks months apart | Only the second is called recurring. Use `GET /hotspots/check` to show why. |
 | [ ] | 7. Escalation | Dispute a resolution, then let the supervisor's deadline pass | Officer to supervisor to senior officer, one timeline, one reference |
 
 ## 6. AI checks after submission
@@ -88,13 +88,20 @@ Needs the browser page, a microphone and HTTPS or localhost.
 - [ ] Try ten honest before and after pairs. Write down any that are called suspicious.
 - [ ] Connect an MCP client with a token from `POST /api/v1/mcp-tokens`. It can prepare a draft and cannot submit it.
 
-## 8. Privacy
+## 8. Map and hotspots
+
+- [ ] The 16 taluka positions in `backend/src/constants/talukas.ts` match an official map
+- [ ] Someone who knows the district checks five proposed hotspots. Are they sensible?
+- [ ] Map totals match the filtered case list
+- [ ] A citizen sees only talukas with three or more problems, and no localities
+
+## 9. Privacy
 
 - [ ] Staff cannot see the citizen's name or phone on a protected case
 - [ ] The Langfuse trace shows no complaint text, name or phone number
 - [ ] The backend log shows no code, phone number or complaint text when real drivers are on
 
-## 9. Language review
+## 10. Language review
 
 - [ ] A native speaker checked the Hindi texts
 - [ ] A native speaker checked the Marathi texts

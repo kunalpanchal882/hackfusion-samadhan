@@ -42,10 +42,25 @@ export class CaseQueriesService {
 
   async list(
     actor: Actor,
-    { filter, cursor, limit }: z.output<typeof listCasesSchema>,
+    {
+      filter,
+      taluka,
+      locality,
+      cursor,
+      limit,
+    }: z.output<typeof listCasesSchema>,
   ): Promise<Page<CaseSummary>> {
     const items = await this.prisma.grievance.findMany({
-      where: { AND: [visibleCases({ actor }), FILTERS[filter]] },
+      where: {
+        AND: [
+          visibleCases({ actor }),
+          FILTERS[filter],
+          { taluka },
+          locality
+            ? { locality: { equals: locality, mode: 'insensitive' } }
+            : {},
+        ],
+      },
       include: summaryInclude,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,

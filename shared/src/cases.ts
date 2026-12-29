@@ -82,6 +82,8 @@ export const uploadSchema = z.object({
 export const listCasesSchema = z.object({
   /** "open" leaves out drafts and finished cases. */
   filter: z.enum(["all", "drafts", "open", "resolved", "closed"]).default("all"),
+  taluka: z.string().optional(),
+  locality: z.string().optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
