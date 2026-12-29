@@ -5,26 +5,15 @@ import {
   otpVerifySchema,
   resetPasswordSchema,
   staffLoginSchema,
-  updateProfileSchema,
   type User,
 } from '@hackfusion/shared';
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Patch,
-  Post,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { AUTH_THROTTLE } from '../../../constants/auth.js';
 import { type Actor, CurrentActor, Public } from '../decorators/actor.js';
 import { OtpService } from '../services/otp.service.js';
-import { ProfileService } from '../services/profile.service.js';
 import { SessionsService } from '../services/sessions.service.js';
 import { StaffAuthService } from '../services/staff-auth.service.js';
 import { toUser } from '../mappers/user.mapper.js';
@@ -35,7 +24,6 @@ export class AuthController {
     private readonly otp: OtpService,
     private readonly staff: StaffAuthService,
     private readonly sessions: SessionsService,
-    private readonly profile: ProfileService,
   ) {}
 
   @Public()
@@ -109,19 +97,5 @@ export class AuthController {
   ): Promise<void> {
     await this.sessions.revoke(actor.sessionId);
     this.sessions.clearCookie(response);
-  }
-
-  @Get('auth/me')
-  me(@CurrentActor() actor: Actor): Promise<User> {
-    return this.profile.get(actor.userId);
-  }
-
-  @Patch('me')
-  updateProfile(
-    @CurrentActor() actor: Actor,
-    @Body({ schema: updateProfileSchema })
-    body: z.output<typeof updateProfileSchema>,
-  ): Promise<User> {
-    return this.profile.update(actor.userId, body);
   }
 }

@@ -70,6 +70,18 @@ export class SessionsService {
     );
   }
 
+  async isActive(sessionId: string): Promise<boolean> {
+    const active = await this.prisma.session.count({
+      where: {
+        id: sessionId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        user: { disabledAt: null },
+      },
+    });
+    return active > 0;
+  }
+
   async revoke(sessionId: string) {
     await this.prisma.session.updateMany({
       where: { id: sessionId, revokedAt: null },

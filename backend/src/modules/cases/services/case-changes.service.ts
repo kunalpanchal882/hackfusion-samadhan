@@ -1,3 +1,4 @@
+import type { Topic } from '../../../constants/notifications/topics.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -70,7 +71,7 @@ export class CaseChangesService {
   async notifyCitizen(
     tx: Tx,
     grievanceId: string,
-    topic: string,
+    topic: Topic,
     key: string,
     variables?: Prisma.InputJsonObject,
   ) {

@@ -885,6 +885,8 @@ model Notification {
   grievanceId      String?
   alertId          String?
   variables        Json
+  /// Set once external deliveries have been created or ruled out.
+  dispatchedAt     DateTime?              @db.Timestamptz(3)
   /// In-app read state. Independent of WhatsApp read receipts.
   readAt           DateTime?              @db.Timestamptz(3)
   createdAt        DateTime               @default(now()) @db.Timestamptz(3)

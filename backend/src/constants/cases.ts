@@ -5,6 +5,15 @@ export const REMINDER_AFTER_MS = [24 * HOUR, 72 * HOUR, 168 * HOUR];
 /** Cases that a person must look at when the citizen misses the first reminder. */
 export const URGENT_PRIORITIES = ['HIGH', 'CRITICAL'];
 
+/**
+ * Danger to people, such as harassment, child safety or exposed wires. These may skip the required
+ * questions, and staff collect the details afterwards.
+ */
+export const VERY_URGENT = 'CRITICAL';
+/** Staff hear about a very urgent draft that stays unsent this long. */
+export const URGENT_DRAFT_AFTER_MS = HOUR / 4;
+export const URGENT_DRAFT_REASON = 'A very urgent draft was not sent';
+
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const MAX_FILES_PER_CASE = 30;
 /** Detected from file content, not from the name or header the client sends. */

@@ -1,0 +1,172 @@
+import { text } from './text.js';
+
+/** Hindi and Marathi need a native speaker's review before public use. */
+export const STAFF_MESSAGES = {
+  'task.assigned': text(
+    [
+      'New task',
+      'A task on case {{ref}} is assigned to you. Case deadline: {{dueDate}}.',
+    ],
+    [
+      'नया कार्य',
+      'केस {{ref}} का एक कार्य आपको सौंपा गया है। केस की अंतिम तिथि: {{dueDate}}।',
+    ],
+    [
+      'नवीन काम',
+      'प्रकरण {{ref}} मधील एक काम तुम्हाला दिले आहे. प्रकरणाची अंतिम तारीख: {{dueDate}}.',
+    ],
+  ),
+  'task.ready': text(
+    [
+      'Task can start',
+      'The work you were waiting for on case {{ref}} is finished.',
+    ],
+    [
+      'कार्य शुरू हो सकता है',
+      'केस {{ref}} में जिस काम की प्रतीक्षा थी, वह पूरा हो गया है।',
+    ],
+    [
+      'काम सुरू करता येईल',
+      'प्रकरण {{ref}} मधील ज्या कामाची वाट पाहत होता ते पूर्ण झाले आहे.',
+    ],
+  ),
+  'transfer.requested': text(
+    [
+      'Transfer needs approval',
+      'An officer asked to transfer a task on case {{ref}}.',
+    ],
+    [
+      'स्थानांतरण की मंज़ूरी चाहिए',
+      'एक अधिकारी ने केस {{ref}} का कार्य स्थानांतरित करने का अनुरोध किया है।',
+    ],
+    [
+      'हस्तांतरणास मंजुरी हवी',
+      'एका अधिकाऱ्याने प्रकरण {{ref}} मधील काम हस्तांतरित करण्याची विनंती केली आहे.',
+    ],
+  ),
+  'transfer.decided': text(
+    ['Transfer decided', 'Your transfer request on case {{ref}} was decided.'],
+    [
+      'स्थानांतरण पर निर्णय',
+      'केस {{ref}} पर आपके स्थानांतरण अनुरोध का निर्णय हो गया है।',
+    ],
+    [
+      'हस्तांतरणावर निर्णय',
+      'प्रकरण {{ref}} वरील तुमच्या हस्तांतरण विनंतीवर निर्णय झाला आहे.',
+    ],
+  ),
+  'transfer.loop': text(
+    [
+      'Decision needed: transfer loop',
+      'Departments keep returning a task on case {{ref}}. Choose who must do it.',
+    ],
+    [
+      'निर्णय चाहिए: बार-बार स्थानांतरण',
+      'विभाग केस {{ref}} का कार्य लौटा रहे हैं। तय करें कि इसे कौन करेगा।',
+    ],
+    [
+      'निर्णय हवा: वारंवार हस्तांतरण',
+      'विभाग प्रकरण {{ref}} मधील काम परत करत आहेत. ते कोण करेल ते ठरवा.',
+    ],
+  ),
+  'senior-officer.missing': text(
+    [
+      'No senior officer available',
+      'A transfer loop on case {{ref}} needs a senior officer, but none is active.',
+    ],
+    [
+      'कोई वरिष्ठ अधिकारी उपलब्ध नहीं',
+      'केस {{ref}} के लिए वरिष्ठ अधिकारी चाहिए, पर कोई सक्रिय नहीं है।',
+    ],
+    [
+      'वरिष्ठ अधिकारी उपलब्ध नाही',
+      'प्रकरण {{ref}} साठी वरिष्ठ अधिकारी हवा आहे, पण कोणीही सक्रिय नाही.',
+    ],
+  ),
+  'case.escalated-to-you': text(
+    [
+      'Case escalated to you',
+      'You are now responsible for case {{ref}}. Deadline: {{dueDate}}.',
+    ],
+    [
+      'केस आपको भेजा गया',
+      'अब केस {{ref}} की ज़िम्मेदारी आपकी है। अंतिम तिथि: {{dueDate}}।',
+    ],
+    [
+      'प्रकरण तुमच्याकडे पाठवले',
+      'आता प्रकरण {{ref}} ची जबाबदारी तुमची आहे. अंतिम तारीख: {{dueDate}}.',
+    ],
+  ),
+  'case.intervention': text(
+    [
+      'Case needs intervention',
+      'Case {{ref}} was not settled at its current level. A person must step in.',
+    ],
+    [
+      'केस में हस्तक्षेप चाहिए',
+      'केस {{ref}} मौजूदा स्तर पर हल नहीं हुआ। किसी को हस्तक्षेप करना होगा।',
+    ],
+    [
+      'प्रकरणात हस्तक्षेप हवा',
+      'प्रकरण {{ref}} सध्याच्या स्तरावर सुटले नाही. कोणीतरी हस्तक्षेप करायला हवा.',
+    ],
+  ),
+  'case.disputed': text(
+    [
+      'Citizen disputed the fix',
+      'The citizen says the problem in case {{ref}} continues. Work must restart.',
+    ],
+    [
+      'नागरिक ने समाधान अस्वीकार किया',
+      'नागरिक के अनुसार केस {{ref}} की समस्या बनी हुई है। काम फिर शुरू करें।',
+    ],
+    [
+      'नागरिकाने उपाय नाकारला',
+      'नागरिकाच्या मते प्रकरण {{ref}} ची समस्या कायम आहे. काम पुन्हा सुरू करा.',
+    ],
+  ),
+  'case.citizen-silent': text(
+    [
+      'No reply on an urgent case',
+      'The citizen has not replied on case {{ref}}. Please check it.',
+    ],
+    [
+      'ज़रूरी केस पर उत्तर नहीं',
+      'केस {{ref}} पर नागरिक ने उत्तर नहीं दिया है। कृपया जाँच करें।',
+    ],
+    [
+      'तातडीच्या प्रकरणावर उत्तर नाही',
+      'प्रकरण {{ref}} वर नागरिकाने उत्तर दिलेले नाही. कृपया तपासा.',
+    ],
+  ),
+  'details.received': text(
+    ['Details received', 'The citizen added details to case {{ref}}.'],
+    ['जानकारी मिली', 'नागरिक ने केस {{ref}} में जानकारी जोड़ी है।'],
+    ['माहिती मिळाली', 'नागरिकाने प्रकरण {{ref}} मध्ये माहिती दिली आहे.'],
+  ),
+  'draft.very-urgent': text(
+    [
+      'Very urgent complaint not sent',
+      'Someone in {{taluka}} started a very urgent complaint and has not sent it. The details stay private until they do.',
+    ],
+    [
+      'अति आवश्यक शिकायत भेजी नहीं गई',
+      '{{taluka}} में किसी ने अति आवश्यक शिकायत शुरू की है, पर भेजी नहीं। भेजने तक विवरण निजी रहेगा।',
+    ],
+    [
+      'अतितातडीची तक्रार पाठवलेली नाही',
+      '{{taluka}} मध्ये कोणीतरी अतितातडीची तक्रार सुरू केली आहे, पण पाठवलेली नाही. पाठवेपर्यंत तपशील खाजगी राहील.',
+    ],
+  ),
+  'delivery.failed': text(
+    [
+      'Messages are failing',
+      'Some messages could not be sent. Check the failed deliveries list.',
+    ],
+    ['संदेश नहीं भेजे जा रहे', 'कुछ संदेश नहीं भेजे जा सके। असफल संदेशों की सूची देखें।'],
+    [
+      'संदेश पाठवले जात नाहीत',
+      'काही संदेश पाठवता आले नाहीत. अयशस्वी संदेशांची यादी पाहा.',
+    ],
+  ),
+};

@@ -10,18 +10,18 @@ How to build the Samadhan backend described in [PROJECT.md](../PROJECT.md): REST
 | Agent model | OpenAI by default, switchable by environment variable. Embeddings stay on Gemini (`gemini-embedding-2`, 1,536 dimensions). |
 | Real integrations | WhatsApp (Baileys), phone (Vapi), SMS for sign-in codes and citizen updates (Twilio), email for staff and citizens (EmailJS) |
 | Notification routing | Citizens always get in-app updates and choose any of WhatsApp, SMS and email. Staff get in-app and email. |
-| Realtime | Server-sent events (SSE) from an in-process event bus. No Redis. |
+| Realtime | Server-sent events (SSE), triggered by PostgreSQL `LISTEN`/`NOTIFY`. No Redis. |
 | Background jobs | Postgres tables polled by the backend. No queue server. |
 | Prompts | All in `backend/src/constants/prompts/` |
 
-The no-Redis choice assumes **one backend process**. A second instance would need a shared event bus, and only one process may hold the WhatsApp socket.
+Live updates and message sending work with several backend processes. The rate limits and demo clock are per process, and only one process may hold the WhatsApp socket.
 
 ## 2. Current state
 
-- The Prisma schema has 44 models. Four migrations create them.
+- The Prisma schema has 44 models. Five migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0, 1, 2A and 2B are built and tested. The starter `/users` routes and page are gone.
+- Phases 0 to 3 are built and tested. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -93,9 +93,7 @@ flowchart LR
   SVC --> DB[("PostgreSQL + pgvector")]
   DB --> WK["Workers · agent runs, deliveries, work orders, SLA"]
   WK --> OUT["WhatsApp · email · mock webhook"]
-  SVC --> BUS["In-process event bus"]
-  WK --> BUS
-  BUS --> SSE
+  DB -->|LISTEN / NOTIFY| SSE
 ```
 
 **Core rule.** Controllers, MCP tools and agent tools contain no business logic. Each builds an `ActorContext` (user, role, department, channel, conversation) and calls the same service. The service enforces permission, row scope and state rules, so no channel can bypass them.
@@ -106,7 +104,7 @@ WhatsApp does not go through MCP. Its socket runs inside the backend, so it call
 
 The structure and coding rules are in [backend/AGENTS.md](../backend/AGENTS.md). Lint enforces the size limits and import directions.
 
-Features still to add under `src/modules/`: `notifications`, `agent`, `mcp`, `incidents`, `map` and `reports`. New providers go under `src/integrations/`: `whatsapp`, `vapi` and `openai-live`.
+Features still to add under `src/modules/`: `agent`, `mcp`, `incidents`, `map` and `reports`. New providers go under `src/integrations/`: `whatsapp`, `vapi` and `openai-live`.
 
 Each prompt file exports a `version` string. The version is saved in `AgentStep.input`, so any past decision can be traced to its exact prompt.
 
@@ -174,10 +172,11 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 
 | Method and path | Purpose |
 |---|---|
-| `GET /notifications?filter=all\|unread`, `GET /notifications/unread-count` | Inbox |
+| `GET /notifications?filter=all\|unread` | Inbox, in the reader's language |
 | `POST /notifications/:id/read`, `POST /notifications/read-all` | Mark read |
-| `GET /notifications/stream` | SSE |
-| `GET /notification-preferences`, `PUT /notification-preferences` | Consent by topic and channel |
+| `GET /notifications/stream` | SSE. Sends the unread count on connect and after every change. |
+| `GET /notification-preferences`, `PUT /notification-preferences` | Citizen: choose WhatsApp, SMS or email |
+| `POST /me/email`, `POST /me/email/confirm` | Citizen: add and confirm an email address |
 
 ### Staff
 
@@ -348,7 +347,8 @@ One `transition()` function owns every change. In a single transaction it checks
 
 - **Drafts never expire.** The citizen can resume at any time and gets reminders after 1, 3 and 7 days.
 - **Guests** can draft before sign-in. Verifying a phone on the same device moves the draft to their account.
-- **Missing answers block every submission**, urgent or not. The draft is kept. New questions from a later policy or a corrected category are asked without stopping a submitted case.
+- **Missing answers block a submission**, except in very urgent categories. Those are the ones the policy marks `CRITICAL`: they go through at once and staff collect the details later. The draft is always kept.
+- **Unsent very urgent drafts** alert the department's supervisors once after 15 minutes. The alert names only the taluka. New questions from a later policy or a corrected category are asked without stopping a submitted case.
 - **Silence never closes a case.** It stays `RESOLVED`. High-priority, critical and sensitive cases are flagged to staff after the first reminder.
 - **Sensitive cases need review first.** No department starts work before an officer in the lead department reviews the case.
 - **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. After a dispute, the lead task reopens and a new "after" photo is needed.
@@ -361,9 +361,9 @@ WhatsApp and voice confirmations will use `ConfirmationRequest` and call the sam
 
 ### Flow
 
-1. The business transaction inserts one `Notification` per recipient and event, plus a `NotificationDelivery` per allowed external channel.
-2. After commit, the event bus publishes the notification ID and SSE pushes it.
-3. A worker polls every 2 seconds with `FOR UPDATE SKIP LOCKED`, takes a lease, rechecks consent and sends.
+1. The business transaction inserts one `Notification` per recipient and event.
+2. When it commits, PostgreSQL wakes the live stream, which sends the new unread count.
+3. Every 2 seconds a worker turns new notifications into one `NotificationDelivery` per chosen channel. It then takes a lease, rechecks consent and destination, and sends.
 4. Failures retry at 30 seconds, 2 minutes, 10 minutes and 1 hour, then become `FAILED` for an admin to retry.
 
 A crash after sending but before saving can cause a second send. The delivery ID is passed as an idempotency key where the provider supports one.
@@ -400,7 +400,7 @@ All external channels implement one interface: `send(delivery): Promise<{ provid
 ### SSE
 
 - `GET /notifications/stream`, authenticated by the session cookie.
-- Events: `notification.created`, `notification.read`, `grievance.updated`, `alert.raised`. Payloads carry IDs and safe text only.
+- One event, `inbox`, with the unread count. It carries no text.
 - A comment every 25 seconds keeps the connection open.
 - On connect and on every reconnect, the client refetches the unread count and first page. The database is the source of truth, so a missed event loses nothing.
 - The session is rechecked at each heartbeat. A revoked session closes the stream.
@@ -426,7 +426,7 @@ Each phase ends with something that can be run and tested.
 | **1. Access** (done) | OTP, staff login, sessions, role guard, row scope, admin users | Role and scope tests pass, and OTP replay and guess limits are enforced |
 | **2A. Policy and tasks** (done) | Live policy versions, department tasks, loop stopping, senior officer role, demo clock | Demo checks for extensions 1 and 3 pass |
 | **2B. Core case flow** (done) | Conversations, drafts, answers, confirmation, state machine, attachments, resolution, dispute, escalation, retry-safe submission, reminders | Demo checks for extensions 5 and 7 pass through REST with no AI |
-| **3. Notifications** | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
+| **3. Notifications** (done) | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
 | **4. Agent and MCP** | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
 | **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |
 | **6. Operations** | Duplicates, incidents, hotspots, map, reports, admin screens' endpoints | The three-reporter pipeline scenario runs end to end. The demo check for extension 6 passes. |

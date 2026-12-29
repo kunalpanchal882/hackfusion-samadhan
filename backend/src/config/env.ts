@@ -32,6 +32,9 @@ const envSchema = z
     TWILIO_FROM: z.string().optional(),
     TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
 
+    /** `off` hides the channel. The real connection comes with the WhatsApp phase. */
+    WHATSAPP_DRIVER: z.enum(['off', 'mock']).default('mock'),
+
     EMAIL_DRIVER: z.enum(['mock', 'emailjs']).default('mock'),
     EMAILJS_SERVICE_ID: z.string().optional(),
     EMAILJS_TEMPLATE_ID: z.string().optional(),
@@ -76,7 +79,11 @@ const envSchema = z
     }
     // The mock drivers print sign-in codes and reset links to the log.
     if (env.NODE_ENV === 'production') {
-      for (const key of ['SMS_DRIVER', 'EMAIL_DRIVER'] as const) {
+      for (const key of [
+        'SMS_DRIVER',
+        'EMAIL_DRIVER',
+        'WHATSAPP_DRIVER',
+      ] as const) {
         if (env[key] === 'mock') {
           ctx.addIssue({
             code: 'custom',

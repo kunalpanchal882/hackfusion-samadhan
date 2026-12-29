@@ -12,6 +12,7 @@ import { CommonModule } from './common/common.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { DEFAULT_THROTTLE } from './constants/auth.js';
 import { MessagingModule } from './integrations/messaging.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PolicyModule } from './modules/policy/policy.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
@@ -31,6 +32,7 @@ import { TasksModule } from './modules/tasks/tasks.module.js';
     TasksModule,
     CasesModule,
     HealthModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

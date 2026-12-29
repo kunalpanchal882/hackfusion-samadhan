@@ -1,0 +1,137 @@
+import { text } from './text.js';
+
+/** Hindi and Marathi need a native speaker's review before public use. */
+export const CITIZEN_MESSAGES = {
+  'case.registered': text(
+    [
+      'Complaint registered',
+      'Complaint {{ref}} is registered with {{department}}. Target date: {{dueDate}}.',
+    ],
+    [
+      'शिकायत दर्ज हुई',
+      'शिकायत {{ref}} {{department}} में दर्ज हो गई है। लक्ष्य तिथि: {{dueDate}}।',
+    ],
+    [
+      'तक्रार नोंदवली',
+      'तक्रार {{ref}} {{department}} कडे नोंदवली आहे. अपेक्षित तारीख: {{dueDate}}.',
+    ],
+  ),
+  'case.progress': text(
+    ['New update', 'There is a new update on complaint {{ref}}.'],
+    ['नई जानकारी', 'शिकायत {{ref}} पर नई जानकारी है।'],
+    ['नवीन माहिती', 'तक्रार {{ref}} बाबत नवीन माहिती आहे.'],
+  ),
+  'case.escalated': text(
+    [
+      'Sent for senior follow-up',
+      'Complaint {{ref}} was sent to a higher officer. Your reference stays the same.',
+    ],
+    [
+      'वरिष्ठ अधिकारी को भेजी गई',
+      'शिकायत {{ref}} वरिष्ठ अधिकारी को भेजी गई है। आपका संदर्भ क्रमांक वही रहेगा।',
+    ],
+    [
+      'वरिष्ठ अधिकाऱ्याकडे पाठवली',
+      'तक्रार {{ref}} वरिष्ठ अधिकाऱ्याकडे पाठवली आहे. तुमचा संदर्भ क्रमांक तोच राहील.',
+    ],
+  ),
+  'case.resolved': text(
+    [
+      'Is the problem fixed?',
+      'The department reports complaint {{ref}} as fixed. Please accept it, or tell us if the problem continues.',
+    ],
+    [
+      'क्या समस्या हल हो गई?',
+      'विभाग के अनुसार शिकायत {{ref}} हल हो गई है। कृपया स्वीकार करें, या समस्या बनी हो तो बताएं।',
+    ],
+    [
+      'समस्या सुटली का?',
+      'विभागाच्या मते तक्रार {{ref}} सोडवली आहे. कृपया मान्य करा, किंवा समस्या कायम असल्यास कळवा.',
+    ],
+  ),
+  'case.closed': text(
+    [
+      'Complaint closed',
+      'Complaint {{ref}} is closed after your confirmation.',
+    ],
+    ['शिकायत बंद हुई', 'आपकी पुष्टि के बाद शिकायत {{ref}} बंद कर दी गई है।'],
+    ['तक्रार बंद झाली', 'तुमच्या पुष्टीनंतर तक्रार {{ref}} बंद केली आहे.'],
+  ),
+  'case.reopened': text(
+    [
+      'Complaint reopened',
+      'Complaint {{ref}} is open again and was sent to a higher officer.',
+    ],
+    [
+      'शिकायत फिर से खोली गई',
+      'शिकायत {{ref}} फिर से खोली गई है और वरिष्ठ अधिकारी को भेजी गई है।',
+    ],
+    [
+      'तक्रार पुन्हा उघडली',
+      'तक्रार {{ref}} पुन्हा उघडली असून वरिष्ठ अधिकाऱ्याकडे पाठवली आहे.',
+    ],
+  ),
+  'details.requested': text(
+    [
+      'We need more details',
+      'Complaint {{ref}} needs a few more details. It stays registered while you reply.',
+    ],
+    [
+      'कुछ और जानकारी चाहिए',
+      'शिकायत {{ref}} के लिए कुछ और जानकारी चाहिए। आपकी शिकायत दर्ज रहेगी।',
+    ],
+    [
+      'आणखी माहिती हवी आहे',
+      'तक्रार {{ref}} साठी आणखी माहिती हवी आहे. तुमची तक्रार नोंदलेली राहील.',
+    ],
+  ),
+  'reminder.details': text(
+    [
+      'Reminder: details needed',
+      'We are still waiting for details on complaint {{ref}}.',
+    ],
+    [
+      'याद दिलाना: जानकारी चाहिए',
+      'शिकायत {{ref}} के लिए हमें अब भी जानकारी चाहिए।',
+    ],
+    ['आठवण: माहिती हवी आहे', 'तक्रार {{ref}} साठी आम्हाला अजूनही माहिती हवी आहे.'],
+  ),
+  'reminder.resolution': text(
+    [
+      'Reminder: please confirm',
+      'Is the problem in complaint {{ref}} fixed? It stays open for your reply.',
+    ],
+    [
+      'याद दिलाना: कृपया पुष्टि करें',
+      'क्या शिकायत {{ref}} की समस्या हल हो गई? हम आपके उत्तर की प्रतीक्षा कर रहे हैं।',
+    ],
+    [
+      'आठवण: कृपया पुष्टी करा',
+      'तक्रार {{ref}} ची समस्या सुटली का? आम्ही तुमच्या उत्तराची वाट पाहत आहोत.',
+    ],
+  ),
+  'reminder.draft': text(
+    [
+      'Your complaint is not sent yet',
+      'Your draft is saved. Open it to finish and send it.',
+    ],
+    [
+      'आपकी शिकायत अभी भेजी नहीं गई',
+      'आपका मसौदा सुरक्षित है। पूरा करके भेजने के लिए इसे खोलें।',
+    ],
+    [
+      'तुमची तक्रार अजून पाठवलेली नाही',
+      'तुमचा मसुदा जतन केला आहे. पूर्ण करून पाठवण्यासाठी तो उघडा.',
+    ],
+  ),
+};
+
+/** Replaces every external message about a protected case. Reveals nothing about it. */
+export const PRIVATE_MESSAGE = text(
+  [
+    'Private update',
+    'You have a private update from Samadhan. Sign in to read it.',
+  ],
+  ['निजी सूचना', 'समाधान से आपके लिए एक निजी सूचना है। पढ़ने के लिए साइन इन करें।'],
+  ['खाजगी सूचना', 'समाधानकडून तुमच्यासाठी खाजगी सूचना आहे. वाचण्यासाठी साइन इन करा.'],
+);

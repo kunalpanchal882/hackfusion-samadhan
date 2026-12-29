@@ -237,43 +237,21 @@ describe('Complaint from draft to closure (e2e)', () => {
       });
     });
 
-    it('holds even an urgent case until every answer is given, then protects it', async () => {
+    it('sends a very urgent case at once, asks for details later and protects it', async () => {
       const item = await draft({
         categoryId: 'C017',
         description: 'Harassment near the stop. Call me on 98765 43210.',
         answers: {},
       });
-      const blocked = await post(citizen, `/grievances/${item.id}/submit`, {
-        draftVersion: 1,
-      }).expect(409);
-      expect((blocked.body as { message: string }).message).toMatch(
-        /^Answer these questions first: /,
-      );
-      expect((await load(citizen, item.id)).status).toBe('DRAFT');
-
-      const answers = Object.fromEntries(
-        item.openQuestions.map((q) => [
-          q.fieldId,
-          {
-            TEXT: 'Bus stop',
-            INTEGER: q.min,
-            BOOLEAN: true,
-            ENUM: q.options[0],
-          }[q.type],
-        ]),
-      );
-      await http()
-        .patch(`${API}/grievances/${item.id}/draft`)
-        .set('Cookie', citizen.cookie)
-        .send({ answers })
-        .expect(200);
       const sent = await post(citizen, `/grievances/${item.id}/submit`, {
-        draftVersion: 2,
+        draftVersion: 1,
       }).expect(200);
       expect(sent.body).toMatchObject({
         status: 'HUMAN_REVIEW',
         identityProtected: true,
       });
+      expect((sent.body as CaseDetail).openQuestions).toHaveLength(2);
+      expect(await told(citizen, 'details.requested', item.id)).toBe(1);
 
       const { department } = sent.body as CaseDetail;
       const cell = await signedIn(ctx.app, 'OFFICER', department!.id);
@@ -297,6 +275,55 @@ describe('Complaint from draft to closure (e2e)', () => {
         note: 'Reviewed in private',
       }).expect(200);
       await post(lead, `/tasks/${task.id}/start`).expect(200);
+    });
+
+    it('still holds a sensitive case that is not very urgent', async () => {
+      const { id } = await draft({ categoryId: 'C019', answers: {} });
+      await post(citizen, `/grievances/${id}/submit`, {
+        draftVersion: 1,
+      }).expect(409);
+    });
+
+    it('alerts staff once about a very urgent draft, without its content', async () => {
+      const item = await draft({
+        categoryId: 'C010',
+        taluka: 'Umri',
+        description: 'A live wire is hanging near the school gate.',
+        answers: {},
+      });
+      const { departmentId } = await ctx.prisma.policyCategory.findFirstOrThrow(
+        { where: { versionId: 'V4', categoryId: 'C010' } },
+      );
+      const local = await ctx.prisma.policyLocalRule.findFirst({
+        where: { versionId: 'V4', categoryId: 'C010', taluka: 'Umri' },
+      });
+      const boss = await signedIn(
+        ctx.app,
+        'SUPERVISOR',
+        local?.departmentId ?? departmentId,
+      );
+      await advance(10 * 60_000);
+      await runChecks();
+      const alerts = () =>
+        ctx.prisma.notification.findMany({
+          where: { recipientId: boss.user.id, topic: 'draft.very-urgent' },
+        });
+      expect(await alerts()).toHaveLength(0);
+      await advance(10 * 60_000);
+      await runChecks();
+      await runChecks();
+      expect(await alerts()).toMatchObject([
+        { grievanceId: null, variables: { taluka: 'Umri' } },
+      ]);
+      await http()
+        .get(`${API}/grievances/${item.id}`)
+        .set('Cookie', boss.cookie)
+        .expect(404);
+      expect(await told(citizen, 'reminder.draft', item.id)).toBe(1);
+      await post(citizen, `/grievances/${item.id}/submit`, {
+        draftVersion: 1,
+      }).expect(200);
+      expect((await load(boss, item.id)).staff!.attentionReason).toBeNull();
     });
 
     it('lets staff correct the category before work starts', async () => {

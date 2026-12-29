@@ -21,3 +21,8 @@ export const staffInviteEmail = (link: string) => ({
   subject: 'Your Samadhan staff account',
   message: `An administrator created a staff account for you. Use this link to set your password. It works once and expires in 72 hours.\n\n${link}`,
 });
+
+export const confirmEmail = (link: string) => ({
+  subject: 'Confirm your email for Samadhan updates',
+  message: `Use this link to confirm your email address. It works once and expires in 24 hours.\n\n${link}\n\nIf you did not ask for this, ignore this email.`,
+});

@@ -6,7 +6,9 @@ import type { Env } from '../../../config/env.js';
 import {
   REMINDER_AFTER_MS,
   SILENT_REASON,
+  URGENT_DRAFT_AFTER_MS,
   URGENT_PRIORITIES,
+  VERY_URGENT,
 } from '../../../constants/cases.js';
 import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
 import type { PolicyRules } from '../../policy/domain/policy-rules.js';
@@ -16,6 +18,7 @@ import { activeStaff, citizenOf } from '../../case-core/assignment.js';
 import { FINISHED_CASE, isFinished } from '../../case-core/case-status.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { notify } from '../../case-core/case-events.js';
+import { UrgentDraftsService } from './urgent-drafts.service.js';
 import { EscalationService } from './escalation.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -30,6 +33,7 @@ export class DeadlineChecksService {
     private readonly prisma: PrismaService,
     private readonly policy: PolicyService,
     private readonly escalation: EscalationService,
+    private readonly urgentDrafts: UrgentDraftsService,
     private readonly clock: ClockService,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -71,7 +75,21 @@ export class DeadlineChecksService {
       },
       select: { id: true },
     });
+    const unsent = await this.prisma.grievance.findMany({
+      where: {
+        status: 'DRAFT',
+        attentionFlaggedAt: null,
+        category: { defaultPriority: VERY_URGENT, active: true },
+        replyRequestedAt: {
+          lte: new Date(now.getTime() - URGENT_DRAFT_AFTER_MS),
+        },
+      },
+      select: { id: true },
+    });
     return {
+      urgentDrafts: await this.each(unsent, (tx, rules, item) =>
+        this.urgentDrafts.alert(tx, rules, item, now),
+      ),
       escalated: await this.each(late, (tx, rules, item) =>
         this.missedDeadline(tx, rules, item, now),
       ),

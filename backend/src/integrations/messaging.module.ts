@@ -6,6 +6,11 @@ import {
   EmailSender,
   MockEmailSender,
 } from './email/email.sender.js';
+import {
+  DisabledWhatsAppSender,
+  MockWhatsAppSender,
+  WhatsAppSender,
+} from './whatsapp/whatsapp.sender.js';
 import { MockSmsSender, SmsSender, TwilioSmsSender } from './sms/sms.sender.js';
 
 @Global()
@@ -27,7 +32,15 @@ import { MockSmsSender, SmsSender, TwilioSmsSender } from './sms/sms.sender.js';
           ? new EmailJsSender(env)
           : new MockEmailSender(),
     },
+    {
+      provide: WhatsAppSender,
+      inject: [ENV],
+      useFactory: (env: Env) =>
+        env.WHATSAPP_DRIVER === 'mock'
+          ? new MockWhatsAppSender()
+          : new DisabledWhatsAppSender(),
+    },
   ],
-  exports: [SmsSender, EmailSender],
+  exports: [SmsSender, EmailSender, WhatsAppSender],
 })
 export class MessagingModule {}

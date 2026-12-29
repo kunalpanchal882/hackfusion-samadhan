@@ -1,6 +1,6 @@
 import type { CaseDetail } from '@hackfusion/shared';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { SILENT_REASON } from '../../../constants/cases.js';
+import { SILENT_REASON, VERY_URGENT } from '../../../constants/cases.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { pickDutyOfficer } from '../../case-core/assignment.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
@@ -59,8 +59,8 @@ export class SubmissionService {
         policy.questions,
         item.answers as Answers,
       );
-      // No exceptions, not even for urgent cases. The draft is kept, so nothing is lost.
-      if (missingDetails.length > 0) {
+      const veryUrgent = policy.category.defaultPriority === VERY_URGENT;
+      if (missingDetails.length > 0 && !veryUrgent) {
         throw new ConflictException(
           `Answer these questions first: ${missingDetails.join(', ')}`,
         );
@@ -86,6 +86,9 @@ export class SubmissionService {
           reviewRequired: policy.reviewRequired,
           ...policyTerms(rules, policy, now),
           ...awaitReply(missingDetails, now),
+          // Clears the alert about an unsent draft.
+          attentionFlaggedAt: null,
+          attentionReason: null,
         },
       });
       await this.planning.openPrimaryTask(tx, id);
@@ -95,6 +98,14 @@ export class SubmissionService {
         key: id,
         grievanceId: id,
       });
+      if (missingDetails.length > 0) {
+        await notify(tx, [actor.userId], {
+          topic: 'details.requested',
+          key: `submission:${id}`,
+          grievanceId: id,
+          variables: { fields: missingDetails },
+        });
+      }
       await this.changes.audit(tx, actor, 'CASE_SUBMITTED', id, {
         draftVersion,
       });

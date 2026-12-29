@@ -1,3 +1,4 @@
+import type { Topic } from '../../constants/notifications/topics.js';
 import type { Grievance, Prisma } from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/decorators/actor.js';
 
@@ -7,19 +8,20 @@ type Tx = Prisma.TransactionClient;
  * Adds in-app notifications in the same transaction as the change. Repeating an event for the
  * same person has no effect. Never put complaint text or identity details in `variables`.
  */
-export function notify(
+export async function notify(
   tx: Tx,
   recipientIds: string[],
   event: {
-    topic: string;
+    topic: Topic;
     key: string;
-    grievanceId: string;
+    grievanceId?: string;
     variables?: Prisma.InputJsonObject;
   },
 ) {
-  return tx.notification.createMany({
+  const recipients = [...new Set(recipientIds)];
+  await tx.notification.createMany({
     skipDuplicates: true,
-    data: [...new Set(recipientIds)].map((recipientId) => ({
+    data: recipients.map((recipientId) => ({
       recipientId,
       topic: event.topic,
       deduplicationKey: event.key,
@@ -27,6 +29,16 @@ export function notify(
       variables: event.variables ?? {},
     })),
   });
+  await announceInbox(tx, recipients);
+}
+
+export const INBOX_CHANNEL = 'inbox_changed';
+
+/** Wakes open browsers once this transaction commits. A rollback cancels it. */
+export async function announceInbox(tx: Tx, userIds: string[]) {
+  for (const userId of userIds) {
+    await tx.$executeRaw`SELECT pg_notify(${INBOX_CHANNEL}, ${userId})`;
+  }
 }
 
 /** Queues one mock webhook call. The key is unique, so a repeat never creates a second order. */

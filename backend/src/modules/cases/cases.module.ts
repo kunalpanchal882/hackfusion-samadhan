@@ -19,6 +19,7 @@ import { DraftsService } from './services/drafts.service.js';
 import { EscalationService } from './services/escalation.service.js';
 import { ResolutionsService } from './services/resolutions.service.js';
 import { SubmissionService } from './services/submission.service.js';
+import { UrgentDraftsService } from './services/urgent-drafts.service.js';
 
 @Module({
   imports: [AuthModule, PolicyModule, TasksModule],
@@ -42,6 +43,7 @@ import { SubmissionService } from './services/submission.service.js';
     FileStorage,
     ResolutionsService,
     SubmissionService,
+    UrgentDraftsService,
   ],
 })
 export class CasesModule {}
