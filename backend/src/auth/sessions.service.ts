@@ -5,6 +5,7 @@ import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import {
   CITIZEN_SESSION_MS,
+  GUEST_COOKIE,
   SESSION_COOKIE,
   STAFF_SESSION_MS,
 } from '../constants/auth.js';
@@ -92,6 +93,22 @@ export class SessionsService {
 
   clearCookie(response: Response) {
     response.clearCookie(SESSION_COOKIE, this.cookieOptions());
+  }
+
+  guestTokenHash(request: Request): string | null {
+    const token = readCookie(request, GUEST_COOKIE);
+    return token ? this.crypto.hashToken(token) : null;
+  }
+
+  setGuestCookie(response: Response, token: string) {
+    response.cookie(GUEST_COOKIE, token, {
+      ...this.cookieOptions(),
+      maxAge: CITIZEN_SESSION_MS,
+    });
+  }
+
+  clearGuestCookie(response: Response) {
+    response.clearCookie(GUEST_COOKIE, this.cookieOptions());
   }
 
   private cookieOptions(): CookieOptions {

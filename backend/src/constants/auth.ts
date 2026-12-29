@@ -2,6 +2,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
 export const SESSION_COOKIE = 'samadhan_session';
+/** Lets someone start a complaint before they verify a phone. */
+export const GUEST_COOKIE = 'samadhan_guest';
 export const CITIZEN_SESSION_MS = 14 * 24 * HOUR;
 export const STAFF_SESSION_MS = 12 * HOUR;
 

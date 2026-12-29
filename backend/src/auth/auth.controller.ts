@@ -15,10 +15,11 @@ import {
   HttpCode,
   Patch,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { AUTH_THROTTLE } from '../constants/auth.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -53,10 +54,15 @@ export class AuthController {
   @Post('auth/otp/verify')
   async verifyOtp(
     @Body({ schema: otpVerifySchema }) body: z.output<typeof otpVerifySchema>,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<User> {
-    const { user, session } = await this.otp.verify(body);
+    const { user, session } = await this.otp.verify(
+      body,
+      this.sessions.guestTokenHash(request),
+    );
     this.sessions.setCookie(response, session);
+    this.sessions.clearGuestCookie(response);
     return toUser(user);
   }
 

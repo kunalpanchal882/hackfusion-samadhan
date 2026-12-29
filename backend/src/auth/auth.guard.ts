@@ -10,7 +10,12 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
-import { IS_PUBLIC, type RequestWithActor, ROLES } from './actor.js';
+import {
+  ALLOWS_GUEST,
+  IS_PUBLIC,
+  type RequestWithActor,
+  ROLES,
+} from './actor.js';
 import { SessionsService } from './sessions.service.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -42,7 +47,13 @@ export class AuthGuard implements CanActivate {
     }
 
     const actor = await this.sessions.resolve(request);
-    if (!actor) throw new UnauthorizedException('Sign in to continue');
+    if (!actor) {
+      if (this.reflector.getAllAndOverride<boolean>(ALLOWS_GUEST, targets)) {
+        request.guestTokenHash = this.sessions.guestTokenHash(request);
+        return true;
+      }
+      throw new UnauthorizedException('Sign in to continue');
+    }
     request.actor = actor;
 
     const roles = this.reflector.getAllAndOverride<UserRole[]>(ROLES, targets);

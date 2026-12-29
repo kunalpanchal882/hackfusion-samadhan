@@ -413,6 +413,10 @@ model Grievance {
   escalationOwnerId     String?
   /// Timer for the current level. dueAt stays counted from the original submission.
   escalationDueAt       DateTime?                    @db.Timestamptz(3)
+  /// Start of the current wait for the citizen: an unfinished draft, missing details or an
+  /// unanswered resolution. Silence only triggers reminders. It never closes a ticket.
+  replyRequestedAt      DateTime?                    @db.Timestamptz(3)
+  replyReminders        Int                          @default(0)
   /// Set when an urgent reply is missing or the senior officer misses the deadline.
   attentionFlaggedAt    DateTime?                    @db.Timestamptz(3)
   attentionReason       String?
@@ -426,6 +430,7 @@ model Grievance {
   @@index([departmentId, status, dueAt])
   @@index([escalationLevel, escalationDueAt])
   @@index([escalationOwnerId])
+  @@index([replyRequestedAt])
   @@index([assigneeId, status])
   @@index([status, dueAt])
   @@index([categoryId, taluka, submittedAt])

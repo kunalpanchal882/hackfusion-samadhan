@@ -18,10 +18,10 @@ The no-Redis choice assumes **one backend process**. A second instance would nee
 
 ## 2. Current state
 
-- The Prisma schema has 44 models. Three migrations create them.
+- The Prisma schema has 44 models. Four migrations create them.
 - `docker-compose.yml` uses `pgvector/pgvector:pg17`, which includes pgvector.
 - The three datasets (20 departments, 30 categories, 800 historical cases) are in `backend/prisma/data/`. `bun run db:seed` loads them and can be repeated safely.
-- Phases 0, 1 and 2A are built and tested. The starter `/users` routes and page are gone.
+- Phases 0, 1, 2A and 2B are built and tested. The starter `/users` routes and page are gone.
 - SMS and email use mock drivers until the provider keys are in `backend/.env`.
 
 ## 3. Schema changes
@@ -173,17 +173,19 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /auth/staff/login`, `POST /auth/logout`, `GET /auth/me` | Staff sign-in and session |
 | `POST /auth/password/forgot`, `POST /auth/password/reset` | Staff only |
 | `PATCH /me` | Name and language |
+| `POST /conversations/:id/messages` | Save a citizen message (the agent reply comes in phase 4) |
+| `POST /grievances` | Create a draft. `clientSubmissionId` makes a retry safe. |
 | `POST /conversations`, `GET /conversations`, `GET /conversations/:id/messages` | Start, list, read |
 | `POST /conversations/:id/chat` | Send a message and stream the agent reply |
 | `POST /conversations/:id/handoff/whatsapp` | Continue on WhatsApp, with consent |
 | `POST /conversations/:id/live-session` | Create a GPT-Live browser voice session |
 | `GET /grievances`, `GET /grievances/:id`, `GET /grievances/:id/timeline` | Scoped by role |
 | `PATCH /grievances/:id/draft` | Edit; increments `draftVersion` |
-| `POST /grievances/:id/confirmations` | Issue a one-use confirmation for the current version |
-| `POST /confirmations/:id/respond` | Submit, accept or decline |
+| `POST /grievances/:id/submit` | Confirm the reviewed `draftVersion`. A repeat returns the same reference. |
+| `POST /grievances/:id/answers` | Give details requested after submission |
 | `POST /grievances/:id/cancel` | Cancel a draft |
-| `POST /grievances/:id/dispute` | Dispute a resolution and reopen |
-| `POST /grievances/:id/attachments`, `GET /attachments/:id/url` | Upload; short-lived download link |
+| `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
+| `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
 | `GET /map/areas`, `GET /map/areas/:id` | Aggregates, with small groups suppressed for citizens |
 
 ### Notifications
@@ -201,8 +203,8 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 |---|---|---|
 | `GET /queue`, `GET /reviews` | Officer, supervisor | Work lists |
 | `POST /grievances/:id/review` | Officer, supervisor | Confirm or correct category, priority and department |
-| `POST /grievances/:id/assign` | Supervisor | Assign or reassign |
-| `POST /grievances/:id/progress` | Officer | Post a public update |
+| `POST /tasks/:id/assign` | Supervisor | Assign or reassign an officer |
+| `POST /grievances/:id/updates` | Officer | Post a public update |
 | `POST /grievances/:id/resolutions` | Officer | Record a resolution with evidence |
 | `GET /grievances/:id/ai-review` | Staff | Agent steps, similar cases, policy reason |
 | `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Officer | Body carries both grievance IDs |
@@ -221,6 +223,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /admin/audit`, `GET /admin/agent-runs` | Oversight |
 | `GET /admin/integrations`, `POST /admin/integrations/whatsapp/pair` | Health and pairing |
 | `POST /webhooks/vapi` | Signed call events |
+| `POST /admin/deadline-checks` | Run deadline and reminder checks now |
 | `GET /health` | Process and database |
 
 ### Policy, tasks and senior officer (built)
@@ -342,7 +345,7 @@ Startup fails with a clear message if the selected provider has no key.
 stateDiagram-v2
   [*] --> DRAFT
   DRAFT --> SUBMITTED: citizen confirms
-  DRAFT --> CANCELLED: cancel or expire
+  DRAFT --> CANCELLED: citizen cancels
   SUBMITTED --> HUMAN_REVIEW: default
   SUBMITTED --> RESOLVED: policy allows
   HUMAN_REVIEW --> ASSIGNED
@@ -359,7 +362,17 @@ A case can be resolved only when every required task is complete. A dispute or m
 
 One `transition()` function owns every change. In a single transaction it checks the current status with a conditional update, then writes `GrievanceHistory`, `AuditLog`, `Notification` and delivery rows. A second tap finds the status already changed and returns the existing result.
 
-There is no automatic close when a citizen does not reply. The case stays `RESOLVED`.
+### Case rules (built)
+
+- **Drafts never expire.** The citizen can resume at any time and gets reminders after 1, 3 and 7 days.
+- **Guests** can draft before sign-in. Verifying a phone on the same device moves the draft to their account.
+- **Missing answers** block an ordinary submission. A critical or identity-protected case goes through and is followed up.
+- **Silence never closes a case.** It stays `RESOLVED`. High-priority, critical and sensitive cases are flagged to staff after the first reminder.
+- **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. After a dispute, the lead task reopens and a new "after" photo is needed.
+- **Protected cases** hide the citizen from staff and remove phone numbers and emails from the text. Names typed in the text are not detected yet.
+- **Files** are identified by content and stored privately in `UPLOAD_DIR`.
+
+WhatsApp and voice confirmations will use `ConfirmationRequest` and call the same `submit` and `respond` services.
 
 ## 10. Notifications
 
@@ -416,8 +429,8 @@ All external channels implement one interface: `send(delivery): Promise<{ provid
 | Agent runs | 2 s, plus an immediate wake after submission |
 | Notification deliveries | 2 s |
 | Work orders (mock webhook) | 5 s |
-| SLA check on open cases: at risk or breached | 5 min |
-| Expire drafts, confirmations and OTP challenges | 10 min |
+| Missed deadlines and citizen reminders (built) | 1 min |
+| Expire confirmations and OTP challenges | 10 min |
 | Release expired leases | 1 min |
 
 ## 12. Build phases
@@ -429,7 +442,7 @@ Each phase ends with something that can be run and tested.
 | **0. Foundation** (done) | ~~pgvector image, schema changes, migration~~ (done), config validation, seed script, `/health`, remove open user routes | A clean database migrates and seeds, and all joins are valid |
 | **1. Access** (done) | OTP, staff login, sessions, role guard, row scope, admin users | Role and scope tests pass, and OTP replay and guess limits are enforced |
 | **2A. Policy and tasks** (done) | Live policy versions, department tasks, loop stopping, senior officer role, demo clock | Demo checks for extensions 1 and 3 pass |
-| **2B. Core case flow** | Conversations, drafts, answers, confirmation, state machine, attachments, resolution, dispute, escalation, retry-safe submission, reminders | Demo checks for extensions 5 and 7 pass through REST with no AI |
+| **2B. Core case flow** (done) | Conversations, drafts, answers, confirmation, state machine, attachments, resolution, dispute, escalation, retry-safe submission, reminders | Demo checks for extensions 5 and 7 pass through REST with no AI |
 | **3. Notifications** | Inbox, SSE, dispatcher, preferences, templates, email and SMS adapters | An update appears live in the browser, and each citizen gets external copies only on the channels they selected |
 | **4. Agent and MCP** | Model registry, prompts, tools, intake agent, triage pipeline, task split suggestions, photo checks, MCP server, Langfuse | Web chat produces a confirmed case. Demo checks for extensions 2 and 4 pass. |
 | **5. WhatsApp and voice** | Baileys, Vapi, GPT-Live, channel handoff | A call continues on WhatsApp as the same draft, and duplicate events have no effect |

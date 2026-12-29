@@ -61,15 +61,11 @@ export class OtpService {
     };
   }
 
-  async verify({
-    challengeId,
-    phone,
-    code,
-    language,
-  }: z.output<typeof otpVerifySchema>): Promise<{
-    user: User;
-    session: NewSession;
-  }> {
+  /** Also gives the citizen any conversation they started as a guest on this device. */
+  async verify(
+    { challengeId, phone, code, language }: z.output<typeof otpVerifySchema>,
+    guestTokenHash: string | null,
+  ): Promise<{ user: User; session: NewSession }> {
     const invalid = () =>
       new UnauthorizedException('The code is wrong or has expired');
     const active = {
@@ -114,6 +110,12 @@ export class OtpService {
         await tx.user.update({
           where: { id: user.id },
           data: { phoneVerifiedAt: new Date() },
+        });
+      }
+      if (guestTokenHash) {
+        await tx.conversation.updateMany({
+          where: { guestTokenHash, citizenId: null },
+          data: { citizenId: user.id, guestTokenHash: null },
         });
       }
       return { user, session: await this.sessions.create(user, tx) };

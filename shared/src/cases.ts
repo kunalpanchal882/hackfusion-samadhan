@@ -1,0 +1,167 @@
+import { z } from "zod";
+import { languageSchema, type Language } from "./auth.js";
+import type { IntakeQuestion } from "./policy.js";
+import type { Person } from "./tasks.js";
+
+export const prioritySchema = z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+export type Priority = z.infer<typeof prioritySchema>;
+
+export type CaseStatus =
+  | "DRAFT"
+  | "SUBMITTED"
+  | "HUMAN_REVIEW"
+  | "ASSIGNED"
+  | "IN_PROGRESS"
+  | "RESOLVED"
+  | "REOPENED"
+  | "CLOSED"
+  | "CANCELLED";
+
+export const answersSchema = z.record(
+  z.string().max(60),
+  z.union([z.string().max(500), z.number(), z.boolean()]),
+);
+
+export const draftFieldsSchema = z
+  .object({
+    description: z.string().trim().max(5000),
+    categoryId: z.string().min(1).max(40),
+    taluka: z.string().trim().min(1).max(80),
+    locality: z.string().trim().max(120),
+    affectedPopulation: z.number().int().min(1).max(10_000_000),
+    /** Merged into the saved answers. */
+    answers: answersSchema,
+  })
+  .partial();
+export type DraftFields = z.infer<typeof draftFieldsSchema>;
+
+export const createDraftSchema = draftFieldsSchema.extend({
+  /** Chosen by the device before sending. Repeating it returns the same draft. */
+  clientSubmissionId: z.uuid(),
+  conversationId: z.string().optional(),
+  language: languageSchema.default("EN"),
+});
+export type CreateDraftInput = z.input<typeof createDraftSchema>;
+
+/** The version the citizen reviewed. A later edit makes it stale. */
+export const submitDraftSchema = z.object({ draftVersion: z.number().int().min(1) });
+export const giveAnswersSchema = z.object({ answers: answersSchema });
+
+export const createConversationSchema = z.object({ language: languageSchema.default("EN") });
+export const addMessageSchema = z.object({
+  content: z.string().trim().min(1).max(5000),
+  /** Chosen by the device, so a retry does not repeat the message. */
+  clientMessageId: z.uuid(),
+});
+
+export const reviewCaseSchema = z.object({
+  /** Set to correct the category. The policy then picks the department and deadline again. */
+  categoryId: z.string().min(1).max(40).optional(),
+  priority: prioritySchema.optional(),
+  note: z.string().trim().min(5).max(500),
+});
+export const publicUpdateSchema = z.object({ update: z.string().trim().min(5).max(1000) });
+export const resolveCaseSchema = z.object({ description: z.string().trim().min(10).max(2000) });
+export const respondToResolutionSchema = z.object({
+  resolutionId: z.string().min(1),
+  response: z.enum(["CONFIRM", "DISPUTE"]),
+  feedback: z.string().trim().max(1000).optional(),
+});
+
+export const attachmentPurposeSchema = z.enum([
+  "COMPLAINT",
+  "EVIDENCE",
+  "BEFORE_RESOLUTION",
+  "AFTER_RESOLUTION",
+]);
+export const uploadSchema = z.object({
+  purpose: attachmentPurposeSchema,
+  taskId: z.string().optional(),
+});
+
+export const listCasesSchema = z.object({
+  /** "open" leaves out drafts and finished cases. */
+  filter: z.enum(["all", "drafts", "open", "resolved", "closed"]).default("all"),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export interface Conversation {
+  id: string;
+  language: Language;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "CITIZEN" | "ASSISTANT" | "OFFICER" | "SYSTEM";
+  content: string | null;
+  createdAt: string;
+}
+
+export interface CaseSummary {
+  id: string;
+  reference: string | null;
+  status: CaseStatus;
+  category: { id: string; category: string; subcategory: string } | null;
+  taluka: string | null;
+  locality: string | null;
+  department: { id: string; name: string } | null;
+  priority: Priority | null;
+  submittedAt: string | null;
+  dueAt: string | null;
+  overdue: boolean;
+}
+
+export interface CaseAttachment {
+  id: string;
+  purpose: z.infer<typeof attachmentPurposeSchema>;
+  taskId: string | null;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export type EscalationLevel = "OFFICER" | "SUPERVISOR" | "SENIOR_OFFICER";
+
+export interface CaseDetail extends CaseSummary {
+  draftVersion: number;
+  description: string | null;
+  affectedPopulation: number | null;
+  answers: Record<string, string | number | boolean>;
+  /** Basic fields a draft still needs before submission. */
+  missingBasics: ("description" | "categoryId" | "taluka")[];
+  /** Required questions without a valid answer. */
+  openQuestions: IntakeQuestion[];
+  identityProtected: boolean;
+  escalationLevel: EscalationLevel;
+  /** Deadline of the current escalation level, once escalated. */
+  escalationDueAt: string | null;
+  resolution: {
+    id: string;
+    description: string;
+    resolvedAt: string;
+    response: "CONFIRM" | "DISPUTE" | null;
+  } | null;
+  attachments: CaseAttachment[];
+  staff: {
+    /** Null when the case is identity-protected. */
+    citizen: { name: string | null; phone: string | null } | null;
+    officer: Person | null;
+    escalationOwner: Person | null;
+    reviewRequired: boolean;
+    evidenceMode: "BEFORE_AFTER" | "OFFICER_NOTE" | null;
+    attentionReason: string | null;
+  } | null;
+}
+
+export interface TimelineEntry {
+  at: string;
+  status: CaseStatus;
+  department: { id: string; name: string } | null;
+  dueAt: string | null;
+  escalationLevel: EscalationLevel | null;
+  publicUpdate: string | null;
+  /** Staff only. */
+  reason: string | null;
+}

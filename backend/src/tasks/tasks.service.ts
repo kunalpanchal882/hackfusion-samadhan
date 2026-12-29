@@ -28,12 +28,15 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   activeStaff,
   FINISHED_CASE,
+  isFinished,
   lockCase,
   notify,
   OPEN_TASK,
   pickDutyOfficer,
   pickSeniorOfficer,
+  pickSupervisor,
   queueWorkOrder,
+  recordHistory,
 } from './case-support.js';
 import { hasCycle, isHandoffLoop } from './task-graph.js';
 
@@ -291,6 +294,14 @@ export class TasksService {
       if (task.status !== 'PENDING') {
         throw new ConflictException('This task has already started');
       }
+      const item = await tx.grievance.findUniqueOrThrow({
+        where: { id: task.grievanceId },
+      });
+      if (item.status === 'HUMAN_REVIEW') {
+        throw new ConflictException(
+          'The lead department must review this first',
+        );
+      }
       const waiting = waitingOn(task);
       if (waiting.length > 0) {
         throw new ConflictException(
@@ -307,7 +318,58 @@ export class TasksService {
             actor.role === 'OFFICER' && { assigneeId: actor.userId }),
         },
       });
+      if (item.status === 'ASSIGNED' || item.status === 'REOPENED') {
+        const started = await tx.grievance.update({
+          where: { id: item.id },
+          data: { status: 'IN_PROGRESS' },
+        });
+        await recordHistory(tx, started, this.clock.now(), 'Work started.');
+      }
       await this.audit(tx, actor, 'TASK_STARTED', taskId, task.grievanceId);
+    });
+  }
+
+  assign(actor: Actor, taskId: string, officerId: string) {
+    return this.change(actor, taskId, async (tx, task) => {
+      assertWorksOn(actor, task);
+      if (task.status === 'COMPLETED' || task.status === 'CANCELLED') {
+        throw new ConflictException('This task is finished');
+      }
+      const officer = await tx.user.findFirst({
+        where: {
+          id: officerId,
+          role: 'OFFICER',
+          departmentId: task.departmentId,
+          disabledAt: null,
+        },
+      });
+      if (!officer) {
+        throw new BadRequestException(
+          "Choose an active officer in this task's department",
+        );
+      }
+      if (task.assigneeId === officerId) return;
+      await tx.departmentTask.update({
+        where: { id: taskId },
+        data: { assigneeId: officerId },
+      });
+      const now = this.clock.now();
+      if (task.primary) {
+        const item = await tx.grievance.update({
+          where: { id: task.grievanceId },
+          data: { assigneeId: officerId },
+        });
+        await recordHistory(tx, item, now, 'Assigned to another officer.');
+      }
+      await notify(tx, [officerId], {
+        topic: 'task.assigned',
+        key: `assign:${taskId}:${now.toISOString()}`,
+        grievanceId: task.grievanceId,
+        variables: { taskId },
+      });
+      await this.audit(tx, actor, 'TASK_ASSIGNED', taskId, task.grievanceId, {
+        officerId,
+      });
     });
   }
 
@@ -708,22 +770,27 @@ export class TasksService {
       data: { departmentId, assigneeId, status: 'PENDING', startedAt: null },
     });
     if (task.primary) {
+      const { escalationLevel } = await tx.grievance.findUniqueOrThrow({
+        where: { id: task.grievanceId },
+        select: { escalationLevel: true },
+      });
       const item = await tx.grievance.update({
         where: { id: task.grievanceId },
-        data: { departmentId, assigneeId },
-      });
-      await tx.grievanceHistory.create({
         data: {
-          grievanceId: item.id,
-          status: item.status,
           departmentId,
           assigneeId,
-          dueAt: item.dueAt,
-          policyVersionId: item.policyVersionId,
-          escalationLevel: item.escalationLevel,
-          reason: `Lead task moved from ${task.departmentId} to ${departmentId}.`,
+          // The supervisor level belongs to whichever department now leads the case.
+          ...(escalationLevel === 'SUPERVISOR' && {
+            escalationOwnerId: await pickSupervisor(tx, departmentId),
+          }),
         },
       });
+      await recordHistory(
+        tx,
+        item,
+        this.clock.now(),
+        `Lead task moved from ${task.departmentId} to ${departmentId}.`,
+      );
     }
     await queueWorkOrder(tx, {
       key: `transfer:${transferId}`,
@@ -930,11 +997,8 @@ const waitingOn = (task: TaskRecord) =>
     .filter(({ status }) => status === 'PENDING' || status === 'IN_PROGRESS')
     .map(({ id, title }) => ({ id, title }));
 
-const isSettled = (task: { required: boolean; status: string }) =>
+export const isSettled = (task: { required: boolean; status: string }) =>
   !task.required || task.status === 'COMPLETED' || task.status === 'CANCELLED';
-
-const isFinished = (status: string) =>
-  (FINISHED_CASE as readonly string[]).includes(status);
 
 function resolveIds(names: string[], ids: Map<string, string>): string[] {
   return [...new Set(names)].map((name) => {

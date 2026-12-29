@@ -1,0 +1,459 @@
+import { randomUUID } from 'node:crypto';
+import type {
+  CaseDetail,
+  CaseTasks,
+  OtpChallengeResponse,
+  TimelineEntry,
+} from '@hackfusion/shared';
+import request from 'supertest';
+import { ClockService } from '../src/clock/clock.service.js';
+import { PolicyService } from '../src/policy/policy.service.js';
+import { createTestApp } from './create-app.js';
+import { policyFiles, v1 } from './policy-fixtures.js';
+import { resetDatabase } from './reset-database.js';
+import { signedIn } from './staff-session.js';
+
+const API = '/api/v1';
+const HOUR = 3_600_000;
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+/** Same picture, different bytes. */
+const photo = () => Buffer.concat([PNG, Buffer.from(randomUUID())]);
+type Person = Awaited<ReturnType<typeof signedIn>>;
+
+const pothole = {
+  description: 'A deep pothole is damaging vehicles near the bus stand.',
+  categoryId: 'C001',
+  taluka: 'Nanded',
+  locality: 'Shivaji Nagar',
+  answers: { landmark: 'Bus stand', access_blocked: false, days_seen: 4 },
+};
+
+describe('Complaint from draft to closure (e2e)', () => {
+  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  let citizen: Person, officer: Person, supervisor: Person;
+  let senior: Person, admin: Person;
+  const http = () => request(ctx.app.getHttpServer());
+  const clock = () => ctx.app.get(ClockService);
+  const advance = (ms: number) =>
+    clock().set(new Date(clock().now().getTime() + ms));
+
+  const post = (who: Person, path: string, body: object = {}) =>
+    http().post(`${API}${path}`).set('Cookie', who.cookie).send(body);
+  const load = async (who: Person, id: string) => {
+    const response = await http()
+      .get(`${API}/grievances/${id}`)
+      .set('Cookie', who.cookie)
+      .expect(200);
+    return response.body as CaseDetail;
+  };
+  const draft = async (fields: object = {}, who = citizen) => {
+    const response = await post(who, '/grievances', {
+      clientSubmissionId: randomUUID(),
+      ...pothole,
+      ...fields,
+    }).expect(201);
+    return response.body as CaseDetail;
+  };
+  const submitted = async (fields: object = {}) => {
+    const { id, draftVersion } = await draft(fields);
+    const response = await post(citizen, `/grievances/${id}/submit`, {
+      draftVersion,
+    }).expect(200);
+    return response.body as CaseDetail;
+  };
+  const upload = (
+    who: Person,
+    id: string,
+    purpose: string,
+    content = photo(),
+    name = 'photo.png',
+  ) =>
+    http()
+      .post(`${API}/grievances/${id}/attachments`)
+      .set('Cookie', who.cookie)
+      .field('purpose', purpose)
+      .attach('file', content, name);
+  const finishWork = async (who: Person, id: string) => {
+    const response = await http()
+      .get(`${API}/grievances/${id}/tasks`)
+      .set('Cookie', who.cookie)
+      .expect(200);
+    const [task] = (response.body as CaseTasks).tasks;
+    await post(who, `/tasks/${task.id}/start`).expect(200);
+    await post(who, `/tasks/${task.id}/complete`, {
+      note: 'Filled and rolled',
+    }).expect(200);
+  };
+  const resolve = (who: Person, id: string) =>
+    post(who, `/grievances/${id}/resolutions`, {
+      description: 'The pothole was filled and levelled.',
+    });
+  const resolved = async () => {
+    const { id } = await submitted();
+    await finishWork(officer, id);
+    await upload(officer, id, 'BEFORE_RESOLUTION').expect(201);
+    await upload(officer, id, 'AFTER_RESOLUTION').expect(201);
+    const response = await resolve(officer, id).expect(200);
+    return response.body as CaseDetail;
+  };
+  const answer = (item: CaseDetail, response: 'CONFIRM' | 'DISPUTE') =>
+    post(citizen, `/grievances/${item.id}/resolution-response`, {
+      resolutionId: item.resolution!.id,
+      response,
+    });
+  const runChecks = () => post(admin, '/admin/deadline-checks').expect(200);
+  const told = (who: Person, topic: string, grievanceId: string) =>
+    ctx.prisma.notification.count({
+      where: { recipientId: who.user.id, topic, grievanceId },
+    });
+
+  // V4: C001 in Nanded belongs to D021, with 3 days, then 12 and 6 hours.
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    await resetDatabase(ctx.prisma);
+    const policy = ctx.app.get(PolicyService);
+    await policy.import('V1', v1, null);
+    for (const version of ['V2', 'V3', 'V4'] as const) {
+      await policy.import(version, policyFiles(version), null);
+    }
+    citizen = await signedIn(ctx.app, 'CITIZEN');
+    officer = await signedIn(ctx.app, 'OFFICER', 'D021');
+    supervisor = await signedIn(ctx.app, 'SUPERVISOR', 'D021');
+    senior = await signedIn(ctx.app, 'SENIOR_OFFICER');
+    admin = await signedIn(ctx.app, 'ADMIN');
+  });
+  beforeEach(() => clock().set(null));
+  afterAll(async () => {
+    await clock().set(null);
+    await ctx.app.close();
+  });
+
+  describe('poor connectivity', () => {
+    it('creates one case and one reference however often the device retries', async () => {
+      const body = { clientSubmissionId: randomUUID(), ...pothole };
+      const drafts = await Promise.all(
+        [1, 2, 3].map(() => post(citizen, '/grievances', body).expect(201)),
+      );
+      const ids = drafts.map((r) => (r.body as CaseDetail).id);
+      expect(new Set(ids).size).toBe(1);
+
+      const send = () =>
+        post(citizen, `/grievances/${ids[0]}/submit`, { draftVersion: 1 });
+      const replies = await Promise.all([send(), send(), send()]);
+      replies.push(await send());
+      expect(replies.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+      const references = replies.map((r) => (r.body as CaseDetail).reference);
+      expect(new Set(references).size).toBe(1);
+      expect(references[0]).toMatch(/^SAM-\d{4}-\d{6}$/);
+
+      const where = { grievanceId: ids[0] };
+      expect(await ctx.prisma.departmentTask.count({ where })).toBe(1);
+      expect(await ctx.prisma.workOrder.count({ where })).toBe(1);
+      expect(await told(citizen, 'case.registered', ids[0])).toBe(1);
+    });
+
+    it('does not reveal a case to someone who reuses its submission ID', async () => {
+      const clientSubmissionId = randomUUID();
+      await draft({ clientSubmissionId });
+      const other = await signedIn(ctx.app, 'CITIZEN');
+      await post(other, '/grievances', { clientSubmissionId }).expect(409);
+    });
+
+    it('lets a guest start, sign in later and submit the same draft', async () => {
+      const started = await http()
+        .post(`${API}/conversations`)
+        .send({ language: 'MR' })
+        .expect(201);
+      const guest = started.headers['set-cookie'][0].split(';')[0];
+      const conversationId = (started.body as { id: string }).id;
+      const created = await http()
+        .post(`${API}/grievances`)
+        .set('Cookie', guest)
+        .send({ ...pothole, clientSubmissionId: randomUUID(), conversationId })
+        .expect(201);
+      const { id } = created.body as CaseDetail;
+      await http().get(`${API}/grievances/${id}`).expect(404);
+      await http()
+        .post(`${API}/grievances/${id}/submit`)
+        .set('Cookie', guest)
+        .send({ draftVersion: 1 })
+        .expect(401);
+
+      const phone = '+919111111111';
+      const challenge = await http()
+        .post(`${API}/auth/otp/request`)
+        .send({ phone })
+        .expect(200);
+      const signIn = await http()
+        .post(`${API}/auth/otp/verify`)
+        .set('Cookie', guest)
+        .send({
+          phone,
+          challengeId: (challenge.body as OtpChallengeResponse).challengeId,
+          code: /\d{6}/.exec(ctx.sms.at(-1)!.body)![0],
+        })
+        .expect(200);
+      const cookies = signIn.headers['set-cookie'] as unknown as string[];
+      const session = cookies
+        .find((cookie) => cookie.startsWith('samadhan_session='))!
+        .split(';')[0];
+      await http()
+        .post(`${API}/grievances/${id}/submit`)
+        .set('Cookie', session)
+        .send({ draftVersion: 1 })
+        .expect(200);
+      // The guest cookie no longer opens the claimed case.
+      await http()
+        .get(`${API}/grievances/${id}`)
+        .set('Cookie', guest)
+        .expect(404);
+    });
+  });
+
+  describe('submission', () => {
+    it('needs the reviewed version and every required answer', async () => {
+      const item = await draft({ answers: { landmark: 'Bus stand' } });
+      expect(item.openQuestions.map((q) => q.fieldId)).toEqual([
+        'access_blocked',
+        'days_seen',
+      ]);
+      const submit = (draftVersion: number) =>
+        post(citizen, `/grievances/${item.id}/submit`, { draftVersion });
+      await submit(1).expect(409);
+      await http()
+        .patch(`${API}/grievances/${item.id}/draft`)
+        .set('Cookie', citizen.cookie)
+        .send({ answers: { access_blocked: true, days_seen: 9, unknown: 'x' } })
+        .expect(200);
+      await submit(1).expect(409);
+      const done = await submit(2).expect(200);
+      expect(done.body).toMatchObject({
+        status: 'ASSIGNED',
+        department: { id: 'D021' },
+        answers: { landmark: 'Bus stand', access_blocked: true, days_seen: 9 },
+      });
+    });
+
+    it('accepts an urgent case at once and follows up on missing details', async () => {
+      const item = await submitted({
+        categoryId: 'C017',
+        description: 'Harassment near the stop. Call me on 98765 43210.',
+        answers: {},
+      });
+      expect(item).toMatchObject({
+        status: 'HUMAN_REVIEW',
+        identityProtected: true,
+      });
+      expect(item.openQuestions.length).toBeGreaterThan(0);
+      expect(await told(citizen, 'details.requested', item.id)).toBe(1);
+
+      const cell = await signedIn(ctx.app, 'OFFICER', item.department!.id);
+      const seen = await load(cell, item.id);
+      expect(seen.staff!.citizen).toBeNull();
+      expect(seen.description).toBe(
+        'Harassment near the stop. Call me on [number removed].',
+      );
+      await http()
+        .get(`${API}/grievances/${item.id}`)
+        .set('Cookie', officer.cookie)
+        .expect(404);
+
+      // No reply for a day: remind the citizen and flag the case for a person.
+      await advance(25 * HOUR);
+      await runChecks();
+      expect(await told(citizen, 'reminder.details', item.id)).toBe(1);
+      expect((await load(cell, item.id)).staff!.attentionReason).toMatch(
+        /not replied|can take this case/,
+      );
+    });
+
+    it('lets staff correct the category before work starts', async () => {
+      const { id } = await submitted({
+        description: 'Water leaks on the road.',
+      });
+      const response = await post(officer, `/grievances/${id}/review`, {
+        categoryId: 'C003',
+        note: 'This is a pipe leak',
+      }).expect(200);
+      expect(response.body).toMatchObject({
+        category: { id: 'C003' },
+        department: { id: 'D022' },
+      });
+      expect(await told(citizen, 'details.requested', id)).toBe(1);
+      const task = await ctx.prisma.departmentTask.findFirstOrThrow({
+        where: { grievanceId: id },
+      });
+      expect(task).toMatchObject({ categoryId: 'C003', departmentId: 'D022' });
+    });
+  });
+
+  describe('evidence', () => {
+    it('needs finished tasks and paired photos before a resolution', async () => {
+      const { id } = await submitted();
+      await resolve(officer, id).expect(409);
+      await finishWork(officer, id);
+      const missing = await resolve(officer, id).expect(409);
+      expect((missing.body as { message: string }).message).toMatch(/photo/);
+      await upload(officer, id, 'BEFORE_RESOLUTION').expect(201);
+      await upload(officer, id, 'AFTER_RESOLUTION').expect(201);
+      await resolve(officer, id).expect(200);
+    });
+
+    it('checks content, ignores repeats and keeps files private', async () => {
+      const { id } = await submitted();
+      const script = Buffer.from('<script>alert(1)</script>');
+      await upload(citizen, id, 'EVIDENCE', script).expect(400);
+      await upload(citizen, id, 'AFTER_RESOLUTION').expect(403);
+      const content = photo();
+      const first = await upload(citizen, id, 'EVIDENCE', content).expect(201);
+      const again = await upload(citizen, id, 'EVIDENCE', content).expect(201);
+      expect(again.body).toEqual(first.body);
+
+      const path = `${API}/attachments/${(first.body as { id: string }).id}/content`;
+      const file = await http()
+        .get(path)
+        .set('Cookie', officer.cookie)
+        .expect(200);
+      expect(file.headers['x-content-type-options']).toBe('nosniff');
+      expect(file.headers['cache-control']).toBe('private, no-store');
+      expect(Buffer.compare(file.body as Buffer, content)).toBe(0);
+      const stranger = await signedIn(ctx.app, 'CITIZEN');
+      await http().get(path).set('Cookie', stranger.cookie).expect(404);
+      await http().get(path).expect(404);
+    });
+  });
+
+  describe('a citizen who never replies', () => {
+    it('gets three reminders, and the case never closes by itself', async () => {
+      const item = await resolved();
+      for (const days of [1, 2, 4, 60]) {
+        await advance(days * 24 * HOUR + HOUR);
+        await runChecks();
+        await runChecks();
+      }
+      expect(await told(citizen, 'reminder.resolution', item.id)).toBe(3);
+      expect(await told(supervisor, 'case.citizen-silent', item.id)).toBe(1);
+      const after = await load(officer, item.id);
+      expect(after.status).toBe('RESOLVED');
+      expect(after.resolution!.response).toBeNull();
+      // A late answer still works.
+      const closed = await answer(item, 'CONFIRM').expect(200);
+      expect(closed.body).toMatchObject({ status: 'CLOSED' });
+    });
+
+    it('reminds about an unfinished draft and keeps it', async () => {
+      const item = await draft();
+      await advance(25 * HOUR);
+      await runChecks();
+      expect(await told(citizen, 'reminder.draft', item.id)).toBe(1);
+      expect((await load(citizen, item.id)).status).toBe('DRAFT');
+    });
+  });
+
+  describe('disputes and missed deadlines', () => {
+    it('goes from officer to supervisor to senior officer under one ID', async () => {
+      const item = await resolved();
+      const replies = await Promise.all([
+        answer(item, 'DISPUTE'),
+        answer(item, 'DISPUTE'),
+      ]);
+      expect(replies.map((r) => r.status)).toEqual([200, 200]);
+      await answer(item, 'CONFIRM').expect(409);
+
+      const disputed = await load(supervisor, item.id);
+      expect(disputed).toMatchObject({
+        reference: item.reference,
+        submittedAt: item.submittedAt,
+        dueAt: item.dueAt,
+        status: 'REOPENED',
+        escalationLevel: 'SUPERVISOR',
+        staff: { escalationOwner: { id: supervisor.user.id } },
+      });
+      const left =
+        new Date(disputed.escalationDueAt!).getTime() - clock().now().getTime();
+      expect(Math.round(left / HOUR)).toBe(12);
+      expect(await told(supervisor, 'case.escalated-to-you', item.id)).toBe(1);
+
+      await advance(13 * HOUR);
+      await Promise.all([runChecks(), runChecks()]);
+      expect(await load(senior, item.id)).toMatchObject({
+        escalationLevel: 'SENIOR_OFFICER',
+        staff: { escalationOwner: { id: senior.user.id } },
+      });
+      expect(await told(senior, 'case.escalated-to-you', item.id)).toBe(1);
+
+      await advance(7 * HOUR);
+      await runChecks();
+      await runChecks();
+      const flagged = await load(senior, item.id);
+      expect(flagged.staff!.attentionReason).toMatch(/senior officer level/);
+      const steps = await ctx.prisma.escalation.findMany({
+        where: { grievanceId: item.id },
+        orderBy: { createdAt: 'asc' },
+      });
+      expect(
+        steps.map((s) => `${s.trigger} ${s.fromLevel}>${s.toLevel}`),
+      ).toEqual([
+        'CITIZEN_DISPUTE OFFICER>SUPERVISOR',
+        'DEADLINE_MISSED SUPERVISOR>SENIOR_OFFICER',
+        'DEADLINE_MISSED SENIOR_OFFICER>SENIOR_OFFICER',
+      ]);
+      expect(steps.every((step) => step.previousDueAt !== null)).toBe(true);
+
+      const response = await http()
+        .get(`${API}/grievances/${item.id}/timeline`)
+        .set('Cookie', senior.cookie)
+        .expect(200);
+      const timeline = response.body as TimelineEntry[];
+      expect(timeline.map((entry) => entry.reason)).toEqual([
+        'Submitted by the citizen.',
+        'Work started.',
+        'The department reported a fix.',
+        'The citizen disputed the fix.',
+        'The citizen disputed the resolution.',
+        'The supervisor deadline was missed.',
+        'The senior officer deadline was missed.',
+      ]);
+      const own = await http()
+        .get(`${API}/grievances/${item.id}/timeline`)
+        .set('Cookie', citizen.cookie)
+        .expect(200);
+      expect(
+        (own.body as TimelineEntry[]).every((entry) => entry.reason === null),
+      ).toBe(true);
+
+      // The work must be done again, with a new photo, before a second resolution.
+      await resolve(officer, item.id).expect(409);
+      await finishWork(officer, item.id);
+      await resolve(officer, item.id).expect(409);
+      await upload(officer, item.id, 'AFTER_RESOLUTION').expect(201);
+      const second = await resolve(officer, item.id).expect(200);
+      const closed = await answer(second.body as CaseDetail, 'CONFIRM');
+      expect(closed.body).toMatchObject({
+        status: 'CLOSED',
+        reference: item.reference,
+      });
+    });
+
+    it('escalates an untouched case once after its first deadline', async () => {
+      const item = await submitted();
+      await advance(3 * 24 * HOUR - HOUR);
+      await runChecks();
+      expect((await load(officer, item.id)).escalationLevel).toBe('OFFICER');
+      await advance(26 * HOUR);
+      await runChecks();
+      await runChecks();
+      expect(await load(officer, item.id)).toMatchObject({
+        escalationLevel: 'SUPERVISOR',
+        dueAt: item.dueAt,
+        overdue: false,
+      });
+      expect(
+        await ctx.prisma.escalation.count({ where: { grievanceId: item.id } }),
+      ).toBe(1);
+    });
+  });
+});

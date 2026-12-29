@@ -94,3 +94,5 @@ export interface EscalatedCase {
   escalationDueAt: string | null;
   attentionReason: string | null;
 }
+
+export const assignTaskSchema = z.object({ officerId: z.string().min(1) });

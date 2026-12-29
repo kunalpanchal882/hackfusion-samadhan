@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { TEST_WORKERS } from './test/workers.js';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -7,7 +8,7 @@ export default defineConfig({
     root: './',
     include: ['**/*.e2e-spec.ts'],
     globalSetup: './test/global-setup.ts',
-    // The files share one database.
-    fileParallelism: false,
+    setupFiles: './test/worker-setup.ts',
+    maxWorkers: TEST_WORKERS,
   },
 });

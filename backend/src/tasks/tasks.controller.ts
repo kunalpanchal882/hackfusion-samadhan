@@ -1,5 +1,6 @@
 import {
   addTasksSchema,
+  assignTaskSchema,
   decideLoopSchema,
   listTasksSchema,
   requestTransferSchema,
@@ -65,6 +66,18 @@ export class TasksController {
   @Post('tasks/:id/start')
   start(@CurrentActor() actor: Actor, @Param('id') id: string) {
     return this.tasks.start(actor, id);
+  }
+
+  @Roles('SUPERVISOR', 'SENIOR_OFFICER')
+  @HttpCode(200)
+  @Post('tasks/:id/assign')
+  assign(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body({ schema: assignTaskSchema })
+    { officerId }: z.output<typeof assignTaskSchema>,
+  ) {
+    return this.tasks.assign(actor, id, officerId);
   }
 
   @Roles('OFFICER', 'SUPERVISOR', 'SENIOR_OFFICER')

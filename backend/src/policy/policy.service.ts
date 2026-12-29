@@ -21,6 +21,7 @@ import {
   notify,
   OPEN_TASK,
   pickDutyOfficer,
+  pickSupervisor,
   queueWorkOrder,
 } from '../tasks/case-support.js';
 import {
@@ -305,6 +306,7 @@ export class PolicyService {
         identity: { select: { conversation: { select: { citizenId: true } } } },
       },
     });
+    const now = this.clock.now();
     const counts = { casesChanged: 0, tasksMoved: 0, detailsRequested: 0 };
 
     for (const item of cases) {
@@ -411,6 +413,17 @@ export class PolicyService {
           slaDays: policy.slaDays,
           dueAt: caseDueAt,
           missingDetails,
+          ...(missingDetails.length === 0
+            ? { replyRequestedAt: null }
+            : newQuestions.length > 0 && {
+                replyRequestedAt: now,
+                replyReminders: 0,
+              }),
+          // The supervisor level belongs to whichever department now leads the case.
+          ...(moved &&
+            item.escalationLevel === 'SUPERVISOR' && {
+              escalationOwnerId: await pickSupervisor(tx, policy.departmentId),
+            }),
           policyVersionId: next.versionId,
           evidenceMode: policy.category.evidenceMode,
           autoResolutionAllowed: policy.category.autoResolutionAllowed,
@@ -444,6 +457,7 @@ export class PolicyService {
           dueAt: caseDueAt,
           policyVersionId: next.versionId,
           escalationLevel: item.escalationLevel,
+          createdAt: now,
           reason: [
             `Policy ${next.versionId} applied.`,
             moved && `Department ${item.departmentId} to ${departmentId}.`,

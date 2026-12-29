@@ -14,13 +14,20 @@ export interface Actor {
   departmentId: string | null;
 }
 
-export type RequestWithActor = Request & { actor?: Actor };
+export type RequestWithActor = Request & {
+  actor?: Actor;
+  /** Set only on `@AllowGuest()` routes when nobody is signed in. */
+  guestTokenHash?: string | null;
+};
 
 export const IS_PUBLIC = 'auth:public';
+export const ALLOWS_GUEST = 'auth:allows-guest';
 export const ROLES = 'auth:roles';
 
 /** Every route needs a session unless it is marked public. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
+/** Works with or without a session. The handler must limit guests to their own conversation. */
+export const AllowGuest = () => SetMetadata(ALLOWS_GUEST, true);
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES, roles);
 
 export const CurrentActor = createParamDecorator(
