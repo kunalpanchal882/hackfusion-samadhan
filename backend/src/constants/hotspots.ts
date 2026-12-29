@@ -1,6 +1,6 @@
 /**
- * Of 386 places and problem kinds in the sample history, 63 had three or more reports, but only 20
- * had three separate occurrences by these limits.
+ * In the sample history, 79 places had a physical problem in the last two years. 20 of them had
+ * three or more reports, but only 7 had three separate occurrences by these limits.
  */
 export const MIN_OCCURRENCES = 3;
 /** A new occurrence starts this long after the last one was repaired. Sooner is the same one. */
