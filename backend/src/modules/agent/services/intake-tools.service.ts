@@ -220,9 +220,7 @@ export class IntakeToolsService {
       missing: draft.missingBasics,
       openQuestions,
       veryUrgent,
-      readyForReview:
-        draft.missingBasics.length === 0 &&
-        (veryUrgent || openQuestions.length === 0),
+      readyForReview: draft.readyToSubmit,
     };
   }
 

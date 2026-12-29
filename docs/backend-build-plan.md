@@ -156,6 +156,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /conversations/:id/messages` | Save a citizen message (the agent reply comes in phase 4) |
 | `POST /grievances` | Create a draft. `clientSubmissionId` makes a retry safe. |
 | `POST /conversations`, `GET /conversations`, `GET /conversations/:id/messages` | Start, list, read |
+| `GET /conversations/current` | The conversation to continue, with its messages and unsent draft. Empty after a complaint is sent. |
 | `POST /conversations/:id/chat` | Send a message and stream the agent reply |
 | `POST /conversations/:id/handoff/whatsapp` | Continue on WhatsApp, with consent |
 | `POST /conversations/:id/live-session` | Create a GPT-Live browser voice session |
@@ -167,7 +168,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
 | `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
 | `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. |
-| `GET /categories`, `GET /departments` | Lists for forms. Public. |
+| `GET /categories`, `GET /departments`, `GET /talukas` | Lists for forms. Public. |
 
 ### Notifications
 
@@ -218,7 +219,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 |---|---|---|
 | `POST /admin/policies` | Admin | Apply V2, V3 or V4. Body: `version` and the text of the four CSV files. |
 | `GET /admin/policies` | Admin | Versions and every import attempt with its reasons |
-| `GET /policies/evaluate` | Any | Department, due date, questions and review rule for a category and taluka |
+| `GET /policies/evaluate` | Public | Department, due date, questions and review rule for a category and taluka |
 | `GET /admin/clock`, `PUT /admin/clock` | Admin | Demo clock for case deadlines, when `DEMO_CLOCK=true` |
 | `GET /grievances/:id/tasks` | Case access | Tasks, what each waits for, and whether all required work is done |
 | `POST /grievances/:id/tasks` | Lead department, senior officer | Split a case across departments |

@@ -6,6 +6,7 @@ import {
   findUnanswered,
   type PolicyRules,
 } from '../../policy/domain/policy-rules.js';
+import { VERY_URGENT } from '../../../constants/cases.js';
 import { type Answers, missingBasics } from '../domain/case-rules.js';
 
 const person = { select: { id: true, name: true, role: true } } as const;
@@ -64,12 +65,14 @@ export function toDetail(
 ): CaseDetail {
   const identityProtected = item.sensitive || item.identityHiding;
   const answers = item.answers as Answers;
-  const questions = item.categoryId
-    ? (rules.find(item.categoryId, item.taluka)?.questions ?? [])
-    : [];
+  const policy = item.categoryId
+    ? rules.find(item.categoryId, item.taluka)
+    : null;
+  const questions = policy?.questions ?? [];
   const open = isFinished(item.status)
     ? []
     : findUnanswered(questions, answers);
+  const basics = missingBasics(item);
   const hide = isStaff && identityProtected;
   const citizen = item.identity?.conversation.citizen;
   const [resolution] = item.resolutions;
@@ -87,7 +90,12 @@ export function toDetail(
           ]),
         )
       : answers,
-    missingBasics: missingBasics(item),
+    missingBasics: basics,
+    readyToSubmit:
+      item.status === 'DRAFT' &&
+      policy !== null &&
+      basics.length === 0 &&
+      (open.length === 0 || policy.category.defaultPriority === VERY_URGENT),
     openQuestions: questions
       .filter((question) => open.includes(question.fieldId))
       .map(({ fieldId, prompt, type, min, max, options }) => ({

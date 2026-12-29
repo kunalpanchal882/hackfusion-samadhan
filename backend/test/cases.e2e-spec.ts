@@ -209,7 +209,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       };
       expect(await resume(guest)).toMatchObject({
         conversation: { id: conversationId },
-        draft: { id },
+        draft: { id, readyToSubmit: true },
       });
       expect(await resume('')).toEqual({
         conversation: null,
@@ -259,6 +259,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       ]);
       const submit = (draftVersion: number) =>
         post(citizen, `/grievances/${item.id}/submit`, { draftVersion });
+      expect(item.readyToSubmit).toBe(false);
       await submit(1).expect(409);
       await http()
         .patch(`${API}/grievances/${item.id}/draft`)
@@ -280,6 +281,7 @@ describe('Complaint from draft to closure (e2e)', () => {
         description: 'Harassment near the stop. Call me on 98765 43210.',
         answers: {},
       });
+      expect(item.readyToSubmit).toBe(true);
       const sent = await post(citizen, `/grievances/${item.id}/submit`, {
         draftVersion: 1,
       }).expect(200);

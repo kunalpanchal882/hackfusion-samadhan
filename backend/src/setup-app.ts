@@ -1,14 +1,14 @@
-import {
-  INestApplication,
-  RequestMethod,
-  StandardSchemaValidationPipe,
-} from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { RequestMethod, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ENV } from './config/config.module.js';
 import type { Env } from './config/env.js';
 
 /** Settings shared by `main.ts` and the e2e tests. */
-export function setupApp(app: INestApplication) {
+export function setupApp(app: NestExpressApplication) {
   const env = app.get<Env>(ENV);
+  // Browsers reach the API through the Next.js server. Rate limits need the visitor's address,
+  // and only a proxy on this machine or private network may state it.
+  app.set('trust proxy', 'loopback, uniquelocal');
   app.enableCors({
     origin: new URL(env.FRONTEND_URL).origin,
     credentials: true,

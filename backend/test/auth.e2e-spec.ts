@@ -267,5 +267,7 @@ describe('Sign-in and roles (e2e)', () => {
       Array.from({ length: 25 }, () => post()),
     );
     expect(responses.filter((r) => r.status === 429).length).toBeGreaterThan(0);
+    // Someone else behind the same web server is not affected.
+    await post().set('X-Forwarded-For', '203.0.113.7').expect(401);
   });
 });

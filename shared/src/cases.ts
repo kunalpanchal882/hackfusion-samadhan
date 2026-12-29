@@ -142,6 +142,8 @@ export interface CaseDetail extends CaseSummary {
   missingBasics: ("description" | "categoryId" | "taluka")[];
   /** Required questions without a valid answer. */
   openQuestions: IntakeQuestion[];
+  /** True for a draft the citizen may submit now. Very urgent ones may skip questions. */
+  readyToSubmit: boolean;
   identityProtected: boolean;
   escalationLevel: EscalationLevel;
   /** Deadline of the current escalation level, once escalated. */
