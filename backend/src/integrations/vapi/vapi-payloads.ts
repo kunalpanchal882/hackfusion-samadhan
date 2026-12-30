@@ -1,20 +1,22 @@
 import { z } from 'zod';
 
-/** Only what we use. Vapi sends much more, and adds fields without notice. */
+const partySchema = z.object({ number: z.string().nullish() }).nullish();
+
+/** Only what we use. Vapi sends much more, adds fields without notice, and sends null for unset. */
 const callSchema = z.object({
   id: z.string().min(1).max(100),
-  customer: z.object({ number: z.string().optional() }).optional(),
-  phoneNumber: z.object({ number: z.string().optional() }).optional(),
+  customer: partySchema,
+  phoneNumber: partySchema,
 });
 
 export const vapiEventSchema = z.object({
   message: z.object({
     type: z.string(),
     call: callSchema,
-    customer: z.object({ number: z.string().optional() }).optional(),
-    phoneNumber: z.object({ number: z.string().optional() }).optional(),
-    status: z.string().optional(),
-    endedReason: z.string().optional(),
+    customer: partySchema,
+    phoneNumber: partySchema,
+    status: z.string().nullish(),
+    endedReason: z.string().nullish(),
   }),
 });
 export type VapiEvent = z.output<typeof vapiEventSchema>['message'];
@@ -22,14 +24,14 @@ export type VapiEvent = z.output<typeof vapiEventSchema>['message'];
 /** The OpenAI chat format, plus the call it belongs to. */
 export const vapiTurnSchema = z.object({
   call: callSchema,
-  customer: z.object({ number: z.string().optional() }).optional(),
+  customer: partySchema,
   messages: z.array(
     z.object({
       role: z.string(),
       content: z
         .union([
           z.string(),
-          z.array(z.object({ text: z.string().optional() })),
+          z.array(z.object({ text: z.string().nullish() })),
           z.null(),
         ])
         .optional()

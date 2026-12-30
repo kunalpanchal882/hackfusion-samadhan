@@ -96,7 +96,7 @@ export class CallRecordsService {
   async update(
     providerCallId: string,
     status: string,
-    endedReason: string | undefined,
+    endedReason: string | null | undefined,
   ): Promise<void> {
     const ended = status === 'ended';
     if (!ended && status !== 'in-progress') return;

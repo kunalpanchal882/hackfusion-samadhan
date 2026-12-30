@@ -97,6 +97,39 @@ describe('Phone calls (e2e)', () => {
       expect(await sessionOf(mine)).toMatchObject({ endedAt: null });
     });
 
+    it('may send null for everything it does not know, as real calls do', async () => {
+      const made = new PhoneCall(ctx.app, null);
+      const unset = { customer: null, phoneNumber: null };
+      const call = { id: made.id, ...unset };
+      const send = (
+        path: string,
+        body: object,
+        headers: Record<string, string>,
+      ) =>
+        request(ctx.app.getHttpServer())
+          .post(`/api/v1/webhooks/vapi${path}`)
+          .set(headers)
+          .send(body)
+          .expect(200);
+      const event = { call, ...unset, status: null, endedReason: null };
+      const { body } = await send(
+        '',
+        { message: { ...event, type: 'assistant-request' } },
+        { authorization: `Bearer ${VAPI_SECRET}` },
+      );
+      const { headers } = body.assistant.model;
+      const messages = [
+        { role: 'assistant', content: null },
+        { role: 'user', content: [{ text: null }, { text: '3' }] },
+      ];
+      await send(
+        '/llm/chat/completions',
+        { call, ...unset, messages },
+        headers,
+      );
+      await send('', { message: { ...event, type: 'status-update' } }, headers);
+    });
+
     it('never receives the secret back, and is told to keep nothing', async () => {
       const assistant = await new PhoneCall(ctx.app, newPhone()).start();
       expect(JSON.stringify(assistant)).not.toContain(VAPI_SECRET);
