@@ -3,6 +3,7 @@ import type {
   CurrentConversation,
   CaseSummary,
   listCasesSchema,
+  OpenConversation,
   Page,
   TimelineEntry,
 } from '@hackfusion/shared';
@@ -119,14 +120,25 @@ export class CaseQueriesService {
     return viewer.actor?.role === 'ADMIN' ? toOversight(detail) : detail;
   }
 
-  async currentConversation(viewer: Viewer): Promise<CurrentConversation> {
-    const conversation = await this.conversations.current(viewer);
-    if (!conversation) return { conversation: null, messages: [], draft: null };
-    const [messages, draft] = await Promise.all([
-      this.conversations.messages(viewer, conversation.id),
-      this.findDraft(viewer, conversation.id),
+  async openConversation(
+    viewer: Viewer,
+    which: OpenConversation,
+  ): Promise<CurrentConversation> {
+    const conversation =
+      which.id || which.caseId
+        ? await this.conversations.find(viewer, which)
+        : await this.conversations.current(viewer);
+    if (!conversation) {
+      return { conversation: null, messages: [], draft: null, finished: false };
+    }
+    const { id } = conversation;
+    const [messages, draft, complaints] = await Promise.all([
+      this.conversations.messages(viewer, id),
+      this.findDraft(viewer, id),
+      this.prisma.grievanceIdentity.count({ where: { conversationId: id } }),
     ]);
-    return { conversation, messages, draft };
+    const finished = !draft && complaints > 0;
+    return { conversation, messages, draft, finished };
   }
 
   /** The unsent complaint of a conversation. There is at most one being worked on. */

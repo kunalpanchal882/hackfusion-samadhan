@@ -49,7 +49,17 @@ export const submitDraftSchema = z.object({ draftVersion: z.number().int().min(1
 export const submitUrgentSchema = submitDraftSchema.extend({ phone: phoneSchema });
 export const giveAnswersSchema = z.object({ answers: answersSchema });
 
-export const createConversationSchema = z.object({ language: languageSchema.default("EN") });
+export const createConversationSchema = z.object({
+  language: languageSchema.default("EN"),
+  /** Chosen by the device for a new chat, so its address works before anything is saved. */
+  id: z.uuid().optional(),
+});
+/** Which conversation to open: its own ID or that of its complaint. Without both, the latest unfinished one. */
+export const openConversationSchema = z.object({
+  id: z.string().min(1).max(40).optional(),
+  caseId: z.string().min(1).max(40).optional(),
+});
+export type OpenConversation = z.output<typeof openConversationSchema>;
 export const addMessageSchema = z.object({
   content: z.string().trim().min(1).max(5000),
   /** Chosen by the device, so a retry does not repeat the message. */
@@ -110,6 +120,8 @@ export interface CurrentConversation {
   conversation: Conversation | null;
   messages: ChatMessage[];
   draft: CaseDetail | null;
+  /** Its complaint was sent or deleted. The next complaint needs a new conversation. */
+  finished: boolean;
 }
 
 /** How a complaint reached us, or how a message travels. */

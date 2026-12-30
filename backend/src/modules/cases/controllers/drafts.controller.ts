@@ -2,6 +2,8 @@ import {
   createDraftSchema,
   type DraftFields,
   draftFieldsSchema,
+  type OpenConversation,
+  openConversationSchema,
   submitDraftSchema,
   submitUrgentSchema,
 } from '@hackfusion/shared';
@@ -13,6 +15,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { z } from 'zod';
@@ -36,11 +39,14 @@ export class DraftsController {
     private readonly queries: CaseQueriesService,
   ) {}
 
-  /** For the report page: the open conversation with its messages and draft. */
+  /** For the report page: one conversation with its messages and draft. */
   @AllowGuest()
   @Get('conversations/current')
-  current(@CurrentViewer() viewer: Viewer) {
-    return this.queries.currentConversation(viewer);
+  current(
+    @CurrentViewer() viewer: Viewer,
+    @Query({ schema: openConversationSchema }) which: OpenConversation,
+  ) {
+    return this.queries.openConversation(viewer, which);
   }
 
   @AllowGuest()

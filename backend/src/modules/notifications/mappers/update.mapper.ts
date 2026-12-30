@@ -81,12 +81,10 @@ function factsOf(
 
 /** The page where the reader can act. It asks them to sign in first. */
 function pathFor({ notification }: Delivery, hidden: boolean): string {
-  const { grievanceId, grievance, recipient } = notification;
+  const { grievanceId, recipient } = notification;
   if (recipient.role === 'ADMIN') return '/admin';
   const forStaff = recipient.role !== 'CITIZEN';
   if (hidden || !grievanceId) return forStaff ? '/work/updates' : '/updates';
   if (forStaff) return `/work/cases/${grievanceId}`;
-  return grievance?.status === 'DRAFT'
-    ? '/report'
-    : `/complaints/${grievanceId}`;
+  return `/complaints/${grievanceId}`;
 }

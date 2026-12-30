@@ -61,7 +61,7 @@ export function ChatPane({
 
   // Continues what was started on the home page. The photos go first, so both use one draft.
   const start = useEffectEvent(async () => {
-    const report = takeReport();
+    const report = takeReport(session.chat);
     if (!report) return;
     await upload.upload(report.files);
     if (report.text) await sendMessage({ text: report.text });

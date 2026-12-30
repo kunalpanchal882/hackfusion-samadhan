@@ -14,8 +14,7 @@ import { Timeline } from "@/features/cases/components/timeline";
 import { getCase, getQuestions } from "@/features/cases/queries";
 import { ChannelSettings } from "@/features/notifications/components/channel-settings";
 import { listChannels } from "@/features/notifications/queries";
-import { SavedDraft } from "@/features/report/components/saved-draft";
-import { getFormLists } from "@/features/report/queries";
+import { getConversation } from "@/features/report/queries";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 
@@ -41,11 +40,9 @@ async function Complaint({ params, searchParams }: PageProps<"/complaints/[id]">
   const item = await getCase(id);
   if (!item) notFound();
   if (item.status === "DRAFT") {
-    return (
-      <PageFrame title={text.cases.untitled} narrow>
-        <SavedDraft saved={item} lists={await getFormLists()} signedIn={user !== null} />
-      </PageFrame>
-    );
+    const { conversation } = await getConversation({ caseId: id });
+    if (!conversation) notFound();
+    redirect(`/report?chat=${conversation.id}`);
   }
   const { resolution } = item;
   return (

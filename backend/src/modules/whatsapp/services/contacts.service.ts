@@ -132,8 +132,11 @@ export class ContactsService {
     const viewer = { actor };
     const conversation =
       (await this.conversations.current(viewer)) ??
-      (await this.conversations.start(viewer, user.language, 'WHATSAPP'))
-        .conversation;
+      (
+        await this.conversations.start(viewer, user.language, {
+          origin: 'WHATSAPP',
+        })
+      ).conversation;
     return {
       viewer,
       conversationId: conversation.id,
@@ -157,7 +160,7 @@ export class ContactsService {
     const { conversation, guestToken } = await this.conversations.start(
       { guestTokenHash: null },
       language,
-      'WHATSAPP',
+      { origin: 'WHATSAPP' },
     );
     return {
       viewer: { guestTokenHash: this.crypto.hashToken(guestToken!) },

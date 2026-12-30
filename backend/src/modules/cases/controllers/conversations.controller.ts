@@ -27,12 +27,13 @@ export class ConversationsController {
   async startConversation(
     @CurrentViewer() viewer: Viewer,
     @Body({ schema: createConversationSchema })
-    { language }: z.output<typeof createConversationSchema>,
+    { language, id }: z.output<typeof createConversationSchema>,
     @Res({ passthrough: true }) response: Response,
   ) {
     const { conversation, guestToken } = await this.conversations.start(
       viewer,
       language,
+      { id },
     );
     if (guestToken) this.sessions.setGuestCookie(response, guestToken);
     return conversation;

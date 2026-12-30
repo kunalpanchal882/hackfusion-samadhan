@@ -120,6 +120,13 @@ export const en = {
     },
     failed: "No reply arrived. Your message is safe.",
   },
+  unsent: {
+    title: "You have an unsent complaint",
+    hint: "Go on with it, and anything you just wrote is added to it. Or delete it and start a new one. To keep both, sign in.",
+    goOn: "Go on with it",
+    startNew: "Delete it and start new",
+    signIn: "Sign in and keep both",
+  },
   date: {
     choose: "Choose a date",
     clear: "Clear date",

@@ -10,10 +10,11 @@ import type {
 } from "@hackfusion/shared";
 import { request } from "@/lib/api/client";
 
-export const startConversation = (language: Language) =>
-  request<Conversation>("/conversations", { method: "POST", body: { language } });
+export const startConversation = (id: string, language: Language) =>
+  request<Conversation>("/conversations", { method: "POST", body: { id, language } });
 
-export const loadCurrent = () => request<CurrentConversation>("/conversations/current");
+export const loadConversation = (id: string) =>
+  request<CurrentConversation>(`/conversations/current?${new URLSearchParams({ id })}`);
 
 export const createDraft = (input: CreateDraftInput) =>
   request<CaseDetail>("/grievances", { method: "POST", body: input });

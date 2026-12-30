@@ -218,6 +218,7 @@ describe('Complaint from draft to closure (e2e)', () => {
         conversation: null,
         messages: [],
         draft: null,
+        finished: false,
       });
 
       const phone = '+919111111111';

@@ -1,4 +1,4 @@
-import type { Category, CurrentConversation } from "@hackfusion/shared";
+import type { Category, CurrentConversation, OpenConversation } from "@hackfusion/shared";
 import { read } from "@/lib/api/server";
 
 export interface FormLists {
@@ -6,8 +6,9 @@ export interface FormLists {
   talukas: string[];
 }
 
-export const getCurrentConversation = () =>
-  read<CurrentConversation>("/conversations/current");
+/** Without an ID: the latest unfinished one. */
+export const getConversation = (which: OpenConversation = {}) =>
+  read<CurrentConversation>(`/conversations/current?${new URLSearchParams(which)}`);
 
 export async function getFormLists(): Promise<FormLists> {
   const [categories, talukas] = await Promise.all([

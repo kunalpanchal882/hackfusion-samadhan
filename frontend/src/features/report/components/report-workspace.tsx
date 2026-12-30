@@ -1,10 +1,12 @@
 "use client";
 
 import type { CurrentConversation } from "@hackfusion/shared";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { PageTitle } from "@/components/layout/page-title";
 import { useText } from "@/lib/i18n/text-provider";
 import { cn } from "@/lib/utils";
+import { uuid } from "@/lib/uuid";
 import type { FormLists } from "../queries";
 import { createReportSession } from "../report-session";
 import { ChatPane } from "./chat-pane";
@@ -14,12 +16,14 @@ import { type Pane, PaneSwitch } from "./pane-switch";
 
 /** Chat and complaint side by side, or one at a time on a phone. Both work on the same draft. */
 export function ReportWorkspace({
+  chat,
   current,
   lists,
   signedIn,
   whatsapp,
   starter,
 }: {
+  chat: string;
   current: CurrentConversation;
   lists: FormLists;
   signedIn: boolean;
@@ -28,11 +32,18 @@ export function ReportWorkspace({
   starter: string;
 }) {
   const { text, language } = useText();
+  const router = useRouter();
   const [pane, setPane] = useState<Pane>("chat");
   const [draft, setDraft] = useState(current.draft);
   const [session] = useState(() =>
-    createReportSession(current.conversation?.id ?? null, language),
+    createReportSession(chat, current.conversation !== null, language),
   );
+
+  // The side menu is how a citizen comes back to an unsent complaint, so a new one appears there.
+  const isNew = draft !== null && draft.id !== current.draft?.id;
+  useEffect(() => {
+    if (isNew) router.refresh();
+  }, [isNew, router]);
 
   // Both panes stay mounted: hiding one must not lose a reply or a half-filled form.
   return (
@@ -70,8 +81,9 @@ export function ReportWorkspace({
           onChange={setDraft}
           onSave={(fields) => session.save(draft, fields)}
           onDiscarded={() => {
-            session.reset();
-            setDraft(null);
+            // The deleted complaint must not colour the next one, so that gets its own chat.
+            router.replace(`/report?chat=${uuid()}`);
+            router.refresh();
           }}
         />
         {whatsapp && draft && !draft.identityProtected && (

@@ -35,7 +35,7 @@ export class CallRecordsService {
     const { conversation } = await this.conversations.start(
       { guestTokenHash: null },
       'MR',
-      'PHONE_CALL',
+      { origin: 'PHONE_CALL' },
     );
     await this.prisma.callSession.upsert({
       where: key,

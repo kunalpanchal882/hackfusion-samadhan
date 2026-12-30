@@ -3,6 +3,7 @@ import type {
   ChatMessage,
   Conversation,
   Language,
+  OpenConversation,
 } from '@hackfusion/shared';
 import {
   ForbiddenException,
@@ -10,12 +11,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { z } from 'zod';
+import { isPrismaError } from '../../../common/errors.js';
 import { CryptoService } from '../../../common/crypto.service.js';
 import type {
   CommunicationChannel as Channel,
   Conversation as ConversationRecord,
   Message,
   MessageType,
+  Prisma,
 } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { conversationScope, type Viewer } from '../decorators/viewer.js';
@@ -36,36 +39,61 @@ export class ConversationsService {
     private readonly crypto: CryptoService,
   ) {}
 
-  /** A guest keeps one conversation. Asking again returns it, so nothing typed is lost. */
+  /**
+   * With an `id` this starts that new conversation, and a retry returns it. A guest holds one
+   * conversation at a time, so it is replaced only when no complaint would be lost.
+   */
   async start(
     viewer: Viewer,
     language: Language,
-    origin: Channel = 'WEB',
+    { id, origin = 'WEB' }: { id?: string; origin?: Channel } = {},
   ): Promise<{ conversation: Conversation; guestToken: string | null }> {
+    const started = id ? await this.find(viewer, { id }) : null;
+    if (started) return { conversation: started, guestToken: null };
     if (viewer.actor) {
       if (viewer.actor.role !== 'CITIZEN') {
         throw new ForbiddenException('Staff cannot start a complaint');
       }
-      const created = await this.prisma.conversation.create({
-        data: { citizenId: viewer.actor.userId, language, origin },
+      const created = await this.create({
+        id,
+        citizenId: viewer.actor.userId,
+        language,
+        origin,
       });
       return { conversation: toConversation(created), guestToken: null };
     }
     const existing = await this.prisma.conversation.findFirst({
       where: conversationScope(viewer),
     });
-    if (existing) {
+    if (existing && !(id && (await this.isReplaceable(existing.id)))) {
       return { conversation: toConversation(existing), guestToken: null };
     }
     const guestToken = this.crypto.randomToken();
-    const created = await this.prisma.conversation.create({
-      data: {
-        language,
-        origin,
-        guestTokenHash: this.crypto.hashToken(guestToken),
-      },
+    const created = await this.create({
+      id,
+      language,
+      origin,
+      guestTokenHash: this.crypto.hashToken(guestToken),
     });
     return { conversation: toConversation(created), guestToken };
+  }
+
+  async find(
+    viewer: Viewer,
+    { id, caseId }: OpenConversation,
+  ): Promise<Conversation | null> {
+    const found = await this.prisma.conversation.findFirst({
+      where: {
+        AND: [
+          conversationScope(viewer),
+          {
+            id,
+            tickets: caseId ? { some: { grievanceId: caseId } } : undefined,
+          },
+        ],
+      },
+    });
+    return found && toConversation(found);
   }
 
   async list(citizenId: string): Promise<Conversation[]> {
@@ -189,6 +217,30 @@ export class ConversationsService {
       update: {},
     });
     return toMessage(message);
+  }
+
+  private async create(
+    data: Prisma.ConversationUncheckedCreateInput,
+  ): Promise<ConversationRecord> {
+    try {
+      return await this.prisma.conversation.create({ data });
+    } catch (error) {
+      // The ID belongs to someone else, for example after signing out on a shared computer.
+      if (!data.id || !isPrismaError(error, 'P2002')) throw error;
+      return this.prisma.conversation.create({
+        data: { ...data, id: undefined },
+      });
+    }
+  }
+
+  private async isReplaceable(id: string): Promise<boolean> {
+    const complaints = await this.prisma.grievanceIdentity.count({
+      where: {
+        conversationId: id,
+        grievance: { status: { not: 'CANCELLED' } },
+      },
+    });
+    return complaints === 0;
   }
 
   private async assertOwn(viewer: Viewer, id: string) {

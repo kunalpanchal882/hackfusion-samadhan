@@ -7,14 +7,16 @@ import { createDraft, startConversation, updateDraft } from "./actions";
  * attempt keeps its ID: trying again never makes a second draft.
  */
 export function createReportSession(
-  savedConversation: string | null,
+  /** From the address of the page. */
+  chat: string,
+  saved: boolean,
   language: Language,
 ) {
-  let conversation = savedConversation ? Promise.resolve(savedConversation) : null;
+  let conversation = saved ? Promise.resolve(chat) : null;
   let submissionId: string | null = null;
 
   function conversationId(): Promise<string> {
-    conversation ??= startConversation(language).then(
+    conversation ??= startConversation(chat, language).then(
       ({ id }) => id,
       (error: unknown) => {
         conversation = null;
@@ -25,7 +27,10 @@ export function createReportSession(
   }
 
   return {
+    chat,
     conversationId,
+    /** Null while nothing was saved. Asking does not start it. */
+    startedId: () => conversation,
     async save(draft: CaseDetail | null, fields: DraftFields): Promise<CaseDetail> {
       if (draft) return updateDraft(draft.id, fields);
       submissionId ??= uuid();
@@ -35,10 +40,6 @@ export function createReportSession(
         conversationId: await conversationId(),
         language,
       });
-    },
-    /** After a draft was deleted, so the next one is new. */
-    reset() {
-      submissionId = null;
     },
   };
 }

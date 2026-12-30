@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { BrandMark } from "@/components/layout/brand";
 import { useText } from "@/lib/i18n/text-provider";
+import { uuid } from "@/lib/uuid";
 import { keepReport } from "../pending-report";
 import { ChosenFile } from "./chosen-file";
 import { MessageBar } from "./message-bar";
@@ -16,11 +17,12 @@ export function NewReport({ topics }: { topics: ReactNode }) {
   const [files, setFiles] = useState<File[]>([]);
 
   function start(voice = false) {
-    keepReport({ text: problem.trim(), files, voice });
+    const chat = uuid();
+    keepReport({ chat, text: problem.trim(), files, voice });
     // The page may be shown again later, without this complaint.
     setProblem("");
     setFiles([]);
-    router.push("/report");
+    router.push(`/report?chat=${chat}`);
   }
 
   return (

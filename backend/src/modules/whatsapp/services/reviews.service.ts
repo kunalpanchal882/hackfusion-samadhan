@@ -46,7 +46,7 @@ export class ReviewsService {
       return this.verification.beforeSending(contact, draftId);
     }
     if (draft.identityProtected && !draft.veryUrgent) {
-      const link = this.replies.link('/report');
+      const link = this.replies.link(`/complaints/${draftId}`);
       await this.replies.send(
         contact,
         this.replies.text(contact, 'privateReview', { link }),

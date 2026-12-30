@@ -156,6 +156,8 @@ All five roles were checked in Edge against a test database. Still to check:
 
 - [ ] Speaking on the home page and in the chat, in all three languages (Chrome or Edge, with a microphone)
 - [ ] The chat with a real model fills in the draft beside it
+- [ ] With one unsent complaint, a problem written on the home page opens a new chat. The unsent one is unchanged, and opens with its own chat from My complaints.
+- [ ] The same without signing in: the page asks whether to go on with the unsent complaint or start a new one
 - [ ] Before and after photos, and the supervisor's decision on them
 - [ ] Linking duplicate reports, and a hotspot with cases
 - [ ] A rejected policy import

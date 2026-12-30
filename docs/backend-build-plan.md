@@ -157,8 +157,8 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `PATCH /me` | Name and language |
 | `POST /conversations/:id/messages` | Save a citizen message (the agent reply comes in phase 4) |
 | `POST /grievances` | Create a draft. `clientSubmissionId` makes a retry safe. |
-| `POST /conversations`, `GET /conversations`, `GET /conversations/:id/messages` | Start, list, read |
-| `GET /conversations/current` | The conversation to continue, with its messages and unsent draft. Empty after a complaint is sent. |
+| `POST /conversations`, `GET /conversations`, `GET /conversations/:id/messages` | Start, list, read. A new chat brings its own `id` (UUID), so its page address works before anything is saved. A guest holds one conversation, which is replaced only when it has no complaint. |
+| `GET /conversations/current` | A conversation with its messages and unsent draft: the one with `id`, the one of the complaint `caseId`, or the latest unfinished one. `finished` means its complaint was sent or deleted. |
 | `POST /conversations/:id/chat` | Send a message and stream the agent reply |
 | `POST /conversations/:id/handoff/whatsapp` | Citizen: continue on WhatsApp, at their own verified number |
 | `POST /conversations/:id/live-session` | Create a GPT-Live browser voice session |
