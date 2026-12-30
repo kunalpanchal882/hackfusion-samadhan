@@ -1,5 +1,5 @@
 import type { Topic } from '../../constants/notifications/topics.js';
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { Grievance, Prisma } from '../../generated/prisma/client.js';
 import { citizenOf } from './assignment.js';
 import { notify } from './case-events.js';
 
@@ -16,3 +16,12 @@ export async function notifyCitizen(
     await notify(tx, [citizenId], { topic, key, grievanceId, variables });
   }
 }
+
+type Deadlines = Pick<Grievance, 'dueAt' | 'escalationDueAt'>;
+
+/** Whether the target date that the citizen sees changed. An escalated case shows its own. */
+export const hasNewTargetDate = (before: Deadlines, after: Deadlines) =>
+  shownDate(before) !== shownDate(after);
+
+const shownDate = ({ dueAt, escalationDueAt }: Deadlines) =>
+  (escalationDueAt ?? dueAt)?.getTime();

@@ -7,7 +7,10 @@ import {
   queueWorkOrder,
   recordHistory,
 } from '../../case-core/case-events.js';
-import { notifyCitizen } from '../../case-core/citizen-updates.js';
+import {
+  hasNewTargetDate,
+  notifyCitizen,
+} from '../../case-core/citizen-updates.js';
 import { FINISHED_CASE, OPEN_TASK } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
@@ -151,7 +154,12 @@ export class PolicyRolloutService {
       now,
       [`Policy ${next.versionId} applied.`, ...changes].join(' '),
     );
-    if (moved) await notifyCitizen(tx, item.id, 'case.moved', entry.id);
+    // The message about a move names the new date too.
+    if (moved) {
+      await notifyCitizen(tx, item.id, 'case.moved', entry.id);
+    } else if (hasNewTargetDate(item, updated)) {
+      await notifyCitizen(tx, item.id, 'case.deadline', entry.id);
+    }
   }
 
   private async updateTask(

@@ -173,6 +173,12 @@ describe('Live policy updates (e2e)', () => {
       slaDays: 3,
       missingDetails: ['access_blocked', 'days_seen'],
     });
+    // Same department, but 4, then 2, then 3 days.
+    expect(
+      await ctx.prisma.notification.count({
+        where: { grievanceId: caseId, topic: 'case.deadline' },
+      }),
+    ).toBe(2);
     // The department did not change again, so no extra work order.
     expect(await ctx.prisma.workOrder.count()).toBe(2);
   });

@@ -371,6 +371,22 @@ describe('Complaint from draft to closure (e2e)', () => {
       expect((await load(boss, item.id)).staff!.attentionReason).toBeNull();
     });
 
+    it('tells the citizen when a corrected category changes the date', async () => {
+      const { id, department } = await submitted({
+        categoryId: 'C006',
+        taluka: 'Kinwat',
+        answers: { access_blocked: false, recurring: true },
+      });
+      const lead = await signedIn(ctx.app, 'SUPERVISOR', department!.id);
+      const response = await post(lead, `/grievances/${id}/review`, {
+        categoryId: 'C007',
+        note: 'People dump waste here',
+      }).expect(200);
+      expect((response.body as CaseDetail).department!.id).toBe(department!.id);
+      expect(await told(citizen, 'case.deadline', id)).toBe(1);
+      expect(await told(citizen, 'case.moved', id)).toBe(0);
+    });
+
     it('lets staff correct the category before work starts', async () => {
       const { id } = await submitted({
         description: 'Water leaks on the road.',

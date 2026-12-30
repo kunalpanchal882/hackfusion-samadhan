@@ -13,7 +13,10 @@ import {
   queueWorkOrder,
   recordHistory,
 } from '../../case-core/case-events.js';
-import { notifyCitizen } from '../../case-core/citizen-updates.js';
+import {
+  hasNewTargetDate,
+  notifyCitizen,
+} from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
   dueAt,
@@ -63,10 +66,16 @@ export class CaseReviewService {
           ? `Category ${item.categoryId} corrected to ${corrected}. ${note}`
           : `Reviewed. ${note}`,
       );
-      const moved = updated.departmentId !== item.departmentId;
-      if (moved || updated.status !== item.status) {
-        const topic = moved ? 'case.moved' : 'case.reviewed';
-        await notifyCitizen(tx, id, topic, entry.id);
+      // The message about a move names the new date too.
+      if (updated.departmentId !== item.departmentId) {
+        await notifyCitizen(tx, id, 'case.moved', entry.id);
+      } else {
+        if (updated.status !== item.status) {
+          await notifyCitizen(tx, id, 'case.reviewed', entry.id);
+        }
+        if (hasNewTargetDate(item, updated)) {
+          await notifyCitizen(tx, id, 'case.deadline', entry.id);
+        }
       }
       if (corrected && updated.missingDetails.length > 0) {
         await notifyCitizen(
