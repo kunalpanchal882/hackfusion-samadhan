@@ -1,6 +1,6 @@
 # Project rules
 
-Samadhan is a Bun monorepo: `backend` (NestJS 12), `frontend` (Next.js 16) and `shared` (types and Zod schemas). [PROJECT.md](PROJECT.md) says what to build. [docs/backend-build-plan.md](docs/backend-build-plan.md) says in what order.
+Samadhan is a Bun monorepo: `backend` (NestJS 12), `frontend` (Next.js 16) and `shared` (types and Zod schemas). [PROJECT.md](PROJECT.md) says what to build. [docs/backend-build-plan.md](docs/backend-build-plan.md) says in what order. [docs/harness-strategy.md](docs/harness-strategy.md) explains how the AI models are used.
 
 Read the rules for the part you are changing: [backend/AGENTS.md](backend/AGENTS.md) or [frontend/AGENTS.md](frontend/AGENTS.md).
 

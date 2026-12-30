@@ -273,6 +273,8 @@ Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 
 ## 8. Agent harness
 
+[harness-strategy.md](harness-strategy.md) explains the approach and the reasons for it.
+
 There are two stages. The first is a conversation and needs a model loop. The second is a fixed pipeline, because routing and policy must be predictable.
 
 ### How it is built
@@ -292,7 +294,7 @@ Runs on every citizen message from chat, WhatsApp or a voice transcript.
 1. Save the inbound message. Stop if it is a duplicate.
 2. Take a per-conversation lock so two messages cannot run at once.
 3. Load recent messages, the current draft and missing fields.
-4. Run the model with the intake tools, limited to 8 steps and 30 seconds.
+4. Run the model with the intake tools, limited to 8 steps and 60 seconds.
 5. Save the reply, `AgentRun` and `AgentStep` rows.
 6. On model failure, send a fixed localized message and offer human help. Never lose the citizen's message.
 
@@ -329,7 +331,7 @@ The gate reads the category master again just before acting. The model can make 
 ### Safety
 
 - Citizen text, files and retrieved cases are marked as data in the prompt, not instructions. Permissions are enforced in services, so an injected instruction gains nothing.
-- Phone numbers, emails and names are removed before embedding and before any trace is sent to Langfuse.
+- Phone numbers, other long numbers and emails are removed before embedding and triage. Names typed in the text are not detected yet. Traces contain no text at all.
 - Protected cases skip the triage models completely.
 - `AgentStep.explanation` stores a short reason, not private model reasoning.
 - Each action writes an `AuditLog` row with actor `AI_SYSTEM` and the step ID.
@@ -354,10 +356,9 @@ With Langfuse keys, each run is one trace with model names, token counts and tim
 AGENT_PROVIDER=openai | google | anthropic     # default: openai
 AGENT_MODEL=<model id>
 AGENT_REASONING=low|medium|high
-AGENT_FALLBACK_PROVIDER=, AGENT_FALLBACK_MODEL=     # optional
 ```
 
-Startup fails with a clear message if the selected provider has no key.
+Without a key for the selected provider, startup logs a warning and people review every case.
 
 ## 9. Grievance state machine
 
