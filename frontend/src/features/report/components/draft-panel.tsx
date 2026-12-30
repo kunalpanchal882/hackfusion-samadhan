@@ -13,6 +13,7 @@ import { DraftFiles } from "./draft-files";
 import { DraftForm } from "./draft-form";
 import { DraftSummary } from "./draft-summary";
 import { SendDraft } from "./send-draft";
+import { UrgentSent } from "./urgent-sent";
 
 export function DraftPanel({
   draft,
@@ -42,6 +43,10 @@ export function DraftPanel({
       );
     });
 
+  const send = draft && (
+    <SendDraft draft={draft} signedIn={signedIn} onSent={onChange} onDiscarded={onDiscarded} />
+  );
+
   return (
     <section className="grid gap-6 p-4 md:p-6" aria-labelledby="draft-title">
       <h2 id="draft-title" className="text-xl font-medium">
@@ -58,11 +63,15 @@ export function DraftPanel({
             setQuestions(null);
           }}
         />
+      ) : draft?.reference ? (
+        <UrgentSent item={draft} />
       ) : draft ? (
         <>
           <DraftSummary draft={draft} onEdit={openForm} pending={pending} />
+          {/* In danger nobody should scroll past the photos to send it. */}
+          {draft.veryUrgent && send}
           <DraftFiles draft={draft} onChange={onChange} />
-          <SendDraft draft={draft} signedIn={signedIn} onDiscarded={onDiscarded} />
+          {!draft.veryUrgent && send}
         </>
       ) : (
         <div className="grid justify-items-start gap-4 rounded-2xl bg-muted p-6">

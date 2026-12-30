@@ -10,8 +10,10 @@ export const URGENT_PRIORITIES = ['HIGH', 'CRITICAL'];
  * questions, and staff collect the details afterwards.
  */
 export const VERY_URGENT = 'CRITICAL';
-/** Staff hear about a very urgent draft that stays unsent this long. */
-export const URGENT_DRAFT_AFTER_MS = HOUR / 4;
+/** Staff hear about a very urgent draft that nobody touched for this long. */
+export const URGENT_DRAFT_AFTER_MS = 2 * 60_000;
+/** Very urgent complaints one unchecked number may send in a day. More need the code. */
+export const MAX_UNVERIFIED_PER_DAY = 3;
 export const URGENT_DRAFT_REASON = 'A very urgent draft was not sent';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;

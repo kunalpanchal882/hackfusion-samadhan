@@ -1,8 +1,7 @@
 import { ShieldAlertIcon, SparklesIcon } from "lucide-react";
-import { fill, LANGUAGES } from "@/lib/i18n/language";
-import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
-import { getAiReview, getCategories } from "../queries";
+import { getAiReview } from "../queries";
+import { AiFacts } from "./ai-facts";
 import { SimilarCases } from "./similar-cases";
 import { SuggestedTasks } from "./suggested-tasks";
 
@@ -17,20 +16,9 @@ export async function AiSuggestions({
   primaryTaskId: string | undefined;
   canSplit: boolean;
 }) {
-  const [{ text, language }, review, categories] = await Promise.all([
-    getText(),
-    getAiReview(caseId),
-    getCategories(),
-  ]);
-  const { ai } = text.staff;
+  const [{ text }, review] = await Promise.all([getText(), getAiReview(caseId)]);
+  const { ai, assessment } = text.staff;
   const running = review?.status === "QUEUED" || review?.status === "RUNNING";
-  const nameOf = (id: string) => {
-    const category = categories.find((item) => item.id === id);
-    return category ? policyText(category.subcategory, language) : id;
-  };
-  const percent = (share: number) =>
-    new Intl.NumberFormat(LANGUAGES[language].locale, { style: "percent" }).format(share);
-
   return (
     <section className="rounded-2xl bg-muted p-5 md:p-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -51,26 +39,18 @@ export async function AiSuggestions({
           {ai.instructions}
         </p>
       )}
+      {review?.policyReason && (
+        <p className="mt-4 rounded-lg bg-card p-4 text-sm">
+          <span className="font-medium">
+            {review.automaticAnswer ? assessment.answered : assessment.decision}:
+          </span>{" "}
+          {assessment.rules[review.policyReason] ?? review.policyReason}
+        </p>
+      )}
       {review?.summary && (
         <div className="mt-4 grid gap-5">
           <p className="break-words">{review.summary}</p>
-          <ul className="flex flex-wrap gap-2 text-sm">
-            {review.confidence !== null && (
-              <li className="rounded-full bg-card px-3 py-1.5">
-                {fill(ai.sure, { percent: percent(review.confidence) })}
-              </li>
-            )}
-            {review.breachProbability !== null && (
-              <li className="rounded-full bg-card px-3 py-1.5">
-                {fill(ai.risk, { percent: percent(review.breachProbability) })}
-              </li>
-            )}
-            {review.suggestedCategoryId && (
-              <li className="rounded-full bg-card px-3 py-1.5">
-                {ai.category}: {nameOf(review.suggestedCategoryId)}
-              </li>
-            )}
-          </ul>
+          <AiFacts review={review} />
           {review.suggestedTasks.length > 0 && (
             <SuggestedTasks
               caseId={caseId}

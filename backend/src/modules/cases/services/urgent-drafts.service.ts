@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { URGENT_DRAFT_REASON } from '../../../constants/cases.js';
 import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
-import { activeStaff, citizenOf } from '../../case-core/assignment.js';
+import { citizenOf, urgentStaff } from '../../case-core/assignment.js';
 import { notify } from '../../case-core/case-events.js';
 import type { PolicyRules } from '../../policy/domain/policy-rules.js';
 
@@ -25,24 +25,11 @@ export class UrgentDraftsService {
       data: { attentionFlaggedAt: now, attentionReason: URGENT_DRAFT_REASON },
     });
 
-    const supervisors = await activeStaff(
-      tx,
-      'SUPERVISOR',
-      policy.departmentId,
-    );
-    const staff =
-      supervisors.length > 0
-        ? supervisors
-        : await activeStaff(tx, 'SENIOR_OFFICER');
-    await notify(
-      tx,
-      staff.map(({ id }) => id),
-      {
-        topic: 'draft.very-urgent',
-        key: item.id,
-        variables: { taluka: item.taluka },
-      },
-    );
+    await notify(tx, await urgentStaff(tx, policy.departmentId), {
+      topic: 'draft.very-urgent',
+      key: item.id,
+      variables: { taluka: item.taluka },
+    });
     const citizenId = await citizenOf(tx, item.id);
     if (citizenId) {
       await notify(tx, [citizenId], {

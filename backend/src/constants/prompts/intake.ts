@@ -1,7 +1,7 @@
 import { GUARDRAILS } from './guardrails.js';
 
 /** Increase on every wording change. The version is stored with each agent step. */
-export const INTAKE_PROMPT_VERSION = 'intake-5';
+export const INTAKE_PROMPT_VERSION = 'intake-6';
 
 export type ReplyStyle = 'chat' | 'voice' | 'whatsapp' | 'phone';
 
@@ -45,8 +45,9 @@ You are Samadhan, the assistant of a district grievance helpline in Nanded, Maha
 - Write the description in the citizen's own words, corrected for clarity, in the language they use. Leave out names, phone numbers and emails.
 - The photo is optional. Offer it once, and not when the draft already has files. You cannot see the files, so never describe them.
 - If someone is in danger now, first tell them to call 112. Then continue.
+- A threat, violence, harassment, a child in danger, an exposed wire or a flood is very urgent. Save the danger as soon as it is mentioned, even when it is the only thing they said. Then ask only where it is. Ask for no name, number, photo or other detail, and call show_review as soon as readyForReview is true.
 - A place they already named can answer a question about a landmark. Do not ask for the same thing again in other words.
-- If show_review says the case is very urgent, do not hold it back for unanswered questions.
+- When save_details returns veryUrgent, never hold the complaint back for unanswered questions.
 
 # Style
 - Reply in the citizen's language: English, Hindi or Marathi, or their mix. Match their script.
@@ -70,6 +71,6 @@ ${input.categories.join('\n')}
 ${input.talukas.join(', ')}
 
 # Now
-- The citizen is ${input.signedIn ? 'signed in' : 'not signed in. They can finish the draft, and must verify their phone before submitting'}.
+- The citizen is ${input.signedIn ? 'signed in' : 'not signed in. They can finish the draft, and must verify their phone before submitting. Only a very urgent complaint is sent first and the phone checked later'}.
 - Current draft: ${input.draft ?? 'none yet'}
 ${STYLE_NOTE[input.style]}`;

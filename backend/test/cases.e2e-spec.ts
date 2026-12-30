@@ -20,6 +20,7 @@ import { signedIn } from './staff-session.js';
 
 const API = '/api/v1';
 const HOUR = 3_600_000;
+const MINUTE = 60_000;
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
@@ -347,14 +348,14 @@ describe('Complaint from draft to closure (e2e)', () => {
         'SUPERVISOR',
         local?.departmentId ?? departmentId,
       );
-      await advance(10 * 60_000);
+      await advance(MINUTE);
       await runChecks();
       const alerts = () =>
         ctx.prisma.notification.findMany({
           where: { recipientId: boss.user.id, topic: 'draft.very-urgent' },
         });
       expect(await alerts()).toHaveLength(0);
-      await advance(10 * 60_000);
+      await advance(MINUTE);
       await runChecks();
       await runChecks();
       expect(await alerts()).toMatchObject([

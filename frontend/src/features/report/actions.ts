@@ -30,6 +30,13 @@ export const submitDraft = (id: string, draftVersion: number) =>
     body: { draftVersion },
   });
 
+/** Danger to people. The number is not checked first. */
+export const submitUrgent = (id: string, draftVersion: number, phone: string) =>
+  request<CaseDetail>(`/grievances/${id}/submit-urgent`, {
+    method: "POST",
+    body: { draftVersion, phone },
+  });
+
 export const loadCase = (id: string) => request<CaseDetail>(`/grievances/${id}`);
 
 export function uploadFile(id: string, file: File) {

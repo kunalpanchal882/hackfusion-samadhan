@@ -20,6 +20,7 @@ export const STAFF_EMAIL_TOPICS: ReadonlySet<string> = new Set<Topic>([
   'case.intervention',
   'case.disputed',
   'case.citizen-silent',
+  'case.very-urgent',
   'draft.very-urgent',
   'whatsapp.unlinked',
 ]);

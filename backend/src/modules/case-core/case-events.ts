@@ -129,7 +129,8 @@ export const recordHistory = (
 export const recordAudit = (
   tx: Tx,
   event: {
-    actor: Actor;
+    /** Null for a person whose phone is not checked yet. */
+    actor: Actor | null;
     action: string;
     entityType: 'Grievance' | 'DepartmentTask';
     entityId: string;
@@ -140,13 +141,16 @@ export const recordAudit = (
 ) =>
   tx.auditLog.create({
     data: {
-      actor: event.actor.role === 'CITIZEN' ? 'CITIZEN' : 'HUMAN_OFFICER',
-      userId: event.actor.userId,
+      actor:
+        (event.actor?.role ?? 'CITIZEN') === 'CITIZEN'
+          ? 'CITIZEN'
+          : 'HUMAN_OFFICER',
+      userId: event.actor?.userId,
       action: event.action,
       entityType: event.entityType,
       entityId: event.entityId,
       grievanceId: event.grievanceId,
-      summary: `${event.action} by ${event.actor.role}`,
+      summary: `${event.action} by ${event.actor?.role ?? 'GUEST'}`,
       metadata: event.metadata ?? {},
       createdAt: event.now,
     },

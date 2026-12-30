@@ -29,17 +29,16 @@ export class ChoicesService {
     message: { id: string; text: string; quotedId: string | null },
   ): Promise<boolean> {
     const { actor } = contact.viewer;
-    if (!actor) return false;
     const quoted = message.quotedId && this.reviews.keyOf(message.quotedId);
     const found = matchAnswer(
       [
-        ...(await this.reviews.waiting(actor.userId)),
-        ...(await this.openResolutions(actor.userId)),
+        ...(await this.reviews.waiting(contact)),
+        ...(actor ? await this.openResolutions(actor.userId) : []),
       ],
       quoted,
       await this.assistantSpokeAt(contact.conversationId),
     );
-    if (!found && !(quoted && (await this.isPast(quoted, actor, message)))) {
+    if (!found && !(quoted && (await this.isPast(quoted, contact, message)))) {
       return false;
     }
     if (found && found !== 'unclear') {
@@ -56,8 +55,8 @@ export class ChoicesService {
       // Not saved: a saved answer would make every waiting question look older than the talk.
       await this.replies.send(contact, this.replies.text(contact, text));
     } else if (found.kind === 'review') {
-      await this.reviews.act(contact, actor, found, choice, messageId);
-    } else {
+      await this.reviews.act(contact, found, choice, messageId);
+    } else if (actor) {
       await this.respond(contact, actor, found, choice, messageId);
     }
     return true;
@@ -150,16 +149,18 @@ export class ChoicesService {
   /** The quoted message asked something once, but no longer waits for an answer. */
   private async isPast(
     messageKey: string,
-    { userId }: Actor,
+    contact: Contact,
     { quotedId }: { quotedId: string | null },
   ): Promise<boolean> {
-    if (await this.reviews.isPast(messageKey, userId)) return true;
+    if (await this.reviews.isPast(messageKey, contact)) return true;
+    const { actor } = contact.viewer;
+    if (!actor) return false;
     const asked = await this.prisma.notificationDelivery.count({
       where: {
         provider: 'whatsapp',
         providerMessageId: quotedId,
         notification: {
-          recipientId: userId,
+          recipientId: actor.userId,
           topic: { in: RESOLUTION_TOPICS },
         },
       },

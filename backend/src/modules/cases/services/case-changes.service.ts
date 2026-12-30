@@ -76,7 +76,7 @@ export class CaseChangesService {
 
   audit(
     tx: Tx,
-    actor: Actor,
+    actor: Actor | null,
     action: string,
     grievanceId: string,
     metadata: Prisma.InputJsonObject = {},

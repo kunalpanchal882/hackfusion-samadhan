@@ -118,6 +118,7 @@ export class RevealRequestsService {
             select: {
               identity: {
                 select: {
+                  contactName: true,
                   conversation: {
                     select: { citizen: { select: { name: true } } },
                   },
@@ -137,7 +138,10 @@ export class RevealRequestsService {
         now: this.clock.now(),
       });
       const { identity } = approved.grievance;
-      return { name: identity?.conversation.citizen?.name ?? null };
+      return {
+        name:
+          identity?.conversation.citizen?.name ?? identity?.contactName ?? null,
+      };
     });
   }
 }

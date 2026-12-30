@@ -130,7 +130,7 @@ Each prompt file exports a `version` string. The version is saved in `AgentStep.
 
 **Session.** A random token in an `HttpOnly`, `SameSite=Lax` cookie, stored as a SHA-256 hash in `Session`. State-changing requests also check the `Origin` header.
 
-**Guest.** A web chat visitor gets a guest cookie bound to one conversation. Verifying a phone links the conversation to the user. Submitting always requires a verified phone.
+**Guest.** A web chat visitor gets a guest cookie bound to one conversation. Verifying a phone links the conversation to the user. Submitting requires a verified phone, except for a very urgent complaint (see case rules).
 
 **MCP token.** Short-lived and signed. It carries the conversation, the user if verified, the role and the allowed scopes.
 
@@ -164,6 +164,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /grievances`, `GET /grievances/:id`, `GET /grievances/:id/timeline` | Scoped by role. The list takes `search` (part of a complaint number). Staff get open cases by deadline. `overdue` and `dueToday` follow the original deadline and the demo clock, also after a case was raised. |
 | `PATCH /grievances/:id/draft` | Edit; increments `draftVersion` |
 | `POST /grievances/:id/submit` | Confirm the reviewed `draftVersion`. A repeat returns the same reference. |
+| `POST /grievances/:id/submit-urgent` | The same for a guest with a very urgent draft. Takes `draftVersion` and a phone number that is not checked. |
 | `POST /grievances/:id/answers` | Give details requested after submission |
 | `POST /grievances/:id/cancel` | Cancel a draft |
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
@@ -400,7 +401,9 @@ One `transition()` function owns every change. In a single transaction it checks
 - **Drafts never expire.** The citizen can resume at any time and gets reminders after 1, 3 and 7 days.
 - **Guests** can draft before sign-in. Verifying a phone on the same device moves the draft to their account.
 - **Missing answers block a submission**, except in very urgent categories. Those are the ones the policy marks `CRITICAL`: they go through at once and staff collect the details later. The draft is always kept.
-- **Unsent very urgent drafts** alert the department's supervisors once after 15 minutes. The alert names only the taluka. New questions from a later policy or a corrected category are asked without stopping a submitted case.
+- **Danger comes before the phone check.** A guest, caller or WhatsApp chat confirms a very urgent draft once, and it is registered at once. Name and code come afterwards and can be skipped. The unchecked number and name are kept in `GrievanceIdentity` and open no account. The code moves the conversation, with its case, to the citizen. A later sign-in from another device shows nothing, because a number can be faked. One unchecked number can send three a day. Staff see "Number not checked".
+- **Very urgent complaints** tell the department's supervisors as soon as they are registered, or the senior officers if there is no supervisor.
+- **Unsent very urgent drafts** alert the same people once, 2 minutes after the last change. The alert names only the taluka. New questions from a later policy or a corrected category are asked without stopping a submitted case.
 - **Silence never closes a case.** It stays `RESOLVED`. High-priority, critical and sensitive cases are flagged to staff after the first reminder.
 - **Sensitive cases need review first.** No department starts work before an officer in the lead department reviews the case.
 - **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. If an officer adds both photos anywhere else, they are checked the same way, and doubtful ones need a supervisor. After a dispute, the lead task reopens and a new "after" photo is needed.
@@ -411,10 +414,11 @@ One `transition()` function owns every change. In a single transaction it checks
 
 - **Who is writing.** WhatsApp has checked the sender's number. If a citizen verified the same number with us, the chat works on their account and on the same draft as the website. A number never opens a staff account.
 - **Someone new** is asked for their name and a code sent by SMS before anything they send is accepted. Someone whose number WhatsApp hides types it first. The code is compared and forgotten: it is in no message, log or prompt. What they wrote first is kept encrypted and answered right after the check. A chat gets four codes a day. The check creates the same account that signs in on the website. The steps are in `ChannelIdentity.verification`.
+- **Danger** is answered before the name and code. Fixed words in three languages find it, and otherwise the fast model decides. If the draft turns out not to be very urgent, the check follows before it is sent.
 - **Order of handling.** File, then command (`STATUS`, `START`, `STOP`, `HELP`, language), then a numbered answer, then the assistant. Voice notes become text for the assistant, but never confirm or command.
 - **Numbers.** The summary asks for 1 Submit, 2 Edit, 3 Cancel, and is saved as a `ConfirmationRequest` for one draft version and 24 hours. A resolution message asks for 1 accept, 2 dispute. A bare number counts only if one complaint is waiting and nothing was said since. Otherwise the citizen is asked to reply to the message they mean.
 - **Once each.** Every message is recorded in `InboundEvent` without its text, so a repeat does nothing. Messages of one person are answered in order, 30 per 5 minutes at most.
-- **Protected complaints** are never shown, listed or confirmed on WhatsApp. The citizen gets a link to the website.
+- **Protected complaints** are never shown, listed or confirmed on WhatsApp. The citizen gets a link to the website. Very urgent ones are the exception: they are confirmed with 1 after a message that shows only the place.
 - **The account.** An admin links it with a QR code on the overview page. The session is stored encrypted in `ProviderCredential`, so a restart reconnects by itself. A Postgres lock keeps a second server from using the same number. If WhatsApp ends the link, admins get a message.
 - **Messages from the last 12 hours** are answered after an outage. Older ones are ignored. A message being answered while the server stops is not answered again.
 
@@ -423,7 +427,7 @@ One `transition()` function owns every change. In a single transaction it checks
 - **Vapi only listens and speaks.** It treats our backend as its language model, so a call uses the same assistant, prompts and rules as the website. It is told to keep no recording, transcript or log.
 - **Voices.** Vapi asks `POST /webhooks/vapi/voice` for the sound of each piece of an answer. Sarvam speaks it as the same person, in a voice made for Marathi, Hindi or Indian English. The greeting changes voice with each language. Without `SARVAM_API_KEY`, or when Sarvam fails, the Azure voice in `PHONE_VOICE` speaks. The voices are in `constants/phone-voices.ts`.
 - **Two checks.** A new call needs the secret from the Vapi dashboard. Everything after that needs a token made for that one call.
-- **Who is calling.** Caller ID can be faked, so it opens nothing. A caller can prepare a complaint. Sending it, or hearing about earlier ones, needs a code sent by SMS and typed on the keypad. A caller who hides their number types their mobile number first. The code is never saved or shown to the assistant, and a spoken code is refused.
+- **Who is calling.** Caller ID can be faked, so it opens nothing. A caller can prepare a complaint. Sending it, or hearing about earlier ones, needs a code (a very urgent one is sent first) sent by SMS and typed on the keypad. A caller who hides their number types their mobile number first. The code is never saved or shown to the assistant, and a spoken code is refused.
 - **Keys.** 1, 2 or 3 chooses Marathi, Hindi or English, or the caller just speaks. The summary is read aloud: 1 send, 2 change, 3 cancel, 4 go on with it on WhatsApp. A clear yes or no also counts. A summary that was cut off cannot be confirmed.
 - **Moving to WhatsApp.** The caller agrees, gets a message, and the first answer within 24 hours continues the same draft. A protected complaint cannot be moved.
 - **Once each.** A call has one `CallSession`. Repeated and late events change nothing, and a repeated request gets the same answer.
@@ -450,6 +454,7 @@ A crash after sending but before saving can cause a second send. The delivery ID
 | New assignment, reopened case, deadline reminder | Officer | Yes | No | No | Yes |
 | Transfer decided | Officer | Yes | No | No | No |
 | Transfer requested | Supervisor | Yes | No | No | No |
+| Very urgent complaint, sent or left unsent | Supervisor, or senior officer | Yes | No | No | Yes |
 | SLA at risk, SLA breached, recurrence, dispute | Supervisor | Yes | No | No | Yes |
 | Transfer loop stopped, second escalation, intervention needed | Senior officer | Yes | No | No | Yes |
 | WhatsApp disconnected, repeated delivery failure | Admin | Yes | No | No | Yes |

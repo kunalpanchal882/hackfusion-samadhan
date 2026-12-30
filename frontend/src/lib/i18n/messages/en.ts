@@ -1,8 +1,10 @@
 import { casesEn } from "./cases-en";
 import { staffEn } from "./staff-en";
+import { urgentEn } from "./urgent-en";
 
 export const en = {
   staff: staffEn,
+  urgent: urgentEn,
   app: {
     hideSide: "Hide side menu",
     showSide: "Show side menu",

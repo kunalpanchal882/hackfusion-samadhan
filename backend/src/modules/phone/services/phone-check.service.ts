@@ -10,6 +10,7 @@ import {
 } from '../../../constants/phone.js';
 import { indianMobile } from '../../../common/mobile.js';
 import { OtpService } from '../../auth/services/otp.service.js';
+import { SubmissionService } from '../../cases/services/submission.service.js';
 import type { CallerInput } from '../domain/caller-input.js';
 import type { Caller, Confirmed } from './caller.js';
 
@@ -19,12 +20,19 @@ import type { Caller, Confirmed } from './caller.js';
  */
 @Injectable()
 export class PhoneCheckService {
-  constructor(private readonly otp: OtpService) {}
+  constructor(
+    private readonly otp: OtpService,
+    private readonly submission: SubmissionService,
+  ) {}
 
-  async start(caller: Caller, send: Confirmed | null): Promise<void> {
+  async start(
+    caller: Caller,
+    send: Confirmed | null,
+    registered = false,
+  ): Promise<void> {
     const { phone } = caller.call;
-    if (phone) return this.sendCode(caller, phone, send);
-    caller.step = { name: 'number', typed: '', send };
+    if (phone) return this.sendCode(caller, phone, send, registered);
+    caller.step = { name: 'number', typed: '', send, registered };
     caller.say('askNumber');
   }
 
@@ -35,7 +43,7 @@ export class PhoneCheckService {
     if (input.kind === 'speech') return caller.say('numberOnKeypad');
     if (input.keys === '0' && !step.typed) {
       caller.step = { name: 'talk' };
-      return caller.say('codeStopped');
+      return caller.say(step.registered ? 'urgentNotChecked' : 'codeStopped');
     }
     const typed = `${step.typed}${input.keys.replace(/\D/g, '')}`;
     if (typed.length < MOBILE_LENGTH) {
@@ -43,7 +51,13 @@ export class PhoneCheckService {
       return caller.say('codeMore');
     }
     const phone = indianMobile(typed);
-    if (phone) return this.sendCode(caller, phone, step.send);
+    if (phone && step.registered) {
+      // Staff can call back even if the code is never typed.
+      await this.submission.addContact(caller.call.conversationId, { phone });
+    }
+    if (phone) {
+      return this.sendCode(caller, phone, step.send, step.registered);
+    }
     caller.step = { ...step, typed: '' };
     caller.say('numberUnclear');
   }
@@ -52,6 +66,7 @@ export class PhoneCheckService {
     caller: Caller,
     phone: string,
     send: Confirmed | null,
+    registered: boolean,
   ): Promise<void> {
     caller.step = { name: 'talk' };
     try {
@@ -66,11 +81,14 @@ export class PhoneCheckService {
         typed: '',
         failures: 0,
         send,
+        registered,
       };
-      caller.say('codeSent', { end: phone.slice(-4).split('').join(' ') });
+      caller.say(registered ? 'urgentCodeSent' : 'codeSent', {
+        end: phone.slice(-4).split('').join(' '),
+      });
     } catch (error) {
       if (!(error instanceof HttpException)) throw error;
-      caller.say('codeNotSent');
+      caller.say(registered ? 'urgentNotChecked' : 'codeNotSent');
     }
   }
 
@@ -84,7 +102,7 @@ export class PhoneCheckService {
     }
     if (input.keys === '0' && !step.typed) {
       caller.step = { name: 'talk' };
-      caller.say('codeStopped');
+      caller.say(step.registered ? 'urgentNotChecked' : 'codeStopped');
       return false;
     }
     // People look at the SMS between digits, so an entry can arrive in parts.
@@ -134,7 +152,7 @@ export class PhoneCheckService {
     const failures = step.failures + 1;
     if (failures >= MAX_CODE_FAILURES) {
       caller.step = { name: 'talk' };
-      caller.say('codeFailed');
+      caller.say(step.registered ? 'urgentNotChecked' : 'codeFailed');
       return;
     }
     caller.step = { ...step, typed: '', failures };

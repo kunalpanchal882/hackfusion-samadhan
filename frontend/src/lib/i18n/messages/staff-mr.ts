@@ -1,4 +1,5 @@
 import { adminMr } from "./admin-mr";
+import { assessmentMr } from "./assessment-mr";
 import { revealMr } from "./reveal-mr";
 import type { StaffText } from "./staff-en";
 
@@ -288,4 +289,5 @@ export const staffMr: StaffText = {
   },
   admin: adminMr,
   reveal: revealMr,
+  assessment: assessmentMr,
 };

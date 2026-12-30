@@ -142,6 +142,11 @@ export class CallsService {
   private async route(caller: Caller, input: CallerInput): Promise<void> {
     const { step } = caller;
     const answer = readAnswer(input);
+    if ((step.name === 'code' || step.name === 'number') && step.registered) {
+      const said = input.kind === 'speech' ? input.text : null;
+      // The complaint is in, so someone in danger can go on talking. A spoken code is not kept.
+      if (said && !/\d{3}/.test(said)) return this.goOn(caller, said, step);
+    }
     if (step.name === 'code') return this.verify(caller, input);
     if (step.name === 'number') return this.check.takeNumber(caller, input);
     if (step.name === 'review' && answer) {
@@ -172,8 +177,18 @@ export class CallsService {
   ) {
     const { actor } = caller.call.viewer;
     const confirmed = await this.review.confirm(caller, step, input);
-    if (!actor) return this.check.start(caller, confirmed);
-    return this.review.submit(caller, actor, confirmed);
+    if (actor) return this.review.submit(caller, actor, confirmed);
+    const result = await this.review.submitUrgent(caller, confirmed);
+    if (result === 'changed') return;
+    const registered = result === 'registered';
+    return this.check.start(caller, registered ? null : confirmed, registered);
+  }
+
+  /** Answers them, and the code can still be typed afterwards. */
+  private async goOn(caller: Caller, said: string, step: Step) {
+    caller.step = { name: 'talk' };
+    await this.assistant.reply(caller, said);
+    if (caller.step.name === 'talk') caller.step = step;
   }
 
   private async verify(caller: Caller, input: CallerInput) {
@@ -182,6 +197,7 @@ export class CallsService {
     const { actor } = caller.call.viewer;
     if (step.name !== 'code' || !actor) return;
     if (step.send) return this.review.submit(caller, actor, step.send);
+    if (step.registered) return this.offers.offerUpdates(caller, actor);
     // They asked about an earlier complaint, so the assistant can now answer that.
     return this.assistant.reply(caller, 'My phone is checked now.');
   }

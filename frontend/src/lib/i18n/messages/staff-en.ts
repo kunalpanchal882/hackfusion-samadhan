@@ -1,4 +1,5 @@
 import { adminEn } from "./admin-en";
+import { assessmentEn } from "./assessment-en";
 import { revealEn } from "./reveal-en";
 
 /** Text of the staff screens. */
@@ -288,6 +289,7 @@ export const staffEn = {
   },
   admin: adminEn,
   reveal: revealEn,
+  assessment: assessmentEn,
 };
 
 export type StaffText = typeof staffEn;

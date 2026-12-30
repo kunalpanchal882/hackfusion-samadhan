@@ -64,7 +64,7 @@ One agent serves every channel. The website, live voice, WhatsApp and the phone 
 - **Tools say what to do next.** `save_details` checks the draft against the policy and returns the open questions, so the model does not have to remember the rules.
 - **Mistakes go back to the model as text.** If it picks a category that does not exist, it reads the reason and corrects itself.
 - **The draft is the memory.** Only the last 30 messages are sent. Everything important is already in the saved draft.
-- **Missing answers block a submission,** except in very urgent categories, which go through at once.
+- **Missing answers block a submission,** except in very urgent categories, which go through at once, even before the phone is checked.
 
 **Voice.** In the browser, a full-duplex model talks and listens, and hands the work to the intake agent. On the phone, Vapi only turns speech into text and back. Our backend writes the answers, so callers get the same assistant and rules.
 

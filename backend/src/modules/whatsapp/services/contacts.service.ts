@@ -20,6 +20,8 @@ const identityOf = (chatId: string) => ({
 /** Who is writing, and the conversation their message belongs to. */
 export interface Contact {
   chatId: string;
+  /** Null when WhatsApp hides it. */
+  phone: string | null;
   viewer: Viewer;
   conversationId: string;
   language: Language;
@@ -55,7 +57,7 @@ export class ContactsService {
       ? await this.asCitizen(user, known)
       : await this.asGuest(known, guessLanguage(message.text));
     await this.remember(chatId, user, contact.conversationId);
-    return { chatId, ...contact };
+    return { chatId, phone, ...contact };
   }
 
   async setLanguage(
@@ -91,7 +93,11 @@ export class ContactsService {
   }
 
   /** The chat belongs to this citizen from now on. */
-  async verified(chatId: string, user: User, name: string): Promise<void> {
+  async verified(
+    chatId: string,
+    user: User,
+    name: string | null,
+  ): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.channelIdentity.update({
         where: identityOf(chatId),

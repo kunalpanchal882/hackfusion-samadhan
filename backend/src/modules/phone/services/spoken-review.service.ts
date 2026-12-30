@@ -1,4 +1,9 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import type { CaseDetail } from '@hackfusion/shared';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
 import { WhatsAppSender } from '../../../integrations/whatsapp/whatsapp.sender.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
@@ -31,6 +36,9 @@ export class SpokenReviewService {
     if (draft.status !== 'DRAFT' || !draft.readyToSubmit) return;
     const { draftVersion } = draft;
     caller.step = { name: 'review', draftId, draftVersion };
+    if (draft.veryUrgent) {
+      return caller.say('urgentReview', { summary: speakSummary(draft) });
+    }
     caller.say('review', { summary: speakSummary(draft) });
     caller.say('reviewKeys');
     // A protected complaint stays off WhatsApp.
@@ -89,25 +97,61 @@ export class SpokenReviewService {
     confirmed: Confirmed,
   ): Promise<void> {
     const { draftId, draftVersion } = confirmed;
-    caller.step = { name: 'talk' };
-    let reference: string;
+    const item = await this.unlessChanged(caller, draftId, () =>
+      this.submission.submit(actor, draftId, draftVersion, 'PHONE_CALL'),
+    );
+    if (!item) return;
+    await this.record(caller, actor, confirmed);
+    caller.say('submitted', { ref: spell(item.reference!) });
+    await this.offers.offerUpdates(caller, actor);
+  }
+
+  /** Danger to people is sent before the phone is checked. Anything else needs the code first. */
+  async submitUrgent(
+    caller: Caller,
+    confirmed: Confirmed,
+  ): Promise<'registered' | 'changed' | 'code-first'> {
+    const { draftId, draftVersion } = confirmed;
+    const { viewer, phone } = caller.call;
+    const { veryUrgent } = await this.queries.get(viewer, draftId);
+    if (!veryUrgent) return 'code-first';
+    let item: CaseDetail | null;
     try {
-      const item = await this.submission.submit(
-        actor,
-        draftId,
-        draftVersion,
-        'PHONE_CALL',
+      item = await this.unlessChanged(caller, draftId, () =>
+        this.submission.submitUrgent(
+          viewer,
+          draftId,
+          draftVersion,
+          'PHONE_CALL',
+          phone,
+        ),
       );
-      reference = item.reference!;
+    } catch (error) {
+      // This number sent several already, so it has to be checked now.
+      if (error instanceof ForbiddenException) return 'code-first';
+      throw error;
+    }
+    if (!item) return 'changed';
+    await this.record(caller, null, confirmed);
+    caller.say('urgentSubmitted', { ref: spell(item.reference!) });
+    return 'registered';
+  }
+
+  /** Null when the draft is no longer the one they heard. They then hear it again. */
+  private async unlessChanged(
+    caller: Caller,
+    draftId: string,
+    send: () => Promise<CaseDetail>,
+  ): Promise<CaseDetail | null> {
+    caller.step = { name: 'talk' };
+    try {
+      return await send();
     } catch (error) {
       if (!(error instanceof ConflictException)) throw error;
       caller.say('changed');
       await this.read(caller, draftId);
-      return;
+      return null;
     }
-    await this.record(caller, actor, confirmed);
-    caller.say('submitted', { ref: spell(reference) });
-    await this.offers.offerUpdates(caller, actor);
   }
 
   private canMove = ({ call }: Caller) =>
@@ -116,7 +160,7 @@ export class SpokenReviewService {
   /** Keeps the proof of what was confirmed, by whom and how. */
   private async record(
     caller: Caller,
-    actor: Actor,
+    actor: Actor | null,
     { draftId, draftVersion, messageId }: Confirmed,
   ) {
     const now = new Date();
@@ -124,7 +168,7 @@ export class SpokenReviewService {
       skipDuplicates: true,
       data: {
         grievanceId: draftId,
-        recipientId: actor.userId,
+        recipientId: actor?.userId,
         channel: 'PHONE_CALL',
         purpose: 'SUBMIT_GRIEVANCE',
         status: 'CONFIRMED',

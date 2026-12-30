@@ -16,6 +16,14 @@ export const GREETING = GREETING_PARTS.map(({ text }) => text).join(' ');
 
 /** Spoken, so short and without symbols. Needs a native speaker's review. */
 const EN = {
+  urgentReview:
+    'This is very urgent. {{summary}}. Shall I send it now? Say yes, or press 1. To change it, press 2. To cancel, press 3.',
+  urgentSubmitted:
+    'Your complaint is registered as very urgent, and the department is told now. The number is {{ref}}. If you are in danger, call 112.',
+  urgentCodeSent:
+    'To get updates, check your phone. I sent a six digit code by SMS to the number ending in {{end}}. Type it on the keypad, or press 0 to skip.',
+  urgentNotChecked:
+    'I could not check your phone, but your complaint is registered. Keep its number. Can I help with something else?',
   start: 'Thank you. What is the problem, and where is it?',
   oneMoment: 'One moment. ',
   review: 'This is your complaint. {{summary}}.',
@@ -62,6 +70,14 @@ const EN = {
 export type PhoneText = typeof EN;
 
 const HI: PhoneText = {
+  urgentReview:
+    'यह बहुत ज़रूरी मामला है। {{summary}}। क्या मैं इसे अभी भेज दूँ? हाँ बोलिए, या 1 दबाइए। बदलने के लिए 2 दबाइए। रद्द करने के लिए 3 दबाइए।',
+  urgentSubmitted:
+    'आपकी शिकायत अति आवश्यक के रूप में दर्ज हो गई है, और विभाग को अभी सूचना दी गई है। क्रमांक है {{ref}}। खतरा हो तो 112 पर कॉल कीजिए।',
+  urgentCodeSent:
+    'सूचनाएँ पाने के लिए अपने फ़ोन की पुष्टि कीजिए। {{end}} पर समाप्त होने वाले नंबर पर SMS से छह अंकों का कोड भेजा है। इसे कीपैड पर दबाइए, या छोड़ने के लिए 0 दबाइए।',
+  urgentNotChecked:
+    'आपके फ़ोन की पुष्टि नहीं हुई, पर आपकी शिकायत दर्ज है। उसका क्रमांक याद रखिए। क्या कोई और मदद चाहिए?',
   start: 'धन्यवाद। क्या समस्या है, और कहाँ है?',
   oneMoment: 'एक क्षण। ',
   review: 'आपकी शिकायत यह है। {{summary}}।',
@@ -102,6 +118,14 @@ const HI: PhoneText = {
 };
 
 const MR: PhoneText = {
+  urgentReview:
+    'हे अतिशय तातडीचे आहे. {{summary}}. मी हे आत्ता पाठवू का? हो म्हणा, किंवा 1 दाबा. बदलण्यासाठी 2 दाबा. रद्द करण्यासाठी 3 दाबा.',
+  urgentSubmitted:
+    'तुमची तक्रार अतितातडीची म्हणून नोंदवली आहे, आणि विभागाला आत्ताच कळवले आहे. क्रमांक आहे {{ref}}. धोका असेल तर 112 वर कॉल करा.',
+  urgentCodeSent:
+    'सूचना मिळण्यासाठी तुमच्या फोनची पडताळणी करा. {{end}} ने संपणाऱ्या नंबरवर SMS ने सहा अंकी कोड पाठवला आहे. तो कीपॅडवर दाबा, किंवा वगळण्यासाठी 0 दाबा.',
+  urgentNotChecked:
+    'तुमच्या फोनची पडताळणी झाली नाही, पण तुमची तक्रार नोंदवली आहे. तिचा क्रमांक लक्षात ठेवा. आणखी काही मदत हवी आहे का?',
   start: 'धन्यवाद. काय समस्या आहे, आणि कुठे आहे?',
   oneMoment: 'एक क्षण. ',
   review: 'तुमची तक्रार अशी आहे. {{summary}}.',

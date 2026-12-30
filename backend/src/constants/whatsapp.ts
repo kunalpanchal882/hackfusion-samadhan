@@ -8,5 +8,7 @@ export const STATUS_LIST_SIZE = 5;
 export const TRANSCRIBE_TIMEOUT_MS = 45_000;
 /** A chat that stopped halfway through the check starts again after this. */
 export const VERIFICATION_TTL_MS = 24 * 3_600_000;
+/** After this, the words alone decide whether a first message is about danger. */
+export const DANGER_CHECK_TIMEOUT_MS = 8_000;
 /** SMS codes one chat may ask for before that. */
 export const MAX_CODES_PER_CHAT = 4;

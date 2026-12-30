@@ -20,7 +20,12 @@ export type Step =
   | { name: 'talk' }
   | ({ name: 'review' } & DraftVersion)
   /** The caller ID is hidden, so they type their mobile number. */
-  | { name: 'number'; typed: string; send: Confirmed | null }
+  | {
+      name: 'number';
+      typed: string;
+      send: Confirmed | null;
+      registered: boolean;
+    }
   | {
       name: 'code';
       phone: string;
@@ -29,6 +34,8 @@ export type Step =
       failures: number;
       /** Already confirmed. Sent as soon as the phone is checked. */
       send: Confirmed | null;
+      /** A very urgent complaint is already in. The code only brings updates. */
+      registered: boolean;
     }
   | { name: 'whatsapp'; wants: 'updates' | 'continue' };
 

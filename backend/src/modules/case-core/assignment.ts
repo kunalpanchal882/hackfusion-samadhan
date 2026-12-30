@@ -70,6 +70,19 @@ export const activeStaff = (
     select: { id: true },
   });
 
+/** Who must hear about danger to people: the department's supervisors, or else the senior officers. */
+export async function urgentStaff(
+  tx: Tx,
+  departmentId: string,
+): Promise<string[]> {
+  const supervisors = await activeStaff(tx, 'SUPERVISOR', departmentId);
+  const staff =
+    supervisors.length > 0
+      ? supervisors
+      : await activeStaff(tx, 'SENIOR_OFFICER');
+  return staff.map(({ id }) => id);
+}
+
 export async function citizenOf(
   tx: Tx,
   grievanceId: string,

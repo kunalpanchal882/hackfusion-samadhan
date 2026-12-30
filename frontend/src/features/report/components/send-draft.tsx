@@ -10,14 +10,18 @@ import { useAction } from "@/hooks/use-action";
 import { useText } from "@/lib/i18n/text-provider";
 import { submitDraft } from "../actions";
 import { DiscardDraft } from "./discard-draft";
+import { SendUrgent } from "./send-urgent";
 
 export function SendDraft({
   draft,
   signedIn,
+  onSent,
   onDiscarded,
 }: {
   draft: CaseDetail;
   signedIn: boolean;
+  /** A guest stays here after sending. */
+  onSent: (sent: CaseDetail) => void;
   onDiscarded: () => void;
 }) {
   const { text } = useText();
@@ -46,6 +50,8 @@ export function SendDraft({
           {pending && <Spinner />}
           {text.draft.submit}
         </Button>
+      ) : draft.veryUrgent ? (
+        <SendUrgent draft={draft} onSent={onSent} />
       ) : (
         <>
           <LinkButton

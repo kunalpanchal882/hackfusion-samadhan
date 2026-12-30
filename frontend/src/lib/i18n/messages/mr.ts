@@ -1,9 +1,11 @@
 import type { Text } from "./en";
 import { casesMr } from "./cases-mr";
 import { staffMr } from "./staff-mr";
+import { urgentMr } from "./urgent-mr";
 
 export const mr: Text = {
   staff: staffMr,
+  urgent: urgentMr,
   app: {
     hideSide: "बाजूचा मेनू लपवा",
     showSide: "बाजूचा मेनू दाखवा",

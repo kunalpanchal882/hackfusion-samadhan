@@ -177,6 +177,17 @@ export const STAFF_MESSAGES = {
     ['जानकारी मिली', 'नागरिक ने केस {{ref}} में जानकारी जोड़ी है।'],
     ['माहिती मिळाली', 'नागरिकाने प्रकरण {{ref}} मध्ये माहिती दिली आहे.'],
   ),
+  'case.very-urgent': text(
+    [
+      'Very urgent complaint',
+      'Case {{ref}} is about danger to people. Open it now.',
+    ],
+    ['अति आवश्यक शिकायत', 'केस {{ref}} लोगों के लिए खतरे से जुड़ा है। इसे अभी खोलें।'],
+    [
+      'अतितातडीची तक्रार',
+      'प्रकरण {{ref}} लोकांना असलेल्या धोक्याबद्दल आहे. ते आत्ताच उघडा.',
+    ],
+  ),
   'draft.very-urgent': text(
     [
       'Very urgent complaint not sent',

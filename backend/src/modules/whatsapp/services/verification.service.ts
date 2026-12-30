@@ -12,25 +12,33 @@ import {
 } from '../../../constants/whatsapp.js';
 import type { InboundWhatsApp } from '../../../integrations/whatsapp/whatsapp.sender.js';
 import { OtpService } from '../../auth/services/otp.service.js';
+import { SubmissionService } from '../../cases/services/submission.service.js';
 import { readCommand } from '../domain/commands.js';
+import { soundsDangerous } from '../domain/danger.js';
 import {
   readCode,
   readName,
   type Verification,
   verificationSchema,
   wantsNewCode,
+  wantsToSkip,
 } from '../domain/verification.js';
 import { CommandsService } from './commands.service.js';
 import { type Contact, ContactsService } from './contacts.service.js';
+import { DangerCheckService } from './danger-check.service.js';
 import { RepliesService } from './replies.service.js';
 
 interface Checked {
   contact: Contact;
-  message: InboundWhatsApp;
+  /** Null when there is nothing left to answer. */
+  message: InboundWhatsApp | null;
+  /** Finished before the check, so its summary comes next. */
+  draftId?: string;
 }
 
 /**
  * Asks someone new for their name and a code sent by SMS, before anything they send is accepted.
+ * Only danger to people comes first: the assistant answers that at once.
  * The code is compared here and forgotten. It is never saved and never reaches the assistant.
  */
 @Injectable()
@@ -41,9 +49,23 @@ export class VerificationService {
     private readonly crypto: CryptoService,
     private readonly commands: CommandsService,
     private readonly replies: RepliesService,
+    private readonly submission: SubmissionService,
+    private readonly danger: DangerCheckService,
   ) {}
 
-  /** Null until the number is checked. Then returns what they wanted to tell us at the start. */
+  /** A draft that is not very urgent is ready. Its summary follows once the number is checked. */
+  async beforeSending(contact: Contact, draftId: string): Promise<void> {
+    await this.restart(contact, { draftId });
+    await this.say(contact, 'askNameToSend');
+  }
+
+  /** A very urgent complaint is registered. Everything from here on is their choice. */
+  async afterSending(contact: Contact): Promise<void> {
+    await this.restart(contact, { registered: true });
+    await this.say(contact, 'urgentAskName');
+  }
+
+  /** Null while we wait. Otherwise what must be answered now, and as whom. */
   async take(
     contact: Contact,
     message: InboundWhatsApp,
@@ -55,7 +77,15 @@ export class VerificationService {
       return null;
     }
     const state = await this.load(contact);
-    if (!state) {
+    const urgent = state?.step === 'urgent';
+    const asksForAccount =
+      command?.name === 'status' || command?.name === 'start';
+    if (urgent && !asksForAccount) return { contact, message };
+    if (text && !command && (await this.isDanger(state, text))) {
+      await this.restart(contact, { step: 'urgent' });
+      return { contact, message };
+    }
+    if (!state || urgent) {
       const held = text && !command ? { id: message.id, text } : null;
       await this.begin(contact, held);
     } else if (!text) {
@@ -68,6 +98,32 @@ export class VerificationService {
       return this.takeCode(contact, message, state, text);
     }
     return null;
+  }
+
+  /** An expected answer is never read as danger, and never leaves this service. */
+  private async isDanger(
+    state: Verification | null,
+    text: string,
+  ): Promise<boolean> {
+    if (state?.step === 'number' && indianMobile(text)) return false;
+    if (state?.step === 'code' && (readCode(text) || wantsNewCode(text))) {
+      return false;
+    }
+    if (state?.step === 'name' && (readName(text) || wantsToSkip(text))) {
+      return soundsDangerous(text);
+    }
+    return this.danger.check(text);
+  }
+
+  /** The number of codes sent stays, so starting again never allows more. */
+  private async restart(contact: Contact, state: Partial<Verification>) {
+    const earlier = await this.load(contact);
+    await this.save(contact, {
+      step: 'name',
+      startedAt: Date.now(),
+      codesSent: earlier?.codesSent ?? 0,
+      ...state,
+    });
   }
 
   private async begin(contact: Contact, held: Verification['held'] | null) {
@@ -88,9 +144,16 @@ export class VerificationService {
     state: Verification,
     text: string,
   ) {
-    const name = readCommand(text) ? null : readName(text);
-    if (!name) return this.say(contact, 'nameUnclear');
-    const named = { ...state, name: this.crypto.encrypt(name) };
+    const skipped = state.registered === true && wantsToSkip(text);
+    const name = readCommand(text) || skipped ? null : readName(text);
+    if (!name && !skipped) return this.say(contact, 'nameUnclear');
+    if (name && state.registered) {
+      await this.submission.addContact(contact.conversationId, { name });
+    }
+    const named = {
+      ...state,
+      ...(name && { name: this.crypto.encrypt(name) }),
+    };
     if (message.phone) return this.sendCode(contact, named, message.phone);
     await this.save(contact, { ...named, step: 'number' });
     await this.say(contact, 'askNumber');
@@ -103,6 +166,10 @@ export class VerificationService {
   ) {
     const phone = indianMobile(text);
     if (!phone) return this.say(contact, 'numberUnclear');
+    if (state.registered) {
+      // Staff can call back even if the code is never typed.
+      await this.submission.addContact(contact.conversationId, { phone });
+    }
     await this.sendCode(contact, state, phone);
   }
 
@@ -152,7 +219,7 @@ export class VerificationService {
       await this.say(contact, 'codeWrong');
       return null;
     }
-    const name = this.crypto.decrypt(state.name ?? '');
+    const name = state.name ? this.crypto.decrypt(state.name) : null;
     try {
       const user = await this.otp.verifyConversation(
         {
@@ -172,7 +239,11 @@ export class VerificationService {
     }
     const known = await this.contacts.find(message);
     if (!known) return null;
-    await this.say(known, 'verified', { name });
+    if (name) await this.say(known, 'verified', { name });
+    else await this.say(known, 'verifiedNoName');
+    if (state.draftId) {
+      return { contact: known, message: null, draftId: state.draftId };
+    }
     if (!state.held) return null;
     const { id, text: held } = state.held;
     return {

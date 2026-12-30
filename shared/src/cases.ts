@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { languageSchema, type Language } from "./auth.js";
+import { languageSchema, phoneSchema, type Language } from "./auth.js";
 import type { IntakeQuestion } from "./policy.js";
 import type { Person } from "./tasks.js";
 
@@ -45,6 +45,8 @@ export type CreateDraftInput = z.input<typeof createDraftSchema>;
 
 /** The version the citizen reviewed. A later edit makes it stale. */
 export const submitDraftSchema = z.object({ draftVersion: z.number().int().min(1) });
+/** Sends a very urgent draft before the phone is checked. */
+export const submitUrgentSchema = submitDraftSchema.extend({ phone: phoneSchema });
 export const giveAnswersSchema = z.object({ answers: answersSchema });
 
 export const createConversationSchema = z.object({ language: languageSchema.default("EN") });
@@ -173,6 +175,8 @@ export interface CaseDetail extends CaseSummary {
   openQuestions: IntakeQuestion[];
   /** True for a draft the citizen may submit now. Very urgent ones may skip questions. */
   readyToSubmit: boolean;
+  /** Danger to people. It may be sent before the phone is checked. */
+  veryUrgent: boolean;
   identityProtected: boolean;
   /** Why it was raised the last time. */
   escalationCause: EscalationCause | null;
@@ -188,6 +192,8 @@ export interface CaseDetail extends CaseSummary {
   staff: {
     /** Null when the case is identity-protected. */
     citizen: { name: string | null; phone: string | null } | null;
+    /** False when a very urgent complaint was sent and the code was never entered. */
+    phoneVerified: boolean;
     officer: Person | null;
     escalationOwner: Person | null;
     reviewRequired: boolean;

@@ -1,4 +1,5 @@
 import { adminHi } from "./admin-hi";
+import { assessmentHi } from "./assessment-hi";
 import { revealHi } from "./reveal-hi";
 import type { StaffText } from "./staff-en";
 
@@ -288,4 +289,5 @@ export const staffHi: StaffText = {
   },
   admin: adminHi,
   reveal: revealHi,
+  assessment: assessmentHi,
 };

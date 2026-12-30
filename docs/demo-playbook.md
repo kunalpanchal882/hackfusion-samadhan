@@ -85,7 +85,29 @@ Sign in with the admin account.
 | 4 | People | Search for `water` | Staff accounts and roles |
 | 5 | Activity | Open it | Who changed what, and every AI run |
 
-## 9. Keep these two for the real demo
+## 9. A question the AI answers by itself
+
+Do this **before** you change the policy. It works on V1 only, because V2 hides the name in this category.
+
+| # | Dashboard | Do this | You should see |
+|---|---|---|---|
+| 1 | Citizen, Home | Type: `I need an update on my pending social welfare benefit application submitted in Mukhed Town, Mukhed. It is for me only.` Send it. | A complaint number |
+| 2 | Citizen, Complaints | Wait up to a minute, then open it | An answer is already there. Press **Yes, it is fixed** to close it, or **No, not yet** to send it to a person. |
+| 3 | `supervisor.socialjustice@samadhan.invalid`, All cases | Open the case, look at **Suggestions** | The mood, how sure the AI is, and "Why it was answered automatically" |
+
+To repeat it, use another town, such as `Bhokar Town, Bhokar`. A second one from the same taluka looks like a duplicate and goes to a person.
+
+## 10. Someone in danger, without signing in
+
+| # | Dashboard | Do this | You should see |
+|---|---|---|---|
+| 1 | A new private window, http://localhost:3000 | Type: `A man is threatening me with a knife near Shivaji Chowk, Nanded.` | "Call 112", and the complaint is ready at once |
+| 2 | Same window | Write a mobile number, press **Send now as very urgent** | A complaint number. No code was needed. |
+| 3 | `supervisor.safety@samadhan.invalid`, Updates | Open "Very urgent complaint" | Very urgent, name hidden, "Number not checked" |
+
+You can do the same by phone or on WhatsApp: say what is happening and where, then say yes or send `1`. Name and code are asked only afterwards.
+
+## 11. Keep these for the real demo
 
 Do them last. They change all open cases, and **a new policy cannot be undone**: it only goes V1, V2, V3, V4.
 
@@ -115,4 +137,6 @@ Do them last. They change all open cases, and **a new policy cannot be undone**:
 
 ## Short version
 
-Parts **1, 2, 3, 7**, then the new policy from part 9.
+Parts **1, 2, 3, 9, 10, 7**, then the new policy from part 11.
+
+For the demo video, the problem statement asks for one case the AI answers by itself (part 9), one sensitive case checked by a person (part 5 or 10), and one duplicate or raised case (part 4 or 3).

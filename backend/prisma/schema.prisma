@@ -217,7 +217,7 @@ enum CommunicationChannel {
 
 model Conversation {
   id                String               @id @default(cuid())
-  /// Null until a guest or caller verifies a phone. Require it before submission.
+  /// Null until a guest or caller verifies a phone. Only a very urgent complaint is sent before.
   citizenId         String?
   guestTokenHash    String?              @unique
   origin            CommunicationChannel @default(WEB)
@@ -332,10 +332,14 @@ model Message {
 model GrievanceIdentity {
   grievanceId    String       @id
   conversationId String
+  /// Given with a very urgent complaint and never checked. It opens no account and shows no case.
+  contactPhone   String?
+  contactName    String?
   grievance      Grievance    @relation(fields: [grievanceId], references: [id])
   conversation   Conversation @relation(fields: [conversationId], references: [id])
 
   @@index([conversationId])
+  @@index([contactPhone])
 }
 
 enum GrievanceStatus {
@@ -463,7 +467,8 @@ enum ConfirmationStatus {
 model ConfirmationRequest {
   id                String               @id @default(cuid())
   grievanceId       String
-  recipientId       String
+  /// Null for a very urgent complaint confirmed before the phone was checked.
+  recipientId       String?
   channel           CommunicationChannel
   purpose           ConfirmationPurpose
   status            ConfirmationStatus   @default(PENDING)
@@ -475,7 +480,7 @@ model ConfirmationRequest {
   expiresAt         DateTime             @db.Timestamptz(3)
   respondedAt       DateTime?            @db.Timestamptz(3)
   grievance         Grievance            @relation(fields: [grievanceId], references: [id])
-  recipient         User                 @relation(fields: [recipientId], references: [id])
+  recipient         User?                @relation(fields: [recipientId], references: [id])
   resolution        Resolution?          @relation(fields: [grievanceId, resolutionId], references: [grievanceId, id], onDelete: Restrict)
   responseMessage   Message?             @relation(fields: [responseMessageId], references: [id], onDelete: Restrict)
 

@@ -9,6 +9,7 @@ import { AssistantService } from './services/assistant.service.js';
 import { ChoicesService } from './services/choices.service.js';
 import { CommandsService } from './services/commands.service.js';
 import { ContactsService } from './services/contacts.service.js';
+import { DangerCheckService } from './services/danger-check.service.js';
 import { FilesService } from './services/files.service.js';
 import { HandoffService } from './services/handoff.service.js';
 import { InboundService } from './services/inbound.service.js';
@@ -25,6 +26,7 @@ import { VerificationService } from './services/verification.service.js';
     ChoicesService,
     CommandsService,
     ContactsService,
+    DangerCheckService,
     FilesService,
     HandoffService,
     InboundService,

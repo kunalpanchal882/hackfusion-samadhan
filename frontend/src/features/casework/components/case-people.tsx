@@ -9,7 +9,7 @@ import { formatPhone } from "@/lib/phone";
 /** Who has the case, who sent it and how, with a number to call. */
 export async function CasePeople({ item }: { item: CaseDetail }) {
   const { text, language } = await getText();
-  const { case: words } = text.staff;
+  const { case: words, assessment } = text.staff;
   const { citizen, officer, escalationOwner } = item.staff ?? {};
   const department = item.department && policyText(item.department.name, language);
   const people: [string, ReactNode][] = [
@@ -19,7 +19,7 @@ export async function CasePeople({ item }: { item: CaseDetail }) {
     [words.officer, officer?.name ?? words.noOfficer],
     [words.escalatedTo, escalationOwner?.name],
     [words.source, <CaseSource key="source" source={item.source} />],
-    [words.citizen, item.identityProtected ? words.hidden : citizen?.name],
+    [words.citizen, item.identityProtected ? words.hidden : (citizen?.name ?? (citizen && assessment.noName))],
   ];
   return (
     <div className="grid gap-4 border-t pt-5">
@@ -33,6 +33,9 @@ export async function CasePeople({ item }: { item: CaseDetail }) {
             </div>
           ))}
       </dl>
+      {item.staff && !item.staff.phoneVerified && (
+        <p className="w-fit rounded-full bg-muted px-3 py-1.5 text-sm">{assessment.unverified}</p>
+      )}
       {!item.identityProtected && citizen?.phone && (
         <a
           href={`tel:${citizen.phone}`}

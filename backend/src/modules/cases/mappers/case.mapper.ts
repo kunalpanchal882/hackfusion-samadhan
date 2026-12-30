@@ -42,6 +42,8 @@ export const detailInclude = {
   },
   identity: {
     select: {
+      contactName: true,
+      contactPhone: true,
       conversation: {
         select: { citizen: { select: { name: true, phone: true } } },
       },
@@ -109,6 +111,7 @@ export function toDetail(
     : findUnanswered(questions, answers);
   const basics = missingBasics(item);
   const hide = isStaff && identityProtected;
+  const veryUrgent = policy?.category.defaultPriority === VERY_URGENT;
   const [resolution] = item.resolutions;
   return {
     ...toSummary(item, now),
@@ -129,7 +132,8 @@ export function toDetail(
       item.status === 'DRAFT' &&
       policy !== null &&
       basics.length === 0 &&
-      (open.length === 0 || policy.category.defaultPriority === VERY_URGENT),
+      (open.length === 0 || veryUrgent),
+    veryUrgent,
     openQuestions: questions
       .filter((question) => open.includes(question.fieldId))
       .map(({ fieldId, prompt, type, min, max, options }) => ({
@@ -186,9 +190,15 @@ export function toOversight(detail: CaseDetail): CaseDetail {
 }
 
 function staffView(item: DetailRecord, hide: boolean): CaseDetail['staff'] {
-  const citizen = item.identity?.conversation.citizen;
+  const { identity } = item;
+  const citizen = identity?.conversation.citizen ?? null;
+  const contact = citizen ?? {
+    name: identity?.contactName ?? null,
+    phone: identity?.contactPhone ?? null,
+  };
   return {
-    citizen: hide || !citizen ? null : citizen,
+    citizen: hide ? null : contact,
+    phoneVerified: citizen !== null,
     officer: item.assignee,
     escalationOwner: item.escalationOwner,
     reviewRequired: item.reviewRequired,

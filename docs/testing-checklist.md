@@ -43,6 +43,7 @@ Try each in English, Hindi, Marathi and mixed language.
 - [ ] It never says a complaint is submitted before the button is pressed
 - [ ] It finds an earlier complaint and reports its status correctly
 - [ ] It tells someone in danger to call 112 and lets a very urgent case go at once
+- [ ] By phone, on WhatsApp and on the website without signing in: a threat is registered after one yes, before any name or code
 - [ ] Turn off the network while it replies, then reconnect. The full reply is there once.
 
 ## 4. Live voice

@@ -174,6 +174,17 @@ describe('Checks after submission (e2e)', () => {
     });
   });
 
+  it('leaves a request to a person when past cases do not answer it', async () => {
+    ctx.model.current = structuredModel(calm, { answerable: false, reply: '' });
+    const id = await submit({ description: 'How do I get my certificate?' });
+    await work();
+    expect(await load(id)).toMatchObject({ resolutions: [] });
+    expect(await reviewOf(id)).toMatchObject({
+      automaticAnswer: false,
+      policyReason: 'The settled cases do not answer this request',
+    });
+  });
+
   it('keeps the real problem and ignores instructions in the text', async () => {
     ctx.model.current = structuredModel({
       ...calm,

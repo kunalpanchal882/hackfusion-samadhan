@@ -1,9 +1,11 @@
 import type { Text } from "./en";
 import { casesHi } from "./cases-hi";
 import { staffHi } from "./staff-hi";
+import { urgentHi } from "./urgent-hi";
 
 export const hi: Text = {
   staff: staffHi,
+  urgent: urgentHi,
   app: {
     hideSide: "साइड मेनू छिपाएँ",
     showSide: "साइड मेनू दिखाएँ",

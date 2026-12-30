@@ -40,6 +40,7 @@ export class AiReviewService {
     const assessed = steps.find((step) => step.aiSummary);
     const output = assessed?.output as Partial<Assessment> | undefined;
     const decided = steps.findLast((step) => step.policyRule);
+    const answered = steps.find((step) => step.agent === 'RESOLUTION');
     const predicted = steps.find((step) => step.agent === 'SLA_PREDICTION');
     return {
       status: run?.status ?? 'SKIPPED',
@@ -50,8 +51,12 @@ export class AiReviewService {
       suggestedCategoryId: output?.betterCategoryId ?? null,
       instructionsIgnored: output?.embeddedInstructions ?? false,
       suggestedTasks: output?.otherWork ?? [],
-      policyReason: decided?.policyRule ?? null,
-      automaticAnswer: decided?.outcome === 'AUTO_RESOLUTION_ALLOWED',
+      // The rules may allow an answer that nobody could write. Then a person still decides.
+      policyReason:
+        answered && !answered.model
+          ? answered.explanation
+          : (decided?.policyRule ?? null),
+      automaticAnswer: Boolean(answered?.model),
       breachProbability: predicted?.breachProbability ?? null,
       predictedResolutionAt:
         predicted?.predictedResolutionAt?.toISOString() ?? null,

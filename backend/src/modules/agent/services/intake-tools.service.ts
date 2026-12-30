@@ -4,7 +4,6 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 import type { ReplyStyle } from '../../../constants/prompts/intake.js';
-import { VERY_URGENT } from '../../../constants/cases.js';
 import type { Viewer } from '../../cases/decorators/viewer.js';
 import { CaseQueriesService } from '../../cases/services/case-queries.service.js';
 import { DraftsService } from '../../cases/services/drafts.service.js';
@@ -79,7 +78,7 @@ export class IntakeToolsService {
               name: 'activity',
               data: { label: 'saving' },
             });
-            return this.describe(await this.save(ctx, input));
+            return describe(await this.save(ctx, input));
           }),
       }),
       show_review: tool({
@@ -158,7 +157,9 @@ export class IntakeToolsService {
     });
     const draft = await this.queries.findDraft(ctx.viewer, ctx.conversationId);
     if (!draft) return { problem: 'Nothing is saved yet' };
-    const state = await this.describe(draft);
+    const state = describe(draft);
+    // Danger to people is sent first. The phone is checked afterwards.
+    const mayConfirm = ctx.viewer.actor !== undefined || draft.veryUrgent;
     if (!state.readyForReview) return { problem: 'Details missing', ...state };
     ctx.emit({
       type: 'data',
@@ -166,15 +167,12 @@ export class IntakeToolsService {
       data: {
         grievanceId: draft.id,
         draftVersion: draft.draftVersion,
-        signInRequired: !ctx.viewer.actor,
+        signInRequired: !mayConfirm,
       },
     });
     return {
       shown: true,
-      next:
-        ctx.viewer.actor || ctx.style === 'phone'
-          ? NEXT_STEP[ctx.style]
-          : 'Ask them to verify their phone, then submit',
+      next: nextStep(ctx, mayConfirm),
     };
   }
 
@@ -228,22 +226,6 @@ export class IntakeToolsService {
     return found ? this.queries.get(ctx.viewer, found.id) : null;
   }
 
-  /** What the model needs to decide its next question. */
-  private async describe(draft: CaseDetail) {
-    const rules = await this.policy.activeRules();
-    const priority = draft.category
-      ? rules.find(draft.category.id, draft.taluka)?.category.defaultPriority
-      : null;
-    const veryUrgent = priority === VERY_URGENT;
-    const openQuestions = questionsOf(draft);
-    return {
-      missing: draft.missingBasics,
-      openQuestions,
-      veryUrgent,
-      readyForReview: draft.readyToSubmit,
-    };
-  }
-
   /** Returns a rejected value to the model as text, so it can correct itself or ask again. */
   private async attempt<T>(work: () => Promise<T>) {
     try {
@@ -266,6 +248,14 @@ interface SaveInput {
   answers: { questionId: string; answer: string }[];
 }
 
+/** What the model needs to decide its next question. */
+const describe = (draft: CaseDetail) => ({
+  missing: draft.missingBasics,
+  openQuestions: questionsOf(draft),
+  veryUrgent: draft.veryUrgent,
+  readyForReview: draft.readyToSubmit,
+});
+
 const questionsOf = (item: CaseDetail) =>
   item.openQuestions.map((question) => ({
     id: question.fieldId,
@@ -282,6 +272,18 @@ const NEXT_STEP: Record<ReplyStyle, string> = {
   voice: 'Ask them to check the summary and press submit',
   phone:
     'The summary is read out after your message, and they answer with a key. Only say it is coming',
+};
+
+const nextStep = ({ viewer, style }: IntakeContext, mayConfirm: boolean) => {
+  if (viewer.actor || style === 'phone') return NEXT_STEP[style];
+  if (style === 'whatsapp') {
+    return mayConfirm
+      ? NEXT_STEP.whatsapp
+      : 'The system first checks their number after your message. Only say it is coming';
+  }
+  return mayConfirm
+    ? 'Ask them to write their mobile number beside the summary and press "Send now". No code is needed'
+    : 'Ask them to verify their phone, then submit';
 };
 
 /** Consent is asked by the system, with a key, and not by the model. */

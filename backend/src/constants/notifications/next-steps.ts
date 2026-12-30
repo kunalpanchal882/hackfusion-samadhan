@@ -60,6 +60,7 @@ export const TONES: Partial<Record<Topic, Tone>> = {
   'case.intervention': 'attention',
   'case.disputed': 'attention',
   'case.citizen-silent': 'attention',
+  'case.very-urgent': 'attention',
   'draft.very-urgent': 'attention',
   'transfer.loop': 'attention',
   'senior-officer.missing': 'attention',
