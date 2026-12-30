@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { UserRole } from "./auth.js";
-import type { CommunicationChannel, Priority } from "./cases.js";
+import { type CommunicationChannel, type Priority, prioritySchema } from "./cases.js";
 
 const reason = z.string().trim().min(5, "Give a short reason").max(500);
 
@@ -14,6 +14,8 @@ export const addTasksSchema = z.object({
         categoryId: z.string().min(1),
         title: z.string().trim().min(3).max(160),
         required: z.boolean().default(true),
+        /** Without it, the task gets the usual priority of its category. */
+        priority: prioritySchema.optional(),
         /** Existing task IDs or refs that must finish first. */
         dependsOn: z.array(z.string()).max(20).default([]),
       }),
@@ -69,6 +71,8 @@ export interface DepartmentTask {
   /** The task that carries the ticket's own category. */
   primary: boolean;
   required: boolean;
+  /** Staff only. One case can have a very urgent task and one that can wait. */
+  priority: Priority | null;
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
   dueAt: string;
   overdue: boolean;
@@ -94,6 +98,8 @@ export interface SeniorOfficerOverview {
   stoppedTransfers: DepartmentTask[];
   escalatedCases: EscalatedCase[];
   needsIntervention: EscalatedCase[];
+  /** Departments that did not agree on the order of their work. */
+  disputedPlans: EscalatedCase[];
   departments: { id: string; name: string; openTasks: number; overdueTasks: number }[];
 }
 

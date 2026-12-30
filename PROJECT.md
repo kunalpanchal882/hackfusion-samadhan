@@ -171,6 +171,8 @@ flowchart TD
 Every submitted complaint has a primary task for its own category. When other teams must act, the lead department adds tasks under the same reference number. Each task has a category, and the active policy picks its department and deadline from that category and the taluka.
 
 - **Order.** A task can wait for others. Road repair waits for the pipe, while the streetlight inspection starts at once. The system rejects tasks that wait for each other.
+- **Priority.** Each task has its own. The AI suggests one with a reason and never goes below the policy. A task that others wait for is as urgent as they are. Very urgent tasks come first in every work list.
+- **Agreement.** The lead department suggests the order. Each other department agrees or objects through its supervisor within 24 hours, or 30 minutes if a task is very urgent. Work goes on in the suggested order meanwhile. After an objection or missing answer, a senior officer decides, and that is final. The departments and the senior officer can talk on the case. The citizen does not see it.
 - **Visibility.** Every department with a task sees the case and works only on its own task. The citizen sees one complaint with the progress of each task.
 - **Completion.** The complaint stays open until all required tasks are complete.
 - **Transfers.** Only the task moves, after the sending supervisor approves. Its deadline does not change. If it would return to a department that already passed it on without progress, transfers stop and a senior officer becomes responsible.

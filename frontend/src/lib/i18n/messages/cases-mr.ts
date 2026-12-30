@@ -42,6 +42,7 @@ export const casesMr: CasesText = {
     DETAILS_ADDED: "आणखी माहिती जोडली",
     DEADLINE_CHANGED: "नवीन तारीख: {date}",
     RULES_CHANGED: "जिल्ह्याचे नियम बदलले",
+    ORDER_SETTLED: "कामाचा क्रम ठरला",
     ESCALATED: "पर्यवेक्षकाकडे पाठवली",
     FLAGGED: "कोणीतरी लक्ष देणे आवश्यक",
     GROUPED: "याच समस्येच्या तक्रारींशी जोडली",

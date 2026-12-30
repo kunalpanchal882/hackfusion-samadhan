@@ -21,7 +21,7 @@ export async function TaskStatus({ task }: { task: DepartmentTask }) {
   const waiting = task.status === "PENDING" && !task.canStart;
   const Icon = task.loopStopped ? RotateCcwIcon : waiting ? HourglassIcon : ICONS[task.status];
   return (
-    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold">
+    <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold">
       <Icon
         className={task.status === "COMPLETED" ? "size-3.5 text-success" : "size-3.5"}
         aria-hidden="true"

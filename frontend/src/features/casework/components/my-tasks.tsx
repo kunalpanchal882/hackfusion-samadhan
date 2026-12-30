@@ -7,7 +7,7 @@ import { FilterPills } from "@/components/filter-pills";
 import { getText } from "@/lib/i18n/server";
 import { getWorkload } from "../queries";
 import { isDecider, type Viewer } from "../task-access";
-import { byUrgency, countByFilter, TASK_FILTERS, type TaskFilter } from "../task-filter";
+import { byUrgency, countByFilter, isVeryUrgent, TASK_FILTERS, type TaskFilter } from "../task-filter";
 import { AssignTask } from "./assign-task";
 import { TaskRow } from "./task-row";
 
@@ -68,7 +68,10 @@ export async function MyTasks({
         />
       </div>
       {shown.length > 0 ? (
-        <DueGroups items={shown} row={row} />
+        <DueGroups
+          items={shown.map((task) => ({ ...task, veryUrgent: isVeryUrgent(task) }))}
+          row={row}
+        />
       ) : (
         <EmptyPanel Icon={CoffeeIcon} title={today.none} text={today.noneText} />
       )}

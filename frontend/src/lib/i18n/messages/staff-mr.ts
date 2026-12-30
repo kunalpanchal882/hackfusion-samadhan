@@ -1,5 +1,6 @@
 import { adminMr } from "./admin-mr";
 import { assessmentMr } from "./assessment-mr";
+import { planMr } from "./plan-mr";
 import { revealMr } from "./reveal-mr";
 import type { StaffText } from "./staff-en";
 
@@ -288,6 +289,7 @@ export const staffMr: StaffText = {
     none: "या कालावधीत प्रकरण नाही.",
   },
   admin: adminMr,
+  plan: planMr,
   reveal: revealMr,
   assessment: assessmentMr,
 };

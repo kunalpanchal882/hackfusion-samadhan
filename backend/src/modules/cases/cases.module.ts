@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ImageInspector } from '../../integrations/images/image-inspector.js';
 import { FileStorage } from '../../integrations/storage/file-storage.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { PlansModule } from '../plans/plans.module.js';
 import { PolicyModule } from '../policy/policy.module.js';
 import { RevealsModule } from '../reveals/reveals.module.js';
 import { TasksModule } from '../tasks/tasks.module.js';
@@ -26,7 +27,7 @@ import { SubmissionService } from './services/submission.service.js';
 import { UrgentDraftsService } from './services/urgent-drafts.service.js';
 
 @Module({
-  imports: [AuthModule, PolicyModule, RevealsModule, TasksModule],
+  imports: [AuthModule, PlansModule, PolicyModule, RevealsModule, TasksModule],
   controllers: [
     ConversationsController,
     DraftsController,

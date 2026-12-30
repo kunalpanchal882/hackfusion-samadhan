@@ -1,10 +1,11 @@
 "use client";
 
-import type { Category } from "@hackfusion/shared";
+import { type Category, prioritySchema } from "@hackfusion/shared";
 import { ActionDialog } from "@/components/forms/action-dialog";
 import { CategorySelect } from "@/components/forms/category-select";
 import { CheckboxRow } from "@/components/forms/checkbox-row";
 import type { Option } from "@/components/forms/choice";
+import { SelectField } from "@/components/forms/select-field";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useText } from "@/lib/i18n/text-provider";
@@ -22,7 +23,7 @@ export function AddTask({
   existing: Option[];
 }) {
   const { text } = useText();
-  const { task: words, case: caseWords } = text.staff;
+  const { task: words, case: caseWords, plan } = text.staff;
   return (
     <ActionDialog
       label={words.add}
@@ -35,6 +36,7 @@ export function AddTask({
               categoryId: String(form.get("categoryId")),
               title: String(form.get("title")),
               required: form.has("required"),
+              priority: prioritySchema.safeParse(form.get("priority")).data,
               dependsOn: form.getAll("dependsOn").map(String),
             },
           ],
@@ -46,6 +48,15 @@ export function AddTask({
         <FieldLabel htmlFor="task-title">{words.name}</FieldLabel>
         <Input id="task-title" name="title" required minLength={3} maxLength={160} />
       </Field>
+      <SelectField
+        label={caseWords.priority}
+        name="priority"
+        empty={plan.usual}
+        options={prioritySchema.options.map((value) => ({
+          value,
+          label: caseWords.priorities[value],
+        }))}
+      />
       {existing.length > 0 && (
         <fieldset>
           <legend className="mb-1 text-sm font-medium">{words.after}</legend>

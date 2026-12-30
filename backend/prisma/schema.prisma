@@ -70,6 +70,9 @@ model User {
   uploads            Attachment[]
   revealRequests     RevealRequest[]
   revealVotes        RevealVote[]
+  plansDecided       WorkPlan[]
+  planAnswers        PlanAnswer[]
+  caseMessages       CaseMessage[]
 
   @@unique([departmentId, id])
   @@index([departmentId, role])
@@ -130,6 +133,7 @@ model Department {
   transfersIn         TransferRequest[]     @relation("TransferTo")
   tasks               DepartmentTask[]
   policyCategories    PolicyCategory[]
+  planAnswers         PlanAnswer[]
   localRules          PolicyLocalRule[]
 
   @@index([jurisdictionMapping], type: Gin)
@@ -437,6 +441,8 @@ model Grievance {
   evidenceReviews       EvidenceReview[]
   hotspots              HotspotCase[]
   revealRequests        RevealRequest[]
+  plan                  WorkPlan?
+  messages              CaseMessage[]
 
   @@index([departmentId, status, dueAt])
   @@index([escalationLevel, escalationDueAt])
@@ -512,6 +518,7 @@ enum HistoryEvent {
   DETAILS_ADDED
   DEADLINE_CHANGED
   RULES_CHANGED
+  ORDER_SETTLED
   ESCALATED
   FLAGGED
   GROUPED
@@ -1212,6 +1219,8 @@ model DepartmentTask {
   title           String
   primary         Boolean           @default(false)
   required        Boolean           @default(true)
+  /// Its own, because one case can have a very urgent task and one that can wait.
+  priority        Priority          @default(MEDIUM)
   status          TaskStatus        @default(PENDING)
   assigneeId      String?
   slaDays         Int
@@ -1426,4 +1435,60 @@ model RevealVote {
   voter     User          @relation(fields: [voterId], references: [id], onDelete: Restrict)
 
   @@unique([requestId, voterId])
+}
+
+enum PlanStatus {
+  OPEN
+  AGREED
+  DISPUTED
+  DECIDED
+}
+
+/// Where the departments of one case stand on the order of their work. The order itself is the
+/// priority and the dependencies of the tasks, so it always has one place.
+model WorkPlan {
+  grievanceId    String       @id
+  status         PlanStatus   @default(OPEN)
+  /// Grows with every change, so nobody agrees to an order they did not see.
+  round          Int          @default(1)
+  endsAt         DateTime     @db.Timestamptz(3)
+  settledAt      DateTime?    @db.Timestamptz(3)
+  decidedById    String?
+  decisionReason String?
+  grievance      Grievance    @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+  decidedBy      User?        @relation(fields: [decidedById], references: [id], onDelete: Restrict)
+  answers        PlanAnswer[]
+
+  @@index([status, endsAt])
+}
+
+/// A department answers once per round, through any of its supervisors.
+model PlanAnswer {
+  grievanceId  String
+  round        Int
+  departmentId String
+  userId       String
+  agree        Boolean
+  reason       String?
+  createdAt    DateTime   @db.Timestamptz(3)
+  plan         WorkPlan   @relation(fields: [grievanceId], references: [grievanceId], onDelete: Restrict)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([grievanceId, round, departmentId])
+}
+
+/// Staff of the departments on one case talk here. The citizen never sees it.
+model CaseMessage {
+  id              String    @id @default(cuid())
+  grievanceId     String
+  authorId        String
+  text            String
+  clientMessageId String
+  createdAt       DateTime  @db.Timestamptz(3)
+  grievance       Grievance @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+  author          User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([authorId, clientMessageId])
+  @@index([grievanceId, createdAt])
 }

@@ -22,9 +22,12 @@ export function matchesFilter(task: DepartmentTask, filter: TaskFilter): boolean
   }
 }
 
-/** The tasks of a filter in the order they are listed: late, due today, later. */
+export const isVeryUrgent = ({ priority }: DepartmentTask) => priority === "CRITICAL";
+
+/** The tasks of a filter in the order they are listed: very urgent, late, due today, later. */
 export function byUrgency(tasks: DepartmentTask[], filter: TaskFilter): DepartmentTask[] {
-  const rank = ({ overdue, dueToday }: DepartmentTask) => (overdue ? 0 : dueToday ? 1 : 2);
+  const rank = (task: DepartmentTask) =>
+    isVeryUrgent(task) ? 0 : task.overdue ? 1 : task.dueToday ? 2 : 3;
   return tasks
     .filter((task) => matchesFilter(task, filter))
     .toSorted((a, b) => rank(a) - rank(b));

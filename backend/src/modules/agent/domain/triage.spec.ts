@@ -1,4 +1,4 @@
-import { type Assessment, highestPriority } from './assessment.js';
+import type { Assessment } from './assessment.js';
 import { decide } from './policy-gate.js';
 import { forecast, scoreDuplicate } from './similarity.js';
 
@@ -63,7 +63,15 @@ describe('policy gate', () => {
       {
         assessment: {
           ...assessment,
-          otherWork: [{ categoryId: 'C', title: 't', waitsForMain: false }],
+          otherWork: [
+            {
+              categoryId: 'C',
+              title: 't',
+              waitsForMain: false,
+              priority: 'LOW',
+              reason: 'r',
+            },
+          ],
         },
       },
     ],
@@ -76,11 +84,6 @@ describe('policy gate', () => {
   ])('sends to a person: %s', (_, change) => {
     expect(decide({ ...allowed, ...change }).automatic).toBe(false);
   });
-});
-
-it('only raises a priority', () => {
-  expect(highestPriority('HIGH', 'LOW', 'MEDIUM')).toBe('HIGH');
-  expect(highestPriority('LOW', 'CRITICAL')).toBe('CRITICAL');
 });
 
 describe('duplicates', () => {

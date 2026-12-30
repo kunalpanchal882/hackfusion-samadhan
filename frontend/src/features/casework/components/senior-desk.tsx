@@ -39,7 +39,12 @@ export async function SeniorDesk({
         </section>
       )}
       <DecideNow
-        cases={[...overview.escalatedCases, ...overview.needsIntervention]}
+        // A case in several lists keeps the reason of the last one.
+        cases={[
+          ...overview.escalatedCases,
+          ...overview.needsIntervention,
+          ...overview.disputedPlans,
+        ]}
         openCase={openCase}
       />
       {busy.length > 0 && (

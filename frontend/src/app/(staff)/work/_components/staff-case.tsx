@@ -10,6 +10,7 @@ import { AiSuggestions } from "@/features/casework/components/ai-suggestions";
 import { CaseTasks } from "@/features/casework/components/case-tasks";
 import { RepairEvidence } from "@/features/casework/components/repair-evidence";
 import type { Viewer } from "@/features/casework/task-access";
+import { WorkPlan } from "@/features/plans/components/work-plan";
 import { HiddenName } from "@/features/reveals/components/hidden-name";
 
 const isRepair = ({ purpose }: CaseAttachment) =>
@@ -32,7 +33,9 @@ export async function StaffCase({
     <div className="grid grid-cols-1 gap-10">
       <HiddenName item={item} role={viewer.role} />
       <CaseDepartments departments={item.departments} />
-      <CaseTasks caseId={item.id} tasks={tasks} viewer={viewer} canSplit={isLead} />
+      <CaseTasks caseId={item.id} tasks={tasks} viewer={viewer} canSplit={isLead}>
+        {item.departments.length > 1 && <WorkPlan caseId={item.id} tasks={tasks} />}
+      </CaseTasks>
       <CaseFacts item={sent} questions={await getQuestions(item)} forStaff />
       <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
         <AiSuggestions

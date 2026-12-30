@@ -20,17 +20,12 @@ export const assessmentSchema = z.object({
       categoryId: z.string(),
       title: z.string(),
       waitsForMain: z.boolean(),
+      priority: level,
+      reason: z.string(),
     }),
   ),
 });
 export type Assessment = z.infer<typeof assessmentSchema>;
-type Level = z.infer<typeof level>;
-
-const LEVELS = level.options;
-
-/** The model can raise a priority. It can never lower one that the policy set. */
-export const highestPriority = (...levels: Level[]): Level =>
-  LEVELS[Math.max(...levels.map((item) => LEVELS.indexOf(item)))];
 
 export const draftReplySchema = z.object({
   answerable: z.boolean(),

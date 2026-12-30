@@ -5,7 +5,11 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { z } from 'zod';
-import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
+import type {
+  Grievance,
+  Prisma,
+  Priority,
+} from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { pickDutyOfficer } from '../../case-core/assignment.js';
 import {
@@ -59,6 +63,7 @@ export class CaseReviewService {
           ...correction,
         },
       });
+      if (priority) await this.prioritize(tx, id, priority);
       const entry = await recordHistory(
         tx,
         updated,
@@ -94,6 +99,14 @@ export class CaseReviewService {
       });
     });
     return this.queries.getAfterStaffChange(actor, id);
+  }
+
+  /** Departments that share a case agree on the priority of each task themselves. */
+  private async prioritize(tx: Tx, grievanceId: string, priority: Priority) {
+    await tx.departmentTask.updateMany({
+      where: { grievanceId, primary: true, grievance: { plan: null } },
+      data: { priority },
+    });
   }
 
   /** Moves the lead task to the right department and returns the matching case fields. */

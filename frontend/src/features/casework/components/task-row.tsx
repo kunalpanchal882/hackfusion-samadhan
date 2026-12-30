@@ -17,7 +17,7 @@ export async function TaskRow({ task, list }: { task: DepartmentTask; list: List
         <span className="font-semibold">{policyText(task.title, language)}</span>
         <TaskStatus task={task} />
       </span>
-      <CaseHint {...task.case} />
+      <CaseHint {...task.case} priority={task.priority} />
       {task.waitingOn.length > 0 && (
         <span className="text-sm">
           {fill(words.waitsFor, {

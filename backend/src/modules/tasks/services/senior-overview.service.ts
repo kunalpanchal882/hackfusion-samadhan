@@ -1,6 +1,7 @@
 import type { EscalatedCase, SeniorOfficerOverview } from '@hackfusion/shared';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
+import { PLAN_DISPUTE_REASON } from '../../../constants/plans.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { excerptOf } from '../../case-core/excerpt.js';
@@ -35,7 +36,7 @@ export class SeniorOverviewService {
 
   async get(actor: Actor): Promise<SeniorOfficerOverview> {
     const now = this.clock.now();
-    const [stopped, escalatedCases, needsIntervention, departments] =
+    const [stopped, escalatedCases, needsIntervention, disputed, departments] =
       await Promise.all([
         this.prisma.departmentTask.findMany({
           where: { heldAt: { not: null } },
@@ -53,12 +54,21 @@ export class SeniorOverviewService {
           { attentionFlaggedAt: 'asc' },
           now,
         ),
+        this.openCases(
+          { plan: { status: 'DISPUTED' } },
+          { plan: { endsAt: 'asc' } },
+          now,
+        ),
         this.workload(now),
       ]);
     return {
       stoppedTransfers: stopped.map((task) => toTaskView(task, actor, now)),
       escalatedCases,
       needsIntervention,
+      disputedPlans: disputed.map((item) => ({
+        ...item,
+        attentionReason: PLAN_DISPUTE_REASON,
+      })),
       departments,
     };
   }

@@ -24,7 +24,9 @@ import { lockCase } from '../../case-core/case-lock.js';
 import { recordDepartment } from '../../case-core/department-updates.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { finishDate } from '../../case-core/finish-date.js';
+import { alignPriorities } from '../../case-core/task-priorities.js';
 import { ClockService } from '../../clock/services/clock.service.js';
+import { PlanRoundsService } from '../../plans/services/plan-rounds.service.js';
 import { dueAt, type PolicyRules } from '../../policy/domain/policy-rules.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
 import { hasCycle } from '../domain/task-graph.js';
@@ -42,6 +44,7 @@ export class TaskPlanningService {
     private readonly policy: PolicyService,
     private readonly changes: TaskChangesService,
     private readonly queries: TaskQueriesService,
+    private readonly rounds: PlanRoundsService,
     private readonly clock: ClockService,
   ) {}
 
@@ -65,6 +68,7 @@ export class TaskPlanningService {
       departmentId: item.departmentId,
       assigneeId: item.assigneeId,
       title: item.category.subcategory,
+      priority: item.priority ?? item.category.defaultPriority,
       slaDays: item.slaDays,
       dueAt: item.dueAt,
       primary: true,
@@ -137,6 +141,8 @@ export class TaskPlanningService {
           })),
         ),
       });
+      await alignPriorities(tx, grievanceId);
+      await this.rounds.open(tx, actor, grievanceId);
       await this.changes.audit(
         tx,
         actor,
@@ -204,6 +210,7 @@ export class TaskPlanningService {
         assigneeId: await pickDutyOfficer(tx, policy.departmentId),
         title: task.title,
         required: task.required,
+        priority: task.priority ?? policy.category.defaultPriority,
         slaDays: policy.slaDays,
         dueAt: dueAt(item.submittedAt!, policy.slaDays),
       });
@@ -222,6 +229,7 @@ export class TaskPlanningService {
         select: { departmentId: true },
       });
       assertLeads(actor, item.departmentId);
+      await this.rounds.assertMayChange(tx, actor, task.grievanceId);
       if (task.status !== 'PENDING') {
         throw new ConflictException('This task has already started');
       }
@@ -252,6 +260,11 @@ export class TaskPlanningService {
           dependsOnId,
         })),
       });
+      await alignPriorities(tx, task.grievanceId);
+      // The word of a senior officer is final, so nobody has to agree with it.
+      if (actor.role !== 'SENIOR_OFFICER') {
+        await this.rounds.open(tx, actor, task.grievanceId);
+      }
       await this.changes.audit(
         tx,
         actor,

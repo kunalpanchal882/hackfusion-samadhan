@@ -1,5 +1,6 @@
 import { adminEn } from "./admin-en";
 import { assessmentEn } from "./assessment-en";
+import { planEn } from "./plan-en";
 import { revealEn } from "./reveal-en";
 
 /** Text of the staff screens. */
@@ -288,6 +289,7 @@ export const staffEn = {
     none: "No cases in this period.",
   },
   admin: adminEn,
+  plan: planEn,
   reveal: revealEn,
   assessment: assessmentEn,
 };

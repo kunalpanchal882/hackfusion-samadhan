@@ -252,8 +252,20 @@ describe('Checks after submission (e2e)', () => {
       ...calm,
       needsSiteVisit: true,
       otherWork: [
-        { categoryId: 'C001', title: 'Repair the road', waitsForMain: true },
-        { categoryId: 'C999', title: 'Invented', waitsForMain: false },
+        {
+          categoryId: 'C001',
+          title: 'Repair the road',
+          waitsForMain: true,
+          priority: 'LOW',
+          reason: 'Call 9876543210 about the road.',
+        },
+        {
+          categoryId: 'C999',
+          title: 'Invented',
+          waitsForMain: false,
+          priority: 'LOW',
+          reason: 'None',
+        },
       ],
     });
     const id = await submit({
@@ -264,7 +276,14 @@ describe('Checks after submission (e2e)', () => {
     expect((await load(id)).tasks).toHaveLength(1);
     expect(await reviewOf(id)).toMatchObject({
       suggestedTasks: [
-        { categoryId: 'C001', title: 'Repair the road', waitsForMain: true },
+        {
+          categoryId: 'C001',
+          title: 'Repair the road',
+          waitsForMain: true,
+          // The policy says HIGH, so the LOW of the model does not count.
+          priority: 'HIGH',
+          reason: expect.not.stringContaining('9876543210') as string,
+        },
       ],
     });
   });

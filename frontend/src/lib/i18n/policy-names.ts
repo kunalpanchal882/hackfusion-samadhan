@@ -164,5 +164,6 @@ export const POLICY_NAMES: Record<string, { HI: string; MR: string }> = {
   "No active senior officer can take this case": { HI: "इस मामले के लिए कोई वरिष्ठ अधिकारी उपलब्ध नहीं है", MR: "या प्रकरणासाठी कोणताही वरिष्ठ अधिकारी उपलब्ध नाही" },
   "A transfer loop stopped, but no senior officer exists": { HI: "मामला विभागों के बीच घूमता रहा, पर कोई वरिष्ठ अधिकारी नहीं है", MR: "प्रकरण विभागांमध्ये फिरत राहिले, पण वरिष्ठ अधिकारी नाही" },
   "The citizen has not replied on an urgent case": { HI: "ज़रूरी मामले में नागरिक ने जवाब नहीं दिया", MR: "तातडीच्या प्रकरणात नागरिकाने उत्तर दिले नाही" },
+  "The departments did not agree on the order of work": { HI: "काम के क्रम पर विभाग सहमत नहीं हुए", MR: "कामाच्या क्रमावर विभागांचे एकमत झाले नाही" },
   "A very urgent draft was not sent": { HI: "एक बहुत ज़रूरी शिकायत भेजी नहीं गई", MR: "एक अतिशय तातडीची तक्रार पाठवली गेली नाही" },
 };

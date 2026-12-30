@@ -50,7 +50,11 @@ export class AiReviewService {
       model: assessed?.model ?? null,
       suggestedCategoryId: output?.betterCategoryId ?? null,
       instructionsIgnored: output?.embeddedInstructions ?? false,
-      suggestedTasks: output?.otherWork ?? [],
+      suggestedTasks: (output?.otherWork ?? []).map((work) => ({
+        ...work,
+        priority: work.priority ?? null,
+        reason: work.reason ?? null,
+      })),
       // The rules may allow an answer that nobody could write. Then a person still decides.
       policyReason:
         answered && !answered.model

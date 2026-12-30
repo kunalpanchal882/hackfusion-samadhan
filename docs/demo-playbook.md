@@ -107,7 +107,19 @@ To repeat it, use another town, such as `Bhokar Town, Bhokar`. A second one from
 
 You can do the same by phone or on WhatsApp: say what is happening and where, then say yes or send `1`. Name and code are asked only afterwards.
 
-## 11. Keep these for the real demo
+## 11. Departments do not agree on what comes first
+
+| # | Dashboard | Do this | You should see |
+|---|---|---|---|
+| 1 | Citizen, Home | Type: `The main water pipe burst in Vazirabad, Nanded. The road has caved in, and a street light pole fell with a live wire on the wet road. About 300 people use this road.` Send it. | A complaint number |
+| 2 | `supervisor.water@samadhan.invalid`, My work | Open the case and wait for **Suggestions**. Each task has its own priority and reason. Press **Add these tasks**. | Under the tasks, "Order of work" waits for the other departments. The live wire is very urgent, and the road waits for the pipe. |
+| 3 | `officer.electricity@samadhan.invalid`, My work | Press **Start work** on the wire | It starts at once, although nobody has agreed yet |
+| 4 | `supervisor.pwd@samadhan.invalid`, My work | Open the case under "Agree on the order". Press **Write to the departments** and send a message. Then press **I do not agree** and give a reason. | "A senior officer decides" |
+| 5 | `senior@samadhan.invalid`, My work | Open the case under **Decide now**, press **Decide order**, change it and give a reason | Everyone sees the decision, and the lead can no longer change it |
+
+If both other departments press **Agree** in step 4, the order is settled without the senior officer. If somebody does not answer within 30 minutes, it goes up by itself.
+
+## 12. Keep these for the real demo
 
 Do them last. They change all open cases, and **a new policy cannot be undone**: it only goes V1, V2, V3, V4.
 
@@ -137,6 +149,6 @@ Do them last. They change all open cases, and **a new policy cannot be undone**:
 
 ## Short version
 
-Parts **1, 2, 3, 9, 10, 7**, then the new policy from part 11.
+Parts **1, 2, 11, 3, 9, 10, 7**, then the new policy from part 12.
 
 For the demo video, the problem statement asks for one case the AI answers by itself (part 9), one sensitive case checked by a person (part 5 or 10), and one duplicate or raised case (part 4 or 3).

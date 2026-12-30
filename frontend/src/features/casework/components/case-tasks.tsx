@@ -1,5 +1,7 @@
 import type { CaseTasks as Tasks, DepartmentTask } from "@hackfusion/shared";
+import type { ReactNode } from "react";
 import { Deadline } from "@/components/deadline";
+import { PriorityLabel } from "@/components/priority-label";
 import { fill } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -15,11 +17,14 @@ export async function CaseTasks({
   tasks,
   viewer,
   canSplit,
+  children,
 }: {
   caseId: string;
   tasks: Tasks["tasks"];
   viewer: Viewer;
   canSplit: boolean;
+  /** What the departments have to settle about these tasks. */
+  children?: ReactNode;
 }) {
   const [{ text, language }, categories] = await Promise.all([getText(), getCategories()]);
   const { task: words } = text.staff;
@@ -47,19 +52,19 @@ export async function CaseTasks({
           />
         )}
       </div>
-      <ul className="mt-4 divide-y rounded-2xl bg-card shadow-soft">
+      <div className="mt-4 divide-y rounded-2xl bg-card shadow-soft">
+        <ul className="divide-y">
         {tasks.map((task) => (
           <li key={task.id} className="grid gap-3 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h3 className="font-semibold">{policyText(task.title, language)}</h3>
                 <p className="mt-0.5 text-sm text-muted-foreground">{detailsOf(task)}</p>
                 {(task.status === "PENDING" || task.status === "IN_PROGRESS") && (
-                  <Deadline
-                    dueAt={task.dueAt}
-                    overdue={task.overdue}
-                    className="mt-1 text-sm"
-                  />
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    {task.priority && <PriorityLabel priority={task.priority} />}
+                    <Deadline dueAt={task.dueAt} overdue={task.overdue} />
+                  </div>
                 )}
               </div>
               <TaskStatus task={task} />
@@ -76,7 +81,9 @@ export async function CaseTasks({
             <TaskActions task={task} viewer={viewer} />
           </li>
         ))}
-      </ul>
+        </ul>
+        {children}
+      </div>
     </section>
   );
 }

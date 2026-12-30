@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
+import type {
+  Grievance,
+  Prisma,
+  Priority,
+} from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { activeStaff } from '../../case-core/assignment.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { notifyCitizen } from '../../case-core/citizen-updates.js';
+import { highestPriority } from '../../case-core/priority.js';
+import { alignPriorities } from '../../case-core/task-priorities.js';
 import { ClockService } from '../../clock/services/clock.service.js';
-import { type Assessment, highestPriority } from '../domain/assessment.js';
+import type { Assessment } from '../domain/assessment.js';
 import type { DuplicateScore, Forecast } from '../domain/similarity.js';
 
 type Tx = Prisma.TransactionClient;
@@ -48,6 +54,7 @@ export class TriageChangesService {
             started === 0 && { status: 'HUMAN_REVIEW' }),
         },
       });
+      if (priority !== item.priority) await raiseMainTask(tx, id, priority);
       if (updated.status !== item.status || priority !== item.priority) {
         const inReview = updated.status !== item.status;
         const entry = await recordHistory(
@@ -167,6 +174,20 @@ export class TriageChangesService {
       },
     });
   }
+}
+
+/** The main task carries the problem of the case, so it is at least as urgent. */
+async function raiseMainTask(tx: Tx, grievanceId: string, priority: Priority) {
+  const main = await tx.departmentTask.findFirst({
+    where: { grievanceId, primary: true },
+    select: { id: true, priority: true },
+  });
+  if (!main) return;
+  await tx.departmentTask.update({
+    where: { id: main.id },
+    data: { priority: highestPriority(main.priority, priority) },
+  });
+  await alignPriorities(tx, grievanceId);
 }
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;

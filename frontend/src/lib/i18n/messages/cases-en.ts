@@ -41,6 +41,7 @@ export const casesEn = {
     DETAILS_ADDED: "Details added",
     DEADLINE_CHANGED: "New date: {date}",
     RULES_CHANGED: "District rules changed",
+    ORDER_SETTLED: "Order of work settled",
     ESCALATED: "Raised to a supervisor",
     FLAGGED: "Needs someone's attention",
     GROUPED: "Linked with the same problem",

@@ -82,6 +82,8 @@ Submitting a complaint also queues its triage in the same database transaction, 
 | 6. Policy gate | Code | Automatic answer or a person, with the reason |
 | 7. Draft an answer | Model, only if step 6 allows it | A short reply that the citizen accepts or disputes |
 
+For work of other departments, step 4 also suggests a priority with a reason for each task. Code raises it to at least the priority of the policy. The departments then agree on the order, or a senior officer decides.
+
 A failed run is tried again after 10 seconds, 1 minute and 5 minutes.
 
 ### Similar past cases (RAG)

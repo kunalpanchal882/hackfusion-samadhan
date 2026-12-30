@@ -64,6 +64,7 @@ CREATE UNIQUE INDEX "EscalationAlert_open_key"
 |---|---|
 | 1. Live policy | `PolicyVersion`, `PolicyCategory`, `PolicyLocalRule`, `PolicyField`, `PolicyImport` (version log). `Grievance.policyVersionId`, `answers`, `reviewRequired`, `evidenceMode`. |
 | 3. Several departments | `DepartmentTask`, `TaskDependency`. `TransferRequest` and `WorkOrder` now belong to a task. |
+| 3. Order of work | `DepartmentTask.priority`, `WorkPlan`, `PlanAnswer`, `CaseMessage` |
 | 4. Photo checks | `EvidenceReview`. `Attachment` gains hashes, capture time and location. |
 | 5. Poor connectivity | `Grievance.clientSubmissionId`, `attentionFlaggedAt`, `attentionReason` |
 | 6. Hotspots | `Hotspot`, `HotspotCase`, `Incident.categoryId` |
@@ -235,6 +236,11 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/tasks` | Lead department, senior officer | Split a case across departments |
 | `GET /tasks` | Officer, supervisor, senior officer | Work queue |
 | `PUT /tasks/:id/dependencies` | Lead department, senior officer | Change the order of work |
+| `GET /plans` | Supervisor | Shared cases that wait for the answer of this department |
+| `GET /grievances/:id/plan` | Staff with case access | Who agrees with the order of work, the decision and the discussion |
+| `PUT /grievances/:id/plan` | Lead supervisor, senior officer | Priority and order of every open task. The lead suggests, the senior officer decides. |
+| `POST /grievances/:id/plan/answers` | Supervisor of a department with open work | Agree, or object with a reason |
+| `POST /grievances/:id/plan/messages` | Officer, supervisor, senior officer | Write to the departments on the case |
 | `POST /tasks/:id/start`, `/progress`, `/complete` | Task department, senior officer | Do the work |
 | `POST /tasks/:id/transfers` | Task department | Request a move. Stops a hand-off loop. |
 | `POST /transfers/:id/review` | Sending supervisor, senior officer | Approve or reject |
@@ -266,6 +272,7 @@ Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 - **Open cases move.** Submitted cases that are not resolved, closed or cancelled get the new department, deadline and questions in the same transaction. The deadline always counts from the original submission, in India calendar days.
 - **Protection only grows.** An update can add review or identity protection to a case and never removes it.
 - **A hidden name is shown only by vote.** Active supervisors of departments that do not work on the case vote for 48 hours. It passes with at least 3 votes and more for than against, or earlier when the missing votes cannot change it. Only senior officers can then see the name. The citizen is told. Admins, voters and the departments on the case never see it, and the phone number stays hidden for everyone. Voters see the number, category, taluka and reason, not the complaint. The numbers are in `constants/reveals.ts`.
+- **Departments agree on the order of work.** Splitting a case or changing its order opens a round. The supervisor who suggests it agrees with it, and every other department with open work answers once. An answer names the round, so nobody agrees to an order they did not see. One objection, or a missing answer after 24 hours (30 minutes if a task is very urgent), sends it to the senior officers. Another suggestion never extends the time. No work waits for an answer: the suggested order applies until then. After a senior officer has decided, only a senior officer can change the order, until a new task joins the case. The numbers are in `constants/plans.ts`, and the module is `plans`.
 - **Human transfers survive.** A task that staff moved by hand stays put unless the rule for its department changed.
 - **Verified** against a second implementation on all 24,000 supplied cases with no differences.
 
@@ -456,6 +463,9 @@ A crash after sending but before saving can cause a second send. The delivery ID
 | Transfer requested | Supervisor | Yes | No | No | No |
 | Very urgent complaint, sent or left unsent | Supervisor, or senior officer | Yes | No | No | Yes |
 | SLA at risk, SLA breached, recurrence, dispute | Supervisor | Yes | No | No | Yes |
+| Order of work to agree on | Supervisors of the other departments | Yes | No | No | Yes |
+| Order agreed or decided, new message in the discussion | Supervisors of the case, and whoever wrote in it | Yes | No | No | No |
+| Departments did not agree | Senior officers | Yes | No | No | Yes |
 | Transfer loop stopped, second escalation, intervention needed | Senior officer | Yes | No | No | Yes |
 | WhatsApp disconnected, repeated delivery failure | Admin | Yes | No | No | Yes |
 | Sign-in code | Citizen | No | No | Always | No |
@@ -487,7 +497,7 @@ One EmailJS template serves every email. The backend sends `subject`, `body`, `f
 
 ### Timeline and source
 
-- `GrievanceHistory.event` says what each entry is about, so the citizen reads "Water Supply started work" and not "Update". Entries that only matter to staff (`CHECKED`, `RULES_CHANGED`, `FLAGGED`) are left out for citizens.
+- `GrievanceHistory.event` says what each entry is about, so the citizen reads "Water Supply started work" and not "Update". Entries that only matter to staff (`CHECKED`, `RULES_CHANGED`, `FLAGGED`, `ORDER_SETTLED`) are left out for citizens.
 - `Grievance.source` is the channel where the citizen confirmed the complaint.
 - `CaseDetail.departments` lists everyone who works on a case and how far they are, for the citizen too. Task titles and notes stay with staff.
 

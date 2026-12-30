@@ -13,6 +13,7 @@ import {
 import { TRIAGE_MODEL_TIMEOUT_MS } from '../../../constants/triage.js';
 import type { Grievance } from '../../../generated/prisma/client.js';
 import { ModelRegistry } from '../../../integrations/ai/model-registry.js';
+import { highestPriority } from '../../case-core/priority.js';
 import type { PolicyRules } from '../../policy/domain/policy-rules.js';
 import {
   type Assessment,
@@ -79,7 +80,17 @@ export class CaseAssessmentService {
             (work) =>
               known.has(work.categoryId) && work.categoryId !== item.categoryId,
           )
-          .slice(0, 5),
+          .slice(0, 5)
+          .map((work) => ({
+            ...work,
+            reason: redact(work.reason),
+            // The model can raise a priority. It never lowers the one that the policy set.
+            priority: highestPriority(
+              work.priority,
+              rules.find(work.categoryId, item.taluka)!.category
+                .defaultPriority,
+            ),
+          })),
       },
     };
   }

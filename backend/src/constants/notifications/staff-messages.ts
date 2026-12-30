@@ -72,11 +72,11 @@ export const STAFF_MESSAGES = {
   'senior-officer.missing': text(
     [
       'No senior officer available',
-      'A transfer loop on case {{ref}} needs a senior officer, but none is active.',
+      'Case {{ref}} needs the decision of a senior officer, but none is active.',
     ],
     [
       'कोई वरिष्ठ अधिकारी उपलब्ध नहीं',
-      'केस {{ref}} के लिए वरिष्ठ अधिकारी चाहिए, पर कोई सक्रिय नहीं है।',
+      'केस {{ref}} पर वरिष्ठ अधिकारी का निर्णय चाहिए, पर कोई सक्रिय नहीं है।',
     ],
     [
       'वरिष्ठ अधिकारी उपलब्ध नाही',

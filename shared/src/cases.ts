@@ -216,6 +216,7 @@ export type HistoryEvent =
   | "DETAILS_ADDED"
   | "DEADLINE_CHANGED"
   | "RULES_CHANGED"
+  | "ORDER_SETTLED"
   | "ESCALATED"
   | "FLAGGED"
   | "GROUPED"

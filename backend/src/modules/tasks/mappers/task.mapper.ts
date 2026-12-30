@@ -75,6 +75,7 @@ export function toTaskView(
     department: task.department,
     primary: task.primary,
     required: task.required,
+    priority: staff ? task.priority : null,
     status: task.status,
     dueAt: task.dueAt.toISOString(),
     ...dueState(open ? task.dueAt : null, now),

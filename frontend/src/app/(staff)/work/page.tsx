@@ -10,6 +10,7 @@ import { Team } from "@/features/casework/components/team";
 import { TransfersToDecide } from "@/features/casework/components/transfers-to-decide";
 import { listTasks } from "@/features/casework/queries";
 import { byUrgency, toTaskFilter } from "@/features/casework/task-filter";
+import { PlansToAnswer } from "@/features/plans/components/plans-to-answer";
 import { VotesToCast } from "@/features/reveals/components/votes-to-cast";
 import { isPhone } from "@/lib/device";
 import { fill } from "@/lib/i18n/language";
@@ -50,6 +51,7 @@ async function Today({ searchParams }: PageProps<"/work">) {
             <TransfersToDecide tasks={tasks} viewer={user} />
             {user.role === "SUPERVISOR" && (
               <>
+                <PlansToAnswer openCase={openCase} />
                 <VotesToCast />
                 <Team />
               </>

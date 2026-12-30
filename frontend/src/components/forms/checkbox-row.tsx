@@ -4,8 +4,9 @@ import type { ComponentProps } from "react";
 /** A checkbox with its label. The whole row can be pressed. */
 export function CheckboxRow({
   label,
+  note,
   ...props
-}: Omit<ComponentProps<"input">, "type" | "className"> & { label: string }) {
+}: Omit<ComponentProps<"input">, "type" | "className"> & { label: string; note?: string }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3">
       <span className="relative flex size-6 shrink-0">
@@ -20,7 +21,14 @@ export function CheckboxRow({
           aria-hidden="true"
         />
       </span>
-      {label}
+      {note ? (
+        <span className="py-1.5">
+          {label}
+          <span className="block text-sm text-muted-foreground">{note}</span>
+        </span>
+      ) : (
+        label
+      )}
     </label>
   );
 }

@@ -42,6 +42,7 @@ export const casesHi: CasesText = {
     DETAILS_ADDED: "और जानकारी जोड़ी गई",
     DEADLINE_CHANGED: "नई तारीख़: {date}",
     RULES_CHANGED: "ज़िले के नियम बदले",
+    ORDER_SETTLED: "काम का क्रम तय हुआ",
     ESCALATED: "पर्यवेक्षक तक भेजी गई",
     FLAGGED: "किसी के ध्यान की ज़रूरत है",
     GROUPED: "इसी समस्या की शिकायतों से जोड़ी गई",

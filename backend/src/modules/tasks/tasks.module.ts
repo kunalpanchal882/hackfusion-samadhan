@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PlansModule } from '../plans/plans.module.js';
 import { PolicyModule } from '../policy/policy.module.js';
 import { CaseTasksController } from './controllers/case-tasks.controller.js';
 import { SeniorOfficerController } from './controllers/senior-officer.controller.js';
@@ -14,7 +15,7 @@ import { TaskTransfersService } from './services/task-transfers.service.js';
 import { TaskWorkService } from './services/task-work.service.js';
 
 @Module({
-  imports: [PolicyModule],
+  imports: [PlansModule, PolicyModule],
   controllers: [
     CaseTasksController,
     TasksController,

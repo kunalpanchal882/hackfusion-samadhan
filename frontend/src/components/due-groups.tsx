@@ -7,9 +7,11 @@ interface Timed {
   id: string;
   overdue: boolean;
   dueToday: boolean;
+  /** Danger to people comes before any date. */
+  veryUrgent?: boolean;
 }
 
-/** Work sorted into late, due today and later, so the first row is the one to open. */
+/** Work sorted into very urgent, late, due today and later, so the first row is the one to open. */
 export async function DueGroups<Item extends Timed>({
   items,
   row,
@@ -18,14 +20,20 @@ export async function DueGroups<Item extends Timed>({
   row: (item: Item) => ReactNode;
 }) {
   const { text } = await getText();
-  const { today } = text.staff;
+  const { today, case: words } = text.staff;
+  const dated = items.filter(({ veryUrgent }) => !veryUrgent);
   const groups = [
-    { title: today.overdue, late: true, items: items.filter(({ overdue }) => overdue) },
-    { title: today.dueToday, late: false, items: items.filter(({ dueToday }) => dueToday) },
+    {
+      title: words.priorities.CRITICAL,
+      late: false,
+      items: items.filter(({ veryUrgent }) => veryUrgent),
+    },
+    { title: today.overdue, late: true, items: dated.filter(({ overdue }) => overdue) },
+    { title: today.dueToday, late: false, items: dated.filter(({ dueToday }) => dueToday) },
     {
       title: today.later,
       late: false,
-      items: items.filter(({ overdue, dueToday }) => !overdue && !dueToday),
+      items: dated.filter(({ overdue, dueToday }) => !overdue && !dueToday),
     },
   ].filter((group) => group.items.length > 0);
   return (

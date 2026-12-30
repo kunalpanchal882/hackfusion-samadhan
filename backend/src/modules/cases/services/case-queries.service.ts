@@ -39,7 +39,12 @@ const FILTERS: Record<
 };
 
 /** Changes that mean nothing to the citizen. What follows from them has its own entry. */
-const INTERNAL_EVENTS = ['CHECKED', 'RULES_CHANGED', 'FLAGGED'] as const;
+const INTERNAL_EVENTS = [
+  'CHECKED',
+  'RULES_CHANGED',
+  'FLAGGED',
+  'ORDER_SETTLED',
+] as const;
 
 @Injectable()
 export class CaseQueriesService {

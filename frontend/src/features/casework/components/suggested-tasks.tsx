@@ -20,7 +20,7 @@ export function SuggestedTasks({
   canAdd: boolean;
 }) {
   const { text } = useText();
-  const { ai } = text.staff;
+  const { ai, case: words } = text.staff;
   const [added, setAdded] = useState(false);
   const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
   if (added) return null;
@@ -39,6 +39,9 @@ export function SuggestedTasks({
         <CheckboxRow
           key={task.title}
           label={task.title}
+          note={[task.priority && words.priorities[task.priority], task.reason]
+            .filter(Boolean)
+            .join(" · ")}
           checked={!left.has(index)}
           disabled={!canAdd}
           onChange={() => toggle(index)}
@@ -51,9 +54,10 @@ export function SuggestedTasks({
           size="compact"
           action={async () => {
             await addTasks(caseId, {
-              tasks: chosen.map(({ categoryId, title, waitsForMain }) => ({
+              tasks: chosen.map(({ categoryId, title, waitsForMain, priority }) => ({
                 categoryId,
                 title,
+                priority: priority ?? undefined,
                 dependsOn: waitsForMain && primaryTaskId ? [primaryTaskId] : [],
               })),
             });
