@@ -63,7 +63,7 @@ The storage and trace links apply throughout the flow. Run deadline checks perio
 | Notifications | In-app inbox for all roles · WhatsApp, SMS and email for citizens by preference · email for staff | Store each update once per recipient. Dispatch external copies according to role, consent and topic. SMS uses Twilio and email uses EmailJS. |
 | Case memory | [Gemini embeddings](https://ai.google.dev/gemini-api/docs/embeddings), Prisma and PostgreSQL with pgvector | Proposed model `gemini-embedding-2`. Request 1,536 dimensions explicitly for both historical and incoming complaints. Store the model name and re-embed both sets if it changes. |
 | Observability | [Langfuse and OpenTelemetry](https://langfuse.com/integrations/frameworks/vercel-ai-sdk) | Correlate Vercel AI SDK calls, tool results, handoffs, failures, latency and usage with the local run and step IDs. |
-| Maps and files | Proposed [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) and private object storage | Display affected areas. Keep media behind authorized, short-lived access links. Choose a tile provider with attribution before deployment. |
+| Maps and files | [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) with free [OpenFreeMap](https://openfreemap.org/) street maps, and private object storage | Display affected areas. Keep media behind authorized, short-lived access links. The map shows the OpenStreetMap credit. |
 
 The general agent reasoning model is configurable. Gemini is the embedding choice and GPT-Live handles browser speech. Keep provider credentials on the server. Test Marathi, Hindi, English and mixed-language interruptions on both call paths before the demo.
 

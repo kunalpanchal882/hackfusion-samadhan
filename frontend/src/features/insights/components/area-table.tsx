@@ -1,3 +1,5 @@
+"use client";
+
 import type { MapArea } from "@hackfusion/shared";
 import Link from "next/link";
 import {
@@ -10,11 +12,11 @@ import {
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
-import { getText } from "@/lib/i18n/server";
+import { useText } from "@/lib/i18n/text-provider";
 import { cn } from "@/lib/utils";
 
-export async function AreaTable({ areas }: { areas: MapArea[] }) {
-  const { text, language } = await getText();
+export function AreaTable({ areas }: { areas: MapArea[] }) {
+  const { text, language } = useText();
   const { map } = text.staff;
   const rows = areas.toSorted(
     (a, b) =>

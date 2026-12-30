@@ -26,15 +26,29 @@ describe('summarizeAreas', () => {
       incidents: 2,
       openIncidents: 2,
       overdueIncidents: 1,
-      latitude: 19.14,
+      latitude: 19.166,
+      atVillage: true,
     });
+  });
+
+  it('puts an unknown village in the middle of its taluka, and says so', () => {
+    const [area] = summarizeAreas([item('v', { locality: 'Old mill' })], {
+      isPublic: false,
+    });
+    expect(area).toMatchObject({ latitude: 19.159, atVillage: false });
   });
 
   it('gives the public no locality and no small numbers', () => {
     const others = ['x', 'y', 'z'].map((id) => item(id, { taluka: 'Loha' }));
     const areas = summarizeAreas([...pipe, ...others], { isPublic: true });
     expect(areas).toMatchObject([
-      { taluka: 'Loha', locality: null, incidents: 3, overdueIncidents: null },
+      {
+        taluka: 'Loha',
+        locality: null,
+        incidents: 3,
+        overdueIncidents: null,
+        atVillage: false,
+      },
     ]);
   });
 

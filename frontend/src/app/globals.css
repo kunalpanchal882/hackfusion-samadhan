@@ -274,3 +274,15 @@
     font-weight: 500;
   }
 }
+
+/* The credit for the street map. The map library knows only a white box. */
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: var(--card);
+  color: var(--muted-foreground);
+}
+.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact a {
+  color: inherit;
+}
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

@@ -101,9 +101,11 @@ export interface MapArea {
   /** Null for cases without a known place. */
   taluka: string | null;
   locality: string | null;
-  /** Approximate centre of the taluka, never an address. */
+  /** Centre of the village or town, or the middle of the taluka. Never an address. */
   latitude: number | null;
   longitude: number | null;
+  /** False when the village is not known, so the position is only the middle of the taluka. */
+  atVillage: boolean;
   reports: number;
   /** Distinct problems. Several reports of one incident count once. */
   incidents: number;
@@ -116,7 +118,7 @@ export interface MapArea {
 
 export interface MapResult {
   areas: MapArea[];
-  /** Every taluka, so the map keeps its shape when some have no problems. */
+  /** The middle of every taluka, for its name on the map. */
   places: { taluka: string; latitude: number; longitude: number }[];
   /** Protected cases in the selection. They are never placed on the map. Null for the public. */
   protectedCases: number | null;

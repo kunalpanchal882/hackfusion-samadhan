@@ -9,7 +9,7 @@ export async function MapFilters({ query }: { query: MapQuery }) {
   const [{ text, language }, departments] = await Promise.all([getText(), getDepartments()]);
   const { map, admin } = text.staff;
   return (
-    <div className="grid grid-cols-1 gap-5">
+    <div className="grid grid-cols-1 items-end gap-4 xl:grid-cols-[auto_1fr]">
       <FilterPills
         label={map.filter}
         pills={MAP_STATES.map((state) => ({
@@ -18,7 +18,7 @@ export async function MapFilters({ query }: { query: MapQuery }) {
           active: state === query.state,
         }))}
       />
-      <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+      <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
         <FilterSelect
           label={admin.department}
           name="departmentId"

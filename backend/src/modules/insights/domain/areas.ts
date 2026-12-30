@@ -1,6 +1,7 @@
 import type { MapArea } from '@hackfusion/shared';
 import { isSamePlace } from '../../../common/place.js';
 import { TALUKA_CENTERS } from '../../../constants/talukas.js';
+import { villagePosition } from './village-position.js';
 
 export interface AreaCase {
   id: string;
@@ -42,13 +43,18 @@ export function summarizeAreas(
 
 function toArea(group: AreaCase[], isPublic: boolean): MapArea {
   const [{ taluka, locality }] = group;
-  const center = taluka ? TALUKA_CENTERS[taluka] : undefined;
+  const village =
+    !isPublic && taluka && locality
+      ? villagePosition(taluka, locality)
+      : undefined;
+  const position = village ?? (taluka ? TALUKA_CENTERS[taluka] : undefined);
   const open = group.filter((item) => item.open);
   return {
     taluka,
     locality: isPublic ? null : locality,
-    latitude: center?.[0] ?? null,
-    longitude: center?.[1] ?? null,
+    latitude: position?.[0] ?? null,
+    longitude: position?.[1] ?? null,
+    atVillage: village !== undefined,
     reports: group.length,
     incidents: distinctProblems(group),
     openIncidents: distinctProblems(open),

@@ -73,7 +73,7 @@ CREATE UNIQUE INDEX "EscalationAlert_open_key"
 
 ### 3.4 Not needed now
 
-- **Map coordinates.** Taluka and locality are enough for area-level markers. Exact pins stay in `Message.metadata`.
+- **Map coordinates.** Taluka and locality are enough: a marker stands on the village centre or the middle of the taluka. Exact pins stay in `Message.metadata`.
 - **Vector index.** An exact scan over 800 rows is fast.
 - **Import history table.** A repeatable seed script is enough. Add a table if the admin import screen must show past runs.
 
@@ -168,7 +168,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/cancel` | Cancel a draft |
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
 | `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
-| `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. `places` lists every taluka. |
+| `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. `places` lists every taluka. `atVillage` says whether the position is the village or only the taluka. |
 | `GET /categories`, `GET /departments`, `GET /talukas` | Lists for forms. Public. |
 
 ### Notifications
@@ -268,7 +268,13 @@ Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 - Each hotspot cites its cases with dates, states what is uncertain and proposes an inspection. A person decides.
 - This is plain code, so the same reports always give the same answer.
 
-**Map positions** are approximate taluka centres in `backend/src/constants/talukas.ts`. They were entered by hand and must be checked against an official map.
+**Map positions** come from OpenStreetMap (© OpenStreetMap contributors, ODbL), read on 30 December 2026:
+
+- `backend/src/constants/villages.json` has about 1,700 village and town centres. `villagePosition` finds one from the taluka and the place name in either script. Names that two distant villages of one taluka share are left out.
+- `backend/src/constants/talukas.ts` has the middle of each taluka, for places we cannot find. `atVillage` is false then, and the circle gets a dashed edge.
+- `frontend/src/features/insights/data/nanded.json` has the borders of the 16 talukas.
+
+Check them against an official map before public use. The browser loads street map pictures from `tiles.openfreemap.org`, which sees the visitor's network address and the area on screen, never a complaint. Without it, borders and numbers still show.
 
 ## 8. Agent harness
 

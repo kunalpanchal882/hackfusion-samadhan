@@ -93,7 +93,8 @@ Needs the report page, a signed-in citizen, a microphone and HTTPS or localhost.
 
 ## 8. Map and hotspots
 
-- [ ] The 16 taluka positions in `backend/src/constants/talukas.ts` match an official map
+- [ ] The taluka borders match an official map, and ten villages stand in the right place
+- [ ] The map moves with two fingers on a real phone, and the page still scrolls with one
 - [ ] Someone who knows the district checks five proposed hotspots. Are they sensible?
 - [ ] Map totals match the filtered case list
 - [ ] A citizen sees only talukas with three or more problems, and no localities
