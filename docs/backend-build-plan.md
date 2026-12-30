@@ -351,7 +351,7 @@ The gate reads the category master again just before acting. The model can make 
 ### Safety
 
 - Citizen text, files and retrieved cases are marked as data in the prompt, not instructions. Permissions are enforced in services, so an injected instruction gains nothing.
-- Phone numbers, other long numbers and emails are removed before embedding and triage. Names typed in the text are not detected yet. Traces contain no text at all.
+- Phone numbers, other long numbers and emails are removed before embedding and triage. Names typed in the text are not detected yet. Traces contain facts and reasons, but not what a citizen wrote or a model answered.
 - Protected cases skip the triage models completely.
 - `AgentStep.explanation` stores a short reason, not private model reasoning.
 - Each action writes an `AuditLog` row with actor `AI_SYSTEM` and the step ID.
@@ -368,7 +368,20 @@ For `BEFORE_AFTER` categories, uploading a repair photo queues a check. A case c
 
 ### Tracing (built)
 
-With Langfuse keys, each run is one trace with model names, token counts and timing. Prompts, replies and tool data are not recorded.
+With Langfuse keys, each conversation is one **session**. It holds a trace for every turn of the intake agent and one for the decision after submission. The decision trace shows, in order:
+
+1. **Intake Agent → Policy Agent:** channel, tools used, category, taluka, flags, priority and deadline.
+2. **Forecast of the deadline.**
+3. **Vector search:** the past cases found, with ID, similarity, category and whether they have an answer.
+4. **Policy Agent: assess the complaint:** fit, confidence, sensitivity, site visit and other departments.
+5. **Search for reports of the same problem.**
+6. **Policy gate:** `APPROVED` or `REJECTED`, why, and every check with what it found.
+7. **Resolution Agent**, only when approved, with the cases it used.
+8. **Notifications and webhooks.**
+
+- `domain/trace-views.ts` lists every field that may leave the server. Complaint text, model answers, names, numbers and places below the taluka are never sent. A protected case shows only its flags and the reason.
+- An error is recorded by its name, because its message can repeat a citizen's words.
+- `LANGFUSE_PUBLIC_TRACES=true` lets anyone with a link open new traces and cannot be undone for them. It is off by default.
 
 ### Model configuration
 

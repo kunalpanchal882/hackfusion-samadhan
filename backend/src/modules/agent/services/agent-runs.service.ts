@@ -1,7 +1,10 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { RUN_LEASE_MS } from '../../../constants/agent.js';
 import type { AgentKind, Prisma } from '../../../generated/prisma/client.js';
-import { traceRun } from '../../../integrations/tracing/tracing.js';
+import {
+  type TracedRun,
+  traceRun,
+} from '../../../integrations/tracing/tracing.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 
 export interface StepRecord {
@@ -81,15 +84,19 @@ export class AgentRunsService {
   }
 
   /** Runs the work in one trace, and keeps its ID with the run. */
-  traced<T>(runId: string, name: string, work: () => Promise<T>): Promise<T> {
-    return traceRun(name, runId, async (traceId) => {
+  traced<T>(
+    runId: string,
+    run: TracedRun,
+    work: (isTraced: boolean) => Promise<T>,
+  ): Promise<T> {
+    return traceRun(run, runId, async (traceId) => {
       if (traceId) {
         await this.prisma.agentRun.update({
           where: { id: runId },
           data: { traceId },
         });
       }
-      return work();
+      return work(traceId !== null);
     });
   }
 

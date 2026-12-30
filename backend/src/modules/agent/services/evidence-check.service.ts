@@ -6,11 +6,12 @@ import type {
   Attachment,
   Grievance,
 } from '../../../generated/prisma/client.js';
+import { traceStep } from '../../../integrations/tracing/tracing.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { activeStaff } from '../../case-core/assignment.js';
 import { notify } from '../../case-core/case-events.js';
 import { ClockService } from '../../clock/services/clock.service.js';
-import { isCopy, weighEvidence } from '../domain/evidence.js';
+import { type Findings, isCopy, weighEvidence } from '../domain/evidence.js';
 import { AgentRunsService } from './agent-runs.service.js';
 import { PhotoComparisonService } from './photo-comparison.service.js';
 
@@ -26,7 +27,8 @@ export class EvidenceCheckService {
     private readonly clock: ClockService,
   ) {}
 
-  async run(runId: string, grievanceId: string): Promise<void> {
+  /** Returns what the trace shows, or null when there was nothing to compare. */
+  async run(runId: string, grievanceId: string): Promise<Findings | null> {
     const item = await this.prisma.grievance.findUniqueOrThrow({
       where: { id: grievanceId },
     });
@@ -34,11 +36,11 @@ export class EvidenceCheckService {
       this.latest(grievanceId, 'BEFORE_RESOLUTION'),
       this.latest(grievanceId, 'AFTER_RESOLUTION'),
     ]);
-    if (!before || !after) return;
+    if (!before || !after) return null;
     const done = await this.prisma.evidenceReview.findFirst({
       where: { beforeId: before.id, afterId: after.id },
     });
-    if (done) return;
+    if (done) return null;
 
     const comparison = await this.compare(item, before, after);
     const now = this.clock.now();
@@ -99,6 +101,7 @@ export class EvidenceCheckService {
         { topic: 'evidence.review', key: review.id, grievanceId },
       );
     });
+    return findings;
   }
 
   private latest(
@@ -112,7 +115,22 @@ export class EvidenceCheckService {
   }
 
   /** A failed comparison is not a failed check: the facts still go to a person. */
-  private async compare(
+  private compare(item: Grievance, before: Attachment, after: Attachment) {
+    return traceStep(
+      { name: 'Compare the before and after photos', type: 'agent' },
+      () => this.askModel(item, before, after),
+      (result) =>
+        result
+          ? {
+              samePlace: result.value.samePlace,
+              problemBefore: result.value.problemBefore,
+              problemAfter: result.value.problemAfter,
+            }
+          : { compared: false, why: 'Protected case, or no model answered' },
+    );
+  }
+
+  private async askModel(
     item: Grievance,
     before: Attachment,
     after: Attachment,

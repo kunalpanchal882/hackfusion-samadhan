@@ -13,6 +13,7 @@ import {
   intakePrompt,
 } from '../../../constants/prompts/intake.js';
 import { ModelRegistry } from '../../../integrations/ai/model-registry.js';
+import type { TracedRun } from '../../../integrations/tracing/tracing.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { CaseQueriesService } from '../../cases/services/case-queries.service.js';
 import { ConversationsService } from '../../cases/services/conversations.service.js';
@@ -49,8 +50,12 @@ export class IntakeAgentService {
       ctx.emit({ type: 'text', delta });
     };
     try {
-      await this.runs.traced(runId, 'intake', async () => {
-        for await (const delta of this.stream(runId, ctx)) say(delta);
+      await this.runs.traced(runId, turnOf(ctx), async () => {
+        const toolsUsed: string[] = [];
+        for await (const delta of this.stream(runId, ctx, toolsUsed)) {
+          say(delta);
+        }
+        return { toolsUsed, replied: text.trim() !== '' };
       });
       if (!text.trim()) throw new EmptyReplyError();
       await this.runs.finish(runId, null);
@@ -66,6 +71,7 @@ export class IntakeAgentService {
   private async *stream(
     runId: string,
     ctx: IntakeContext,
+    toolsUsed: string[],
   ): AsyncGenerator<string> {
     const model = this.models.language('main');
     if (!model) throw new NoModelError();
@@ -88,11 +94,13 @@ export class IntakeAgentService {
       prepareStep: ({ stepNumber }) =>
         stepNumber === INTAKE_MAX_STEPS - 1 ? { toolChoice: 'none' } : {},
       onStepEnd: async (step) => {
+        const tools = step.toolCalls.map((call) => call.toolName);
+        toolsUsed.push(...tools);
         await this.runs.recordStep(runId, sequence++, {
           agent: 'INTAKE',
           model: step.model.modelId,
           input: { prompt: INTAKE_PROMPT_VERSION },
-          tools: step.toolCalls.map((call) => call.toolName),
+          tools,
           inputTokens: step.usage.inputTokens,
           outputTokens: step.usage.outputTokens,
         });
@@ -151,6 +159,20 @@ export class IntakeAgentService {
     });
   }
 }
+
+/** One message of the citizen and everything done to answer it. */
+const turnOf = (ctx: IntakeContext): TracedRun => ({
+  name: `Intake Agent · ${ctx.style}`,
+  type: 'agent',
+  sessionId: ctx.conversationId,
+  tags: ['INTAKE', ctx.style],
+  input: {
+    from: 'the citizen',
+    channel: ctx.style,
+    language: ctx.language,
+    signedIn: ctx.viewer.actor !== undefined,
+  },
+});
 
 const toModelMessages = (messages: ChatMessage[]): ModelMessage[] =>
   messages

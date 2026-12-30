@@ -104,6 +104,7 @@ Needs the report page, a signed-in citizen, a microphone and HTTPS or localhost.
 ## 9. Privacy
 
 - [ ] Staff cannot see the citizen's name or phone on a protected case
+- [ ] The Langfuse session of a complaint shows the handover, the past cases found and why the automatic answer was approved or rejected
 - [ ] The Langfuse trace shows no complaint text, name or phone number
 - [ ] The backend log shows no code, phone number or complaint text when real drivers are on
 

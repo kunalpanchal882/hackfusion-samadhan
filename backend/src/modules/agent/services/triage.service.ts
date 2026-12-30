@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { RESOLUTION_PROMPT_VERSION } from '../../../constants/prompts/resolution-draft.js';
 import { TRIAGE_PROMPT_VERSION } from '../../../constants/prompts/triage.js';
 import {
+  DUPLICATE_WINDOW_DAYS,
   MIN_DUPLICATE_MEANING,
   MIN_SAME_PROBLEM,
 } from '../../../constants/triage.js';
 import type { Grievance } from '../../../generated/prisma/client.js';
-import { EMBEDDING_MODEL } from '../../../integrations/ai/model-registry.js';
+import { traceStep } from '../../../integrations/tracing/tracing.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { ResolutionsService } from '../../cases/services/resolutions.service.js';
@@ -14,10 +15,24 @@ import { PolicyService } from '../../policy/services/policy.service.js';
 import type { Assessment } from '../domain/assessment.js';
 import { decide } from '../domain/policy-gate.js';
 import { forecast, scoreDuplicate } from '../domain/similarity.js';
+import {
+  assessmentView,
+  categoryName,
+  duplicatesView,
+  forecastView,
+  gateView,
+} from '../domain/trace-views.js';
 import { AgentRunsService } from './agent-runs.service.js';
 import { CaseAssessmentService } from './case-assessment.service.js';
+import { CaseTracesService } from './case-traces.service.js';
 import { CaseSearchService, type Precedent } from './case-search.service.js';
+import { PrecedentsService } from './precedents.service.js';
 import { TriageChangesService } from './triage-changes.service.js';
+
+interface Decision {
+  decision: 'AUTOMATIC ANSWER' | 'HUMAN REVIEW';
+  why: string;
+}
 
 /**
  * The fixed workflow after a submission. Order and rules are code. Models only fill in two steps:
@@ -30,47 +45,100 @@ export class TriageService {
     private readonly prisma: PrismaService,
     private readonly policy: PolicyService,
     private readonly search: CaseSearchService,
+    private readonly precedents: PrecedentsService,
     private readonly assessments: CaseAssessmentService,
     private readonly changes: TriageChangesService,
     private readonly resolutions: ResolutionsService,
     private readonly runs: AgentRunsService,
+    private readonly traces: CaseTracesService,
   ) {}
 
-  async run(runId: string, grievanceId: string): Promise<void> {
+  /** Returns the decision, which is what the trace shows first. */
+  async run(runId: string, grievanceId: string): Promise<Decision | null> {
     const item = await this.prisma.grievance.findUniqueOrThrow({
       where: { id: grievanceId },
     });
-    if (isFinished(item.status)) return;
-    await this.forecastDeadline(runId, item);
+    if (isFinished(item.status)) return null;
+    await this.traces.handover(grievanceId);
+    await traceStep(
+      { name: 'Forecast of the deadline', type: 'span' },
+      () => this.forecastDeadline(runId, item),
+      forecastView,
+    );
     // People handle protected cases from start to end. Their text goes to no model here.
     if (item.sensitive || item.identityHiding) {
-      await this.runs.recordStep(runId, 1, {
-        agent: 'POLICY',
-        input: {},
-        details: {
-          policyRule: 'The case is protected',
-          outcome: 'HUMAN_REVIEW',
-          sensitive: true,
-        },
-      });
-      return;
+      return this.keepProtected(runId, item);
     }
-    const vector = await this.search.embedCase(item);
-    const precedents = vector
-      ? await this.search.precedents(vector, item.categoryId!)
-      : [];
-    await this.recordPrecedents(runId, precedents);
-    const assessment = await this.assess(runId, item, precedents);
+    const rules = await this.policy.activeRules();
+    const { vector, precedents } = await this.precedents.find(
+      runId,
+      item,
+      rules,
+    );
+    const assessment = await traceStep(
+      {
+        name: 'Policy Agent: assess the complaint',
+        type: 'agent',
+        input: {
+          category: categoryName(rules, item.categoryId),
+          similarCases: precedents.map(({ id }) => id),
+        },
+      },
+      () => this.assess(runId, item, precedents),
+      (found) => assessmentView(found, rules),
+    );
     // A text that looks sensitive has just become a protected case, which is never matched.
     const possibleDuplicates =
       vector && !assessment?.sensitive
-        ? await this.findDuplicates(runId, item, vector, assessment)
+        ? await traceStep(
+            {
+              name: 'Search for reports of the same problem',
+              type: 'retriever',
+              input: { withinDays: DUPLICATE_WINDOW_DAYS, taluka: item.taluka },
+            },
+            () => this.findDuplicates(runId, item, vector, assessment),
+            (found) => duplicatesView(found.compared, found.matches),
+          ).then(({ matches }) => matches.length)
         : 0;
-    await this.gate(runId, item, {
+    return this.gate(runId, item, {
       assessment,
       precedents,
       possibleDuplicates,
     });
+  }
+
+  private async keepProtected(
+    runId: string,
+    item: Grievance,
+  ): Promise<Decision> {
+    const why = 'The case is protected';
+    return traceStep(
+      {
+        name: 'Policy gate: automatic answer?',
+        type: 'guardrail',
+        input: {
+          sensitive: item.sensitive,
+          identityHiding: item.identityHiding,
+        },
+      },
+      async () => {
+        await this.runs.recordStep(runId, 1, {
+          agent: 'POLICY',
+          input: {},
+          details: {
+            policyRule: why,
+            outcome: 'HUMAN_REVIEW',
+            sensitive: true,
+          },
+        });
+        return { decision: 'HUMAN REVIEW', why };
+      },
+      () => ({
+        automaticAnswer: 'REJECTED',
+        why,
+        effect: 'No AI model reads it. Only people decide.',
+      }),
+    );
   }
 
   private async forecastDeadline(runId: string, item: Grievance) {
@@ -88,26 +156,7 @@ export class TriageService {
       },
     });
     if (found?.atRisk) await this.changes.warnAtRisk(item.id, stepId, found);
-  }
-
-  private async recordPrecedents(runId: string, precedents: Precedent[]) {
-    const stepId = await this.runs.recordStep(runId, 1, {
-      agent: 'RETRIEVAL',
-      model: EMBEDDING_MODEL,
-      input: {},
-      details: { explanation: `${precedents.length} similar past cases found` },
-    });
-    await this.prisma.retrievedCase.createMany({
-      data: precedents.map((precedent, index) => ({
-        stepId,
-        historicalId: precedent.id,
-        rank: index + 1,
-        similarity: precedent.similarity,
-        rationale: precedent.sameCategory
-          ? 'Similar text and the same category'
-          : 'Similar text in another category',
-      })),
-    });
+    return found;
   }
 
   private async findDuplicates(
@@ -135,7 +184,7 @@ export class TriageService {
       details: { explanation: `${matches.length} possible duplicates` },
     });
     await this.changes.saveDuplicates(item.id, stepId, matches);
-    return matches.length;
+    return { compared: nearby.length, matches };
   }
 
   private async assess(
@@ -179,7 +228,7 @@ export class TriageService {
       precedents: Precedent[];
       possibleDuplicates: number;
     },
-  ) {
+  ): Promise<Decision> {
     // Read again: the policy may have changed while the model was working.
     const rules = await this.policy.activeRules();
     const { confidenceThreshold } =
@@ -189,13 +238,24 @@ export class TriageService {
     const settled = found.precedents.filter(
       (p) => p.sameCategory && p.resolutionText,
     );
-    const decision = decide({
-      policy: rules.find(item.categoryId!, item.taluka),
-      threshold: confidenceThreshold,
-      assessment: found.assessment,
-      possibleDuplicates: found.possibleDuplicates,
-      settledPrecedents: settled.length,
-    });
+    const decision = await traceStep(
+      {
+        name: 'Policy gate: automatic answer?',
+        type: 'guardrail',
+        input: { category: categoryName(rules, item.categoryId) },
+      },
+      () =>
+        Promise.resolve(
+          decide({
+            policy: rules.find(item.categoryId!, item.taluka),
+            threshold: confidenceThreshold,
+            assessment: found.assessment,
+            possibleDuplicates: found.possibleDuplicates,
+            settledPrecedents: settled.length,
+          }),
+        ),
+      gateView,
+    );
     const stepId = await this.runs.recordStep(runId, 4, {
       agent: 'POLICY',
       input: { policy: rules.versionId },
@@ -209,9 +269,29 @@ export class TriageService {
           : 'HUMAN_REVIEW',
       },
     });
-    if (!decision.automatic) return;
+    return decision.automatic
+      ? this.answer(runId, item, settled, { stepId, rule: decision.rule })
+      : { decision: 'HUMAN REVIEW', why: decision.rule };
+  }
 
-    const reply = await this.assessments.draftReply(item, settled);
+  private async answer(
+    runId: string,
+    item: Grievance,
+    settled: Precedent[],
+    allowed: { stepId: string; rule: string },
+  ): Promise<Decision> {
+    const reply = await traceStep(
+      {
+        name: 'Resolution Agent: write the answer',
+        type: 'agent',
+        input: { fromCases: settled.map(({ id }) => id) },
+      },
+      () => this.assessments.draftReply(item, settled),
+      (written) => ({ answered: written !== null }),
+    );
+    const explanation = reply
+      ? 'Answered from similar settled cases'
+      : 'The settled cases do not answer this request';
     await this.runs.recordStep(runId, 5, {
       agent: 'RESOLUTION',
       model: reply?.model,
@@ -219,13 +299,17 @@ export class TriageService {
       inputTokens: reply?.inputTokens,
       outputTokens: reply?.outputTokens,
       details: {
-        explanation: reply
-          ? 'Answered from similar settled cases'
-          : 'The settled cases do not answer this request',
+        explanation,
       },
     });
-    if (reply) {
-      await this.resolutions.resolveAutomatically(item.id, reply.value, stepId);
-    }
+    if (!reply) return { decision: 'HUMAN REVIEW', why: explanation };
+    const sent = await this.resolutions.resolveAutomatically(
+      item.id,
+      reply.value,
+      allowed.stepId,
+    );
+    return sent
+      ? { decision: 'AUTOMATIC ANSWER', why: allowed.rule }
+      : { decision: 'HUMAN REVIEW', why: 'A person already works on the case' };
   }
 }

@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { AiReview, CaseDetail } from '@hackfusion/shared';
 import { MockEmbeddingModelV4 } from 'ai/test';
+import { InMemorySpanExporter } from '@opentelemetry/sdk-trace';
 import request from 'supertest';
 import { EMBEDDING_MODEL } from '../src/integrations/ai/model-registry.js';
+import { langfuse, startWith } from '../src/integrations/tracing/tracing.js';
 import { AgentWorkerService } from '../src/modules/agent/services/agent-worker.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
@@ -36,6 +38,16 @@ const reply = {
   answerable: true,
   reply: 'You can collect the certificate at the service counter.',
 };
+
+// The real processor. Only the network step is replaced.
+const exporter = new InMemorySpanExporter();
+const processor = langfuse({
+  publicKey: 'pk-test',
+  secretKey: 'sk-test',
+  exporter: exporter as never,
+  exportMode: 'immediate',
+});
+const tracing = startWith(processor);
 
 // V1 has no local rules, questions or evidence rules, so the gate itself is what is tested.
 describe('Checks after submission (e2e)', () => {
@@ -134,7 +146,10 @@ describe('Checks after submission (e2e)', () => {
     citizen = await signedIn(ctx.app, 'CITIZEN');
     ctx.embedding.current = topicEmbedding();
   });
-  afterAll(() => ctx.app.close());
+  afterAll(async () => {
+    await ctx.app.close();
+    await tracing.shutdown();
+  });
 
   it('answers a routine request, and the citizen can still dispute it', async () => {
     const model = structuredModel(calm, reply);
@@ -446,6 +461,100 @@ describe('Checks after submission (e2e)', () => {
     expect(run).toMatchObject({ status: 'FAILED', attempts: 4 });
     expect(JSON.stringify(run)).not.toContain('secret');
     expect((await load(failing)).status).toBe('ASSIGNED');
+  });
+
+  describe('the trace', () => {
+    /** What each named step was given and what came out. */
+    const traced = async (id: string) => {
+      exporter.reset();
+      await work();
+      await processor.forceFlush();
+      const { identity } = await ctx.prisma.grievance.findUniqueOrThrow({
+        where: { id },
+        include: { identity: true },
+      });
+      const spans = exporter.getFinishedSpans();
+      for (const { attributes } of spans) {
+        expect(attributes['session.id']).toBe(identity!.conversationId);
+      }
+      const outputOf = (name: string): unknown => {
+        const span = spans.find((item) => item.name.startsWith(name));
+        const output = span?.attributes['langfuse.observation.output'];
+        return output && JSON.parse(output as string);
+      };
+      return {
+        outputOf,
+        all: JSON.stringify(spans.map((s) => [s.name, s.attributes, s.events])),
+      };
+    };
+
+    it('shows the handover, the cases found and why an answer was approved', async () => {
+      ctx.model.current = structuredModel(calm, reply);
+      const id = await submit({
+        description: 'Suresh Patil asks for a certificate. Call 9876543210.',
+        locality: 'Airport Road',
+      });
+      const { outputOf, all } = await traced(id);
+      expect(outputOf('Complaint decision')).toEqual({
+        decision: 'AUTOMATIC ANSWER',
+        why: 'Routine request with enough settled examples',
+      });
+      expect(outputOf('Intake Agent → Policy Agent')).toMatchObject({
+        to: 'Policy Agent',
+        category: expect.stringContaining(routine.id) as unknown,
+        sensitive: false,
+      });
+      expect(outputOf('Vector search')).toMatchObject({
+        found: 5,
+        cases: expect.arrayContaining([
+          expect.objectContaining({ id: 'H0', sameCategory: true }) as unknown,
+        ]) as unknown,
+      });
+      expect(outputOf('Policy gate')).toMatchObject({
+        automaticAnswer: 'APPROVED',
+        checks: expect.arrayContaining([
+          'PASSED · The confidence meets the limit of the category · 0.95, limit 0.85',
+        ]) as unknown,
+      });
+      expect(outputOf('Notifications')).toMatchObject({
+        messages: expect.arrayContaining([
+          expect.objectContaining({ to: 'CITIZEN' }) as unknown,
+        ]) as unknown,
+      });
+      // Not the text, nor what a model wrote about it.
+      expect(all).not.toMatch(/Suresh|9876543210|Airport Road|resident asks/);
+      expect(all).not.toContain('service counter');
+    });
+
+    it('says why an answer was rejected', async () => {
+      ctx.model.current = structuredModel({ ...calm, needsSiteVisit: true });
+      const { outputOf } = await traced(await submit());
+      expect(outputOf('Complaint decision')).toEqual({
+        decision: 'HUMAN REVIEW',
+        why: 'Someone must visit the place',
+      });
+      expect(outputOf('Policy gate')).toMatchObject({
+        automaticAnswer: 'REJECTED',
+        checks: expect.arrayContaining([
+          'STOPPED · Nobody has to visit the place · visit needed',
+        ]) as unknown,
+      });
+    });
+
+    it('tells nothing about a protected case but the reason', async () => {
+      const id = await submit({
+        description: 'A man follows women near the college.',
+        categoryId: 'C017',
+      });
+      const { reference } = await load(id);
+      const { outputOf, all } = await traced(id);
+      expect(outputOf('Complaint decision')).toEqual({
+        decision: 'HUMAN REVIEW',
+        why: 'The case is protected',
+      });
+      expect(all).not.toMatch(/C017|college/);
+      expect(all).not.toContain(reference);
+    });
   });
 
   it('does not answer a case that a person already started', async () => {

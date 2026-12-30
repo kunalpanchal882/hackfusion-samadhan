@@ -38,6 +38,18 @@ describe('policy gate', () => {
     expect(decide(allowed).automatic).toBe(true);
   });
 
+  it('explains every check, also after the first one that stopped it', () => {
+    const { rule, checks } = decide({
+      ...allowed,
+      assessment: { ...assessment, needsSiteVisit: true, confidence: 0.5 },
+    });
+    expect(rule).toBe('Someone must visit the place');
+    expect(checks.filter((c) => !c.passed)).toEqual([
+      expect.objectContaining({ found: 'visit needed' }),
+      expect.objectContaining({ found: '0.5, limit 0.85' }),
+    ]);
+  });
+
   it.each<[string, Partial<Input>]>([
     ['category gone', { policy: null }],
     ['protected', withPolicy({ identityProtected: true })],

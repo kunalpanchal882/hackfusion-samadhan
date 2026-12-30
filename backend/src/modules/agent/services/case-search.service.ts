@@ -21,6 +21,7 @@ export interface Precedent {
   complaintText: string;
   resolutionText: string | null;
   status: string;
+  categoryId: string;
   sameCategory: boolean;
   similarity: number;
 }
@@ -71,7 +72,7 @@ export class CaseSearchService {
     return this.prisma.$queryRaw<Precedent[]>`
       SELECT grievance_id AS id, complaint_text AS "complaintText",
              resolution_text AS "resolutionText", status,
-             category_id = ${categoryId} AS "sameCategory",
+             category_id AS "categoryId", category_id = ${categoryId} AS "sameCategory",
              1 - (embedding <=> ${vector}::vector) AS similarity
       FROM mock_grievance_history
       WHERE "embeddingModel" = ${EMBEDDING_MODEL} AND NOT sensitive AND NOT identity_hiding

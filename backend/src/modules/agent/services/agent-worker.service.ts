@@ -13,6 +13,7 @@ import {
   TRIAGE_TRIGGER,
 } from '../../case-core/case-events.js';
 import { EvidenceCheckService } from './evidence-check.service.js';
+import { CaseTracesService } from './case-traces.service.js';
 import { AgentRunsService } from './agent-runs.service.js';
 import { TriageService } from './triage.service.js';
 
@@ -25,6 +26,7 @@ export class AgentWorkerService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly runs: AgentRunsService,
+    private readonly traces: CaseTracesService,
     private readonly triage: TriageService,
     private readonly evidence: EvidenceCheckService,
     @Inject(ENV) private readonly env: Env,
@@ -66,8 +68,14 @@ export class AgentWorkerService {
       // A new attempt replaces the steps of an interrupted one.
       if (run.attempts > 1) await this.clearSteps(run.id);
       const job = run.trigger === TRIAGE_TRIGGER ? this.triage : this.evidence;
-      await this.runs.traced(run.id, run.trigger.toLowerCase(), () =>
-        job.run(run.id, run.grievanceId),
+      await this.runs.traced(
+        run.id,
+        await this.traces.describe(run.grievanceId, run.trigger),
+        async (isTraced) => {
+          const result = await job.run(run.id, run.grievanceId);
+          if (isTraced) await this.traces.actions(run.grievanceId);
+          return result;
+        },
       );
       await this.finish(run.id, null, null);
     } catch (error) {

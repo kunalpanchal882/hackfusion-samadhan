@@ -148,7 +148,7 @@ Uploading an "after" photo queues a check. Code looks at the facts first: copies
 - **Citizens** get an update when a complaint is registered, checked, moved, started, escalated, linked to others, resolved, closed or reopened, and when its target date changes.
 - **Staff** see the model's findings, its confidence and the exact rule that decided.
 - **Audit.** Every model step stores the model, prompt version and token counts. Every AI action has an audit entry that points to its step.
-- **Tracing.** With Langfuse keys, each run is one trace with timing and cost data, but no complaint text.
+- **Tracing.** With Langfuse keys, each complaint is one session: how the agents handed it over, which past cases were found, and every check that approved or rejected an automatic answer. It holds no complaint text.
 
 ## Models
 

@@ -6,7 +6,9 @@ import { ChatController } from './controllers/chat.controller.js';
 import { LiveController } from './controllers/live.controller.js';
 import { AiReviewService } from './services/ai-review.service.js';
 import { CaseAssessmentService } from './services/case-assessment.service.js';
+import { CaseTracesService } from './services/case-traces.service.js';
 import { CaseSearchService } from './services/case-search.service.js';
+import { PrecedentsService } from './services/precedents.service.js';
 import { TriageChangesService } from './services/triage-changes.service.js';
 import { AgentWorkerService } from './services/agent-worker.service.js';
 import { EvidenceCheckService } from './services/evidence-check.service.js';
@@ -28,6 +30,8 @@ import { LiveSessionsService } from './services/live-sessions.service.js';
     AiReviewService,
     CaseAssessmentService,
     CaseSearchService,
+    CaseTracesService,
+    PrecedentsService,
     TriageChangesService,
     TriageService,
     AgentWorkerService,

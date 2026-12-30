@@ -4,6 +4,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 import type { ReplyStyle } from '../../../constants/prompts/intake.js';
+import { traceStep } from '../../../integrations/tracing/tracing.js';
 import type { Viewer } from '../../cases/decorators/viewer.js';
 import { CaseQueriesService } from '../../cases/services/case-queries.service.js';
 import { DraftsService } from '../../cases/services/drafts.service.js';
@@ -11,6 +12,8 @@ import { SubmissionService } from '../../cases/services/submission.service.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
 import { parseAnswers } from '../domain/answers.js';
 import type { Emit } from '../domain/events.js';
+import { describe, nextStep, questionsOf } from '../domain/draft-state.js';
+import { draftView } from '../domain/trace-views.js';
 
 export interface IntakeContext {
   viewer: Viewer;
@@ -117,7 +120,33 @@ export class IntakeToolsService {
     };
   }
 
-  private async save(
+  private save(ctx: IntakeContext, input: SaveInput): Promise<CaseDetail> {
+    return traceStep(
+      {
+        name: 'Intake Agent asks Policy Agent: what is still needed?',
+        type: 'agent',
+        input: { from: 'Intake Agent', saves: namesOf(input) },
+      },
+      () => this.saveDraft(ctx, input),
+      (saved) => ({ from: 'Policy Agent', ...draftView(saved) }),
+    );
+  }
+
+  private review(ctx: IntakeContext) {
+    return traceStep(
+      {
+        name: 'Policy Agent: ready for the citizen to confirm?',
+        type: 'guardrail',
+      },
+      () => this.showReview(ctx),
+      (result) =>
+        'problem' in result
+          ? { ready: false, why: result.problem }
+          : { ready: true, next: result.next },
+    );
+  }
+
+  private async saveDraft(
     ctx: IntakeContext,
     { answers, ...input }: SaveInput,
   ): Promise<CaseDetail> {
@@ -149,7 +178,7 @@ export class IntakeToolsService {
     return draft;
   }
 
-  private async review(ctx: IntakeContext) {
+  private async showReview(ctx: IntakeContext) {
     ctx.emit({
       type: 'data',
       name: 'activity',
@@ -172,7 +201,7 @@ export class IntakeToolsService {
     });
     return {
       shown: true,
-      next: nextStep(ctx, mayConfirm),
+      next: nextStep(ctx.style, ctx.viewer.actor !== undefined, mayConfirm),
     };
   }
 
@@ -248,43 +277,13 @@ interface SaveInput {
   answers: { questionId: string; answer: string }[];
 }
 
-/** What the model needs to decide its next question. */
-const describe = (draft: CaseDetail) => ({
-  missing: draft.missingBasics,
-  openQuestions: questionsOf(draft),
-  veryUrgent: draft.veryUrgent,
-  readyForReview: draft.readyToSubmit,
-});
-
-const questionsOf = (item: CaseDetail) =>
-  item.openQuestions.map((question) => ({
-    id: question.fieldId,
-    question: question.prompt,
-    kind: question.type.toLowerCase(),
-    ...(question.options.length > 0 && { choices: question.options }),
-    ...(question.min !== null && { min: question.min, max: question.max }),
-  }));
-
-const NEXT_STEP: Record<ReplyStyle, string> = {
-  chat: 'Ask them to check the summary and press submit',
-  whatsapp:
-    'The summary with reply numbers follows your message. Only say it is coming',
-  voice: 'Ask them to check the summary and press submit',
-  phone:
-    'The summary is read out after your message, and they answer with a key. Only say it is coming',
-};
-
-const nextStep = ({ viewer, style }: IntakeContext, mayConfirm: boolean) => {
-  if (viewer.actor || style === 'phone') return NEXT_STEP[style];
-  if (style === 'whatsapp') {
-    return mayConfirm
-      ? NEXT_STEP.whatsapp
-      : 'The system first checks their number after your message. Only say it is coming';
-  }
-  return mayConfirm
-    ? 'Ask them to write their mobile number beside the summary and press "Send now". No code is needed'
-    : 'Ask them to verify their phone, then submit';
-};
+/** For the trace: which details were given, not what they say. */
+const namesOf = ({ answers, ...fields }: SaveInput) => [
+  ...Object.entries(fields).flatMap(([name, value]) =>
+    value === null ? [] : name,
+  ),
+  ...(answers.length > 0 ? [`${answers.length} answer(s)`] : []),
+];
 
 /** Consent is asked by the system, with a key, and not by the model. */
 const offerWhatsApp = (ctx: IntakeContext) =>

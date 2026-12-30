@@ -62,10 +62,12 @@ const envSchema = z
     LIVE_MODEL: z.string().default('gpt-live-1.2'),
     LIVE_VOICE: z.string().default('marin'),
 
-    /** Traces of agent runs. They carry no complaint text. */
+    /** Traces of agent runs. They carry facts and reasons, but no complaint text. */
     LANGFUSE_PUBLIC_KEY: z.string().optional(),
     LANGFUSE_SECRET_KEY: z.string().optional(),
     LANGFUSE_BASE_URL: z.url().default('https://cloud.langfuse.com'),
+    /** Lets anyone with a link open a trace. A trace that was public stays public. */
+    LANGFUSE_PUBLIC_TRACES: z.stringbool().default(false),
 
     EMAIL_DRIVER: z.enum(['mock', 'emailjs']).default('mock'),
     EMAILJS_SERVICE_ID: z.string().optional(),
