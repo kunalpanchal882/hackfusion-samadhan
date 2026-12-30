@@ -19,6 +19,7 @@ cp frontend/.env.example frontend/.env.local
 bun run db:up                             # start PostgreSQL
 bun run db:migrate                        # create the tables
 bun run db:seed                           # load departments, categories and past cases
+bun run db:seed:demo                      # optional: demo staff for every department, see .env.example
 bun run db:embed                          # optional: prepare past cases for search, needs GEMINI_API_KEY
 bun run dev                               # shared, backend and frontend in watch mode
 ```
