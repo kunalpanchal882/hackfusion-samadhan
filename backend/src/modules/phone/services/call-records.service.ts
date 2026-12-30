@@ -76,6 +76,17 @@ export class CallRecordsService {
     };
   }
 
+  /** Null until the caller chose one. */
+  async languageOf(providerCallId: string): Promise<Language | null> {
+    const found = await this.prisma.callSession.findUnique({
+      where: {
+        provider_providerCallId: { provider: PROVIDER, providerCallId },
+      },
+      select: { language: true },
+    });
+    return found?.language ?? null;
+  }
+
   async setLanguage(call: Call, language: Language): Promise<Call> {
     await this.prisma.callSession.update({
       where: { id: call.id },

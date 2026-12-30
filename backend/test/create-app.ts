@@ -14,6 +14,8 @@ import {
 import { WhatsAppSender } from '../src/integrations/whatsapp/whatsapp.sender.js';
 import { ModelRegistry } from '../src/integrations/ai/model-registry.js';
 import { LiveVoiceProvider } from '../src/integrations/live-voice/live-voice.provider.js';
+import { SpeechProvider } from '../src/integrations/speech/speech.provider.js';
+import { FakeSpeech } from './fake-speech.js';
 import { FakeWhatsApp } from './fake-whatsapp.js';
 import { FakeLiveVoice } from './fake-live-voice.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -24,6 +26,7 @@ export async function createTestApp() {
   const model: { current: LanguageModel | null } = { current: null };
   const embedding: { current: EmbeddingModel | null } = { current: null };
   const live = new FakeLiveVoice();
+  const speech = new FakeSpeech();
   const sms: SmsMessage[] = [];
   const emails: EmailMessage[] = [];
   const whatsapp = new FakeWhatsApp();
@@ -55,6 +58,8 @@ export async function createTestApp() {
     })
     .overrideProvider(LiveVoiceProvider)
     .useValue(live)
+    .overrideProvider(SpeechProvider)
+    .useValue(speech)
     .overrideProvider(WhatsAppSender)
     .useValue(whatsapp)
     .compile();
@@ -66,6 +71,7 @@ export async function createTestApp() {
     model,
     embedding,
     live,
+    speech,
     sms,
     emails,
     whatsapp,

@@ -44,7 +44,9 @@ const envSchema = z
 
     /** Lets Vapi reach us for phone calls. Without it there is no phone channel. */
     VAPI_WEBHOOK_SECRET: z.string().min(32).optional(),
-    /** Azure voice of the helpline. It must read Marathi, Hindi and English. */
+    /** Native voices for phone calls. Without it, and when it fails, PHONE_VOICE speaks. */
+    SARVAM_API_KEY: z.string().optional(),
+    /** Azure voice, the backup. It must read Marathi, Hindi and English. */
     PHONE_VOICE: z.string().default('mr-IN-AarohiNeural'),
 
     /** Provider and models for chat and case sorting. Embeddings always use Gemini. */

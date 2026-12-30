@@ -212,6 +212,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /admin/whatsapp`, `POST /admin/whatsapp/link`, `DELETE /admin/whatsapp/link` | State, QR code to scan, link and unlink the helpline number |
 | `GET /grievances/:id/evidence-reviews`, `POST /evidence-reviews/:id/decide` | Staff: see the photo check. Supervisor: accept or reject. |
 | `POST /webhooks/vapi` | Vapi: a new call and changes of its state. Needs the shared secret or the token of that call. |
+| `POST /webhooks/vapi/voice` | Vapi: the sound of a piece of an answer, as raw audio. Needs the token of that call. |
 | `POST /webhooks/vapi/llm/chat/completions` | Vapi: the answer to what a caller said or typed, as a stream. Needs the token of that call. |
 | `POST /admin/deadline-checks` | Run deadline and reminder checks now |
 | `GET /health` | Process and database |
@@ -414,6 +415,7 @@ One `transition()` function owns every change. In a single transaction it checks
 ### Phone calls (built)
 
 - **Vapi only listens and speaks.** It treats our backend as its language model, so a call uses the same assistant, prompts and rules as the website. It is told to keep no recording, transcript or log.
+- **Voices.** Vapi asks `POST /webhooks/vapi/voice` for the sound of each piece of an answer. Sarvam speaks it as the same person, in a voice made for Marathi, Hindi or Indian English. The greeting changes voice with each language. Without `SARVAM_API_KEY`, or when Sarvam fails, the Azure voice in `PHONE_VOICE` speaks. The voices are in `constants/phone-voices.ts`.
 - **Two checks.** A new call needs the secret from the Vapi dashboard. Everything after that needs a token made for that one call.
 - **Who is calling.** Caller ID can be faked, so it opens nothing. A caller can prepare a complaint. Sending it, or hearing about earlier ones, needs a code sent by SMS and typed on the keypad. A caller who hides their number types their mobile number first. The code is never saved or shown to the assistant, and a spoken code is refused.
 - **Keys.** 1, 2 or 3 chooses Marathi, Hindi or English, or the caller just speaks. The summary is read aloud: 1 send, 2 change, 3 cancel, 4 go on with it on WhatsApp. A clear yes or no also counts. A summary that was cut off cannot be confirmed.
@@ -529,6 +531,7 @@ Phase 2 comes before the agent on purpose. The agent then calls a workflow that 
 | OpenAI key, Gemini key, Langfuse keys | Phase 4 |
 | Spare phone with WhatsApp to scan the QR code (`WHATSAPP_DRIVER=baileys`) | Before real WhatsApp |
 | Vapi account and phone number, a made-up `VAPI_WEBHOOK_SECRET`, and a public https address in `API_URL` | Before real calls. The steps are in `backend/.env.example`. |
+| Sarvam key (`SARVAM_API_KEY`) | Before native voices in calls (the Azure voice speaks until then) |
 
 ## 14. Risks
 

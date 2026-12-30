@@ -9,6 +9,11 @@ interface AssistantRequest {
   assistant: {
     firstMessage: string;
     model: { url: string; headers: Record<string, string> };
+    voice: {
+      provider: string;
+      server?: { url: string; headers: Record<string, string> };
+      fallbackPlan?: { voices: { provider: string }[] };
+    };
   };
 }
 

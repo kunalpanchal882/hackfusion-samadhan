@@ -21,6 +21,22 @@ export const vapiEventSchema = z.object({
 });
 export type VapiEvent = z.output<typeof vapiEventSchema>['message'];
 
+/** A piece of our answer that Vapi wants to hear as raw audio. */
+export const vapiSpeechSchema = z.object({
+  message: z.object({
+    type: z.literal('voice-request'),
+    call: callSchema,
+    text: z.string().min(1).max(3_500),
+    sampleRate: z.union([
+      z.literal(8_000),
+      z.literal(16_000),
+      z.literal(22_050),
+      z.literal(24_000),
+    ]),
+  }),
+});
+export type VapiSpeech = z.output<typeof vapiSpeechSchema>['message'];
+
 /** The OpenAI chat format, plus the call it belongs to. */
 export const vapiTurnSchema = z.object({
   call: callSchema,

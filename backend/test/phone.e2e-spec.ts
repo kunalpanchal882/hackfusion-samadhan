@@ -70,8 +70,65 @@ describe('Phone calls (e2e)', () => {
   beforeEach(() => {
     ctx.whatsapp.state = 'connected';
     ctx.model.current = null;
+    ctx.speech.available = true;
+    ctx.speech.failing = false;
   });
   afterAll(() => ctx.app.close());
+
+  describe('voice', () => {
+    const speak = (
+      made: PhoneCall,
+      text: string,
+      headers = made.headers,
+      sampleRate = 24_000,
+    ) =>
+      request(ctx.app.getHttpServer())
+        .post('/api/v1/webhooks/vapi/voice')
+        .set(headers)
+        .send({
+          message: {
+            type: 'voice-request',
+            text,
+            sampleRate,
+            call: made.details,
+          },
+        });
+
+    it('is ours when it is set up, with Azure behind it', async () => {
+      const made = new PhoneCall(ctx.app, newPhone());
+      const { voice, model } = await made.start();
+      expect(voice).toMatchObject({
+        provider: 'custom-voice',
+        server: { headers: model.headers },
+        fallbackPlan: { voices: [{ provider: 'azure' }] },
+      });
+      expect(voice.server!.url).toMatch(/\/api\/v1\/webhooks\/vapi\/voice$/);
+
+      ctx.speech.available = false;
+      const plain = await new PhoneCall(ctx.app, newPhone()).start();
+      expect(plain.voice.provider).toBe('azure');
+    });
+
+    it('reads the greeting in three languages, then in the one that was chosen', async () => {
+      const made = new PhoneCall(ctx.app, newPhone());
+      const { firstMessage } = await made.start();
+      const greeting = await speak(made, firstMessage).expect(200);
+      expect((greeting.body as Buffer).toString()).toBe('[MR][HI][EN]');
+
+      await made.press('2');
+      const reply = await speak(made, 'S A M, 2 0 2 6.').expect(200);
+      expect((reply.body as Buffer).toString()).toBe('[HI]');
+    });
+
+    it('needs the token of the call and answers an error when it fails', async () => {
+      const [mine, other] = [await call(), await call()];
+      await speak(mine, 'नमस्कार', {}).expect(401);
+      await speak(mine, 'नमस्कार', other.headers).expect(401);
+      await speak(mine, 'नमस्कार', mine.headers, 44_100).expect(400);
+      ctx.speech.failing = true;
+      await speak(mine, 'नमस्कार').expect(502);
+    });
+  });
 
   describe('Vapi', () => {
     it('is refused without the secret or with the token of another call', async () => {

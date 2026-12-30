@@ -6,6 +6,7 @@ import { ENV } from '../../../config/config.module.js';
 import type { Env } from '../../../config/env.js';
 import { GREETING } from '../../../constants/phone-messages.js';
 import { MAX_ANSWER_KEYS, MAX_CALL_SECONDS } from '../../../constants/phone.js';
+import { SpeechProvider } from '../../../integrations/speech/speech.provider.js';
 import { vapiAssistant } from '../../../integrations/vapi/vapi-assistant.js';
 import {
   callerNumber,
@@ -42,6 +43,7 @@ export class CallsService {
     private readonly check: PhoneCheckService,
     private readonly offers: WhatsAppOfferService,
     private readonly crypto: CryptoService,
+    private readonly speech: SpeechProvider,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -57,7 +59,8 @@ export class CallsService {
           webhookUrl: new URL('/api/v1/webhooks/vapi', this.env.API_URL).href,
           callToken: this.crypto.keyedHash('call', id),
           greeting: GREETING,
-          voice: this.env.PHONE_VOICE,
+          ownVoice: this.speech.available,
+          backupVoice: this.env.PHONE_VOICE,
         }),
       };
     }

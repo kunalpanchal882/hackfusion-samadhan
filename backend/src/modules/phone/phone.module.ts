@@ -10,6 +10,7 @@ import { CallsService } from './services/calls.service.js';
 import { PhoneCheckService } from './services/phone-check.service.js';
 import { SpokenAssistantService } from './services/spoken-assistant.service.js';
 import { SpokenReviewService } from './services/spoken-review.service.js';
+import { SpokenVoiceService } from './services/spoken-voice.service.js';
 import { WhatsAppOfferService } from './services/whatsapp-offer.service.js';
 
 @Module({
@@ -27,6 +28,7 @@ import { WhatsAppOfferService } from './services/whatsapp-offer.service.js';
     PhoneCheckService,
     SpokenAssistantService,
     SpokenReviewService,
+    SpokenVoiceService,
     WhatsAppOfferService,
   ],
 })

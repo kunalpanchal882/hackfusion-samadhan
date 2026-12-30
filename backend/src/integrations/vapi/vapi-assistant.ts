@@ -13,10 +13,13 @@ export const vapiAssistant = (options: {
   webhookUrl: string;
   callToken: string;
   greeting: string;
+  /** Our own server makes the speech. Otherwise the Azure voice does. */
+  ownVoice: boolean;
   /** An Azure voice. */
-  voice: string;
+  backupVoice: string;
 }) => {
   const headers = { [CALL_TOKEN_HEADER]: options.callToken };
+  const azure = { provider: 'azure', voiceId: options.backupVoice };
   return {
     name: 'Samadhan helpline',
     firstMessage: options.greeting,
@@ -28,7 +31,21 @@ export const vapiAssistant = (options: {
       headers,
       timeoutSeconds: 60,
     },
-    voice: { provider: 'azure', voiceId: options.voice },
+    voice: options.ownVoice
+      ? {
+          provider: 'custom-voice',
+          server: {
+            url: `${options.webhookUrl}/voice`,
+            headers,
+            timeoutSeconds: 20,
+          },
+          // Complaints are read aloud, so Vapi must not keep the sound.
+          cachingEnabled: false,
+          // Vapi would write numbers out in English words.
+          chunkPlan: { formatPlan: { enabled: false } },
+          fallbackPlan: { voices: [azure] },
+        }
+      : azure,
     transcriber: {
       provider: 'openai',
       model: 'gpt-4o-transcribe',

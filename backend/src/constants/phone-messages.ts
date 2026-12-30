@@ -1,8 +1,18 @@
 import type { Language } from '@hackfusion/shared';
 
 /** Spoken before we know the caller's language. */
-export const GREETING =
-  'नमस्कार, समाधान हेल्पलाइनमध्ये आपले स्वागत आहे. मराठीसाठी 1 दाबा. हिंदी के लिए 2 दबाइए। For English, press 3. Or simply tell me what is wrong.';
+export const GREETING_PARTS: { language: Language; text: string }[] = [
+  {
+    language: 'MR',
+    text: 'नमस्कार, समाधान हेल्पलाइनमध्ये आपले स्वागत आहे. मराठीसाठी 1 दाबा.',
+  },
+  { language: 'HI', text: 'हिंदी के लिए 2 दबाइए।' },
+  {
+    language: 'EN',
+    text: 'For English, press 3. Or simply tell me what is wrong.',
+  },
+];
+export const GREETING = GREETING_PARTS.map(({ text }) => text).join(' ');
 
 /** Spoken, so short and without symbols. Needs a native speaker's review. */
 const EN = {

@@ -157,7 +157,7 @@ export class OversightService {
       {
         name: 'Phone calls',
         mode: setUp(env.VAPI_WEBHOOK_SECRET),
-        detail: null,
+        detail: env.SARVAM_API_KEY ? 'Sarvam voices' : 'Azure voice',
         failed: 0,
       },
       {
