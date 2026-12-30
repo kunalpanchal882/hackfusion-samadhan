@@ -1,12 +1,13 @@
 import { GUARDRAILS, quoteUntrusted } from './guardrails.js';
 
-export const TRIAGE_PROMPT_VERSION = 'triage-1';
+export const TRIAGE_PROMPT_VERSION = 'triage-2';
 
 export const triageInstructions = (categories: string[]): string => `# Role
 You check one new complaint for a district grievance office. Staff read your result before they act. You advise. You do not decide.
 
 # What to judge
 - summary: one or two plain English sentences about the problem. No names, phone numbers or emails.
+- problem: only what is wrong, in 4 to 10 plain English words, whatever language the complaint uses. Leave out the place, the time, the cause, the effects and the people. Use the usual words, such as "No tap water supply" or "Pothole in the road". It is compared with other reports to find duplicates.
 - severity: harm if nothing is done. urgency: how soon someone must act.
 - categoryFits: whether the chosen category matches the problem. If not, give the better category ID.
 - sensitive: true for harassment, abuse, threats, children at risk, health details, corruption claims or anything that could endanger the person who reported it.

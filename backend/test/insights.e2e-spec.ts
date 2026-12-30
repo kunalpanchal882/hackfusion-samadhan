@@ -71,6 +71,10 @@ describe('Incidents, hotspots and insights (e2e)', () => {
     });
     return { sourceId, candidateId };
   };
+  const told = (topic: string, ids: string[]) =>
+    ctx.prisma.notification.count({
+      where: { topic, grievanceId: { in: ids } },
+    });
   const past = (
     place: { taluka: string; locality: string },
     reported: Date,
@@ -136,6 +140,8 @@ describe('Incidents, hotspots and insights (e2e)', () => {
       ).expect(200);
       const incident = joined.body as Incident;
       expect(incident.reports).toHaveLength(3);
+      // One message each, although the middle report was in both matches.
+      expect(await told('case.grouped', ids)).toBe(3);
       expect(new Set(incident.reports.map((r) => r.reference)).size).toBe(3);
 
       const { areas } = await read<MapResult>(water, '/map/areas', {
@@ -147,6 +153,7 @@ describe('Incidents, hotspots and insights (e2e)', () => {
         .delete(`${API}/incidents/${incident.id}/reports/${ids[0]}`)
         .set('Cookie', water.cookie)
         .expect(204);
+      expect(await told('case.ungrouped', ids)).toBe(1);
       expect(
         (await read<Incident>(water, `/incidents/${incident.id}`)).reports,
       ).toHaveLength(2);
@@ -169,6 +176,7 @@ describe('Incidents, hotspots and insights (e2e)', () => {
       expect(
         await ctx.prisma.incident.count({ where: { taluka: 'Umri' } }),
       ).toBe(1);
+      expect(await told('case.grouped', ids)).toBe(4);
 
       const [a, b] = [await report(spot), await report(spot)];
       const pair = await match(a, b);

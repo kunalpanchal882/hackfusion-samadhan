@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { waitingOn } from '../domain/task-rules.js';
 import { taskInclude } from '../mappers/task.mapper.js';
@@ -65,7 +66,13 @@ export class TaskWorkService {
           where: { id: item.id },
           data: { status: 'IN_PROGRESS' },
         });
-        await recordHistory(tx, started, this.clock.now(), 'Work started.');
+        const entry = await recordHistory(
+          tx,
+          started,
+          this.clock.now(),
+          'Work started.',
+        );
+        await notifyCitizen(tx, item.id, 'case.started', entry.id);
       }
       await this.changes.audit(
         tx,

@@ -5,6 +5,7 @@ const level = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']);
 /** Optional values are nullable, because strict structured output needs every field present. */
 export const assessmentSchema = z.object({
   summary: z.string(),
+  problem: z.string(),
   sentiment: z.enum(['CALM', 'WORRIED', 'UPSET', 'ANGRY']),
   severity: level,
   urgency: level,

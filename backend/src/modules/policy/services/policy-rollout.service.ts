@@ -7,6 +7,7 @@ import {
   queueWorkOrder,
   recordHistory,
 } from '../../case-core/case-events.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { FINISHED_CASE, OPEN_TASK } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
@@ -144,12 +145,13 @@ export class PolicyRolloutService {
     const gainedReview = !item.reviewRequired && policy.reviewRequired;
     if (changes.length === 0 && !gainedReview) return;
     rollout.counts.casesChanged++;
-    await recordHistory(
+    const entry = await recordHistory(
       tx,
       updated,
       now,
       [`Policy ${next.versionId} applied.`, ...changes].join(' '),
     );
+    if (moved) await notifyCitizen(tx, item.id, 'case.moved', entry.id);
   }
 
   private async updateTask(

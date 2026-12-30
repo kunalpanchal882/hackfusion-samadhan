@@ -384,6 +384,8 @@ model Grievance {
   closedAt              DateTime?                    @db.Timestamptz(3)
   embedding             Unsupported("vector(1536)")?
   embeddingModel        String?
+  /// The problem alone, in English, so reports in different languages can be compared.
+  problemEmbedding      Unsupported("vector(1536)")?
   identity              GrievanceIdentity?
   category              GrievanceCategory?           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   department            Department?                  @relation(fields: [departmentId], references: [id], onDelete: Restrict)

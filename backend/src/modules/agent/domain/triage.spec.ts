@@ -4,6 +4,7 @@ import { forecast, scoreDuplicate } from './similarity.js';
 
 const assessment: Assessment = {
   summary: 'x',
+  problem: 'x',
   sentiment: 'CALM',
   severity: 'LOW',
   urgency: 'LOW',
@@ -96,6 +97,8 @@ describe('duplicates', () => {
     expect(near).toMatchObject({ place: 1, minutesApart: 120 });
     expect(scoreDuplicate(at(0, 'A'), at(0, 'B'), 1)).toBeNull();
     expect(scoreDuplicate(at(0, 'A'), at(2, 'A'), 0.7)).toBeNull();
+    expect(scoreDuplicate(at(0, 'A'), at(2, 'A'), 0.82)).not.toBeNull();
+    expect(scoreDuplicate(at(0, 'A'), at(2, 'A'), 0.82, 0.85)).toBeNull();
     expect(scoreDuplicate(at(0, null), at(24 * 13, null), 0.85)).toBeNull();
     // The same place in another script, or described more exactly, is still suggested.
     for (const place of ['शिवाजी नगर', 'Shivaji Nagar, bus stand']) {

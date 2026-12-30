@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { embed, type EmbeddingModel } from 'ai';
 import { redact } from '../../../common/redact.js';
 import {
+  DUPLICATE_CANDIDATES,
   DUPLICATE_WINDOW_DAYS,
   MIN_PRECEDENT_SIMILARITY,
   PRECEDENTS,
@@ -29,6 +30,8 @@ export interface NearbyReport {
   locality: string | null;
   submittedAt: Date;
   similarity: number;
+  /** True when the named problems were compared, false for the original texts. */
+  byProblem: boolean;
 }
 
 export const embeddingOptions = {
@@ -54,6 +57,16 @@ export class CaseSearchService {
     return vector;
   }
 
+  /** Saves and returns the vector of the problem as the model named it in English. */
+  async embedProblem(id: string, problem: string): Promise<string | null> {
+    const model = this.models.embedding();
+    if (!model || !problem.trim()) return null;
+    const vector = await this.vectorOf(model, problem);
+    await this.prisma.$executeRaw`
+      UPDATE "Grievance" SET "problemEmbedding" = ${vector}::vector WHERE id = ${id}`;
+    return vector;
+  }
+
   async precedents(vector: string, categoryId: string): Promise<Precedent[]> {
     return this.prisma.$queryRaw<Precedent[]>`
       SELECT grievance_id AS id, complaint_text AS "complaintText",
@@ -66,20 +79,31 @@ export class CaseSearchService {
       ORDER BY embedding <=> ${vector}::vector LIMIT ${PRECEDENTS}`;
   }
 
-  /** Leaves out protected cases, so a match never reveals that one exists. */
-  async nearby(vector: string, item: Grievance): Promise<NearbyReport[]> {
-    const since = new Date(
-      item.submittedAt!.getTime() - DUPLICATE_WINDOW_DAYS * 86_400_000,
+  /**
+   * Reports from shortly before and after this one. Later ones count too, because a retried check
+   * can run after theirs. Leaves out protected cases, so a match never reveals that one exists.
+   */
+  async nearby(
+    item: Grievance,
+    vector: string,
+    problem: string | null,
+  ): Promise<NearbyReport[]> {
+    const window = DUPLICATE_WINDOW_DAYS * 86_400_000;
+    const submitted = item.submittedAt!.getTime();
+    const [from, to] = [submitted - window, submitted + window].map(
+      (time) => new Date(time),
     );
     return this.prisma.$queryRaw<NearbyReport[]>`
       SELECT id, locality, "submittedAt",
-             1 - (embedding <=> ${vector}::vector) AS similarity
+             1 - coalesce("problemEmbedding" <=> ${problem}::vector,
+                          embedding <=> ${vector}::vector) AS similarity,
+             ("problemEmbedding" <=> ${problem}::vector) IS NOT NULL AS "byProblem"
       FROM "Grievance"
       WHERE id <> ${item.id} AND taluka = ${item.taluka}
-        AND "submittedAt" BETWEEN ${since} AND ${item.submittedAt}
+        AND "submittedAt" BETWEEN ${from} AND ${to}
         AND "embeddingModel" = ${EMBEDDING_MODEL}
         AND NOT sensitive AND NOT "identityHiding" AND status <> 'CLOSED'
-      ORDER BY embedding <=> ${vector}::vector LIMIT 10`;
+      ORDER BY similarity DESC LIMIT ${DUPLICATE_CANDIDATES}`;
   }
 
   /** Days that settled cases of the same category took. */

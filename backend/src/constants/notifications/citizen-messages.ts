@@ -21,6 +21,81 @@ export const CITIZEN_MESSAGES = {
     ['नई जानकारी', 'शिकायत {{ref}} पर नई जानकारी है।'],
     ['नवीन माहिती', 'तक्रार {{ref}} बाबत नवीन माहिती आहे.'],
   ),
+  'case.in-review': text(
+    [
+      'An officer is checking your complaint',
+      'An officer is checking complaint {{ref}} before work starts. It stays registered.',
+    ],
+    [
+      'अधिकारी आपकी शिकायत जांच रहे हैं',
+      'काम शुरू होने से पहले एक अधिकारी शिकायत {{ref}} की जांच कर रहे हैं। आपकी शिकायत दर्ज रहेगी।',
+    ],
+    [
+      'अधिकारी तुमची तक्रार तपासत आहेत',
+      'काम सुरू होण्यापूर्वी एक अधिकारी तक्रार {{ref}} तपासत आहेत. तुमची तक्रार नोंदलेली राहील.',
+    ],
+  ),
+  'case.reviewed': text(
+    [
+      'Your complaint was checked',
+      'Complaint {{ref}} was checked and is with {{department}}.',
+    ],
+    [
+      'आपकी शिकायत की जांच हो गई',
+      'शिकायत {{ref}} की जांच हो गई है और वह {{department}} के पास है।',
+    ],
+    ['तुमची तक्रार तपासली', 'तक्रार {{ref}} तपासली असून ती {{department}} कडे आहे.'],
+  ),
+  'case.started': text(
+    [
+      'Work has started',
+      '{{department}} has started work on complaint {{ref}}.',
+    ],
+    ['काम शुरू हुआ', '{{department}} ने शिकायत {{ref}} पर काम शुरू कर दिया है।'],
+    ['काम सुरू झाले', '{{department}} ने तक्रार {{ref}} वर काम सुरू केले आहे.'],
+  ),
+  'case.moved': text(
+    [
+      'Sent to another department',
+      'Complaint {{ref}} is now with {{department}}. Your reference stays the same. Target date: {{dueDate}}.',
+    ],
+    [
+      'दूसरे विभाग को भेजी गई',
+      'शिकायत {{ref}} अब {{department}} के पास है। आपका संदर्भ क्रमांक वही रहेगा। लक्ष्य तिथि: {{dueDate}}।',
+    ],
+    [
+      'दुसऱ्या विभागाकडे पाठवली',
+      'तक्रार {{ref}} आता {{department}} कडे आहे. तुमचा संदर्भ क्रमांक तोच राहील. अपेक्षित तारीख: {{dueDate}}.',
+    ],
+  ),
+  'case.grouped': text(
+    [
+      'Others reported this problem too',
+      'Complaint {{ref}} was linked to other reports of the same problem. It keeps its own reference and updates.',
+    ],
+    [
+      'यह समस्या औरों ने भी बताई है',
+      'शिकायत {{ref}} को इसी समस्या की अन्य शिकायतों से जोड़ा गया है। इसका संदर्भ क्रमांक और सूचनाएं अलग रहेंगी।',
+    ],
+    [
+      'ही समस्या इतरांनीही कळवली आहे',
+      'तक्रार {{ref}} याच समस्येच्या इतर तक्रारींशी जोडली आहे. तिचा संदर्भ क्रमांक आणि माहिती स्वतंत्र राहील.',
+    ],
+  ),
+  'case.ungrouped': text(
+    [
+      'Your complaint is handled on its own',
+      'Complaint {{ref}} is no longer linked to other reports. Your reference stays the same.',
+    ],
+    [
+      'आपकी शिकायत अलग से देखी जाएगी',
+      'शिकायत {{ref}} अब अन्य शिकायतों से जुड़ी नहीं है। आपका संदर्भ क्रमांक वही रहेगा।',
+    ],
+    [
+      'तुमची तक्रार स्वतंत्रपणे पाहिली जाईल',
+      'तक्रार {{ref}} आता इतर तक्रारींशी जोडलेली नाही. तुमचा संदर्भ क्रमांक तोच राहील.',
+    ],
+  ),
   'case.escalated': text(
     [
       'Sent for senior follow-up',

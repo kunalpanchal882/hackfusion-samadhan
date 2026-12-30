@@ -38,6 +38,7 @@ export function scoreDuplicate(
   a: Report,
   b: Report,
   meaning: number,
+  minMeaning = MIN_DUPLICATE_MEANING,
 ): DuplicateScore | null {
   const minutesApart = Math.round(
     Math.abs(a.submittedAt.getTime() - b.submittedAt.getTime()) / 60_000,
@@ -50,7 +51,7 @@ export function scoreDuplicate(
     meaning * DUPLICATE_WEIGHTS.meaning +
     place * DUPLICATE_WEIGHTS.place +
     time * DUPLICATE_WEIGHTS.time;
-  return meaning >= MIN_DUPLICATE_MEANING && combined >= MIN_DUPLICATE_SCORE
+  return meaning >= minMeaning && combined >= MIN_DUPLICATE_SCORE
     ? { meaning, place, minutesApart, combined }
     : null;
 }

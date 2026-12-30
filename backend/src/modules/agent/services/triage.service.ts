@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RESOLUTION_PROMPT_VERSION } from '../../../constants/prompts/resolution-draft.js';
 import { TRIAGE_PROMPT_VERSION } from '../../../constants/prompts/triage.js';
+import {
+  MIN_DUPLICATE_MEANING,
+  MIN_SAME_PROBLEM,
+} from '../../../constants/triage.js';
 import type { Grievance } from '../../../generated/prisma/client.js';
 import { EMBEDDING_MODEL } from '../../../integrations/ai/model-registry.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
@@ -56,10 +60,12 @@ export class TriageService {
       ? await this.search.precedents(vector, item.categoryId!)
       : [];
     await this.recordPrecedents(runId, precedents);
-    const possibleDuplicates = vector
-      ? await this.findDuplicates(runId, item, vector)
-      : 0;
     const assessment = await this.assess(runId, item, precedents);
+    // A text that looks sensitive has just become a protected case, which is never matched.
+    const possibleDuplicates =
+      vector && !assessment?.sensitive
+        ? await this.findDuplicates(runId, item, vector, assessment)
+        : 0;
     await this.gate(runId, item, {
       assessment,
       precedents,
@@ -104,17 +110,26 @@ export class TriageService {
     });
   }
 
-  private async findDuplicates(runId: string, item: Grievance, vector: string) {
-    const nearby = await this.search.nearby(vector, item);
+  private async findDuplicates(
+    runId: string,
+    item: Grievance,
+    vector: string,
+    assessment: Assessment | null,
+  ) {
+    const problem = assessment
+      ? await this.search.embedProblem(item.id, assessment.problem)
+      : null;
+    const nearby = await this.search.nearby(item, vector, problem);
     const matches = nearby.flatMap((other) => {
       const score = scoreDuplicate(
         { locality: item.locality, submittedAt: item.submittedAt! },
         other,
         other.similarity,
+        other.byProblem ? MIN_SAME_PROBLEM : MIN_DUPLICATE_MEANING,
       );
       return score ? [{ id: other.id, score }] : [];
     });
-    const stepId = await this.runs.recordStep(runId, 2, {
+    const stepId = await this.runs.recordStep(runId, 3, {
       agent: 'DUPLICATE_DETECTION',
       input: { compared: nearby.length },
       details: { explanation: `${matches.length} possible duplicates` },
@@ -132,7 +147,7 @@ export class TriageService {
     const result = await this.assessments.assess(item, rules, precedents);
     if (!result) return null;
     const { value } = result;
-    const stepId = await this.runs.recordStep(runId, 3, {
+    const stepId = await this.runs.recordStep(runId, 2, {
       agent: 'POLICY',
       model: result.model,
       input: { prompt: TRIAGE_PROMPT_VERSION, policy: rules.versionId },

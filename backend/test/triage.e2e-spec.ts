@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { AiReview, CaseDetail } from '@hackfusion/shared';
+import { MockEmbeddingModelV4 } from 'ai/test';
 import request from 'supertest';
 import { EMBEDDING_MODEL } from '../src/integrations/ai/model-registry.js';
 import { AgentWorkerService } from '../src/modules/agent/services/agent-worker.service.js';
@@ -19,6 +20,7 @@ type Person = Awaited<ReturnType<typeof signedIn>>;
 
 const calm = {
   summary: 'A resident asks about a certificate.',
+  problem: 'Question about a certificate',
   sentiment: 'CALM',
   severity: 'LOW',
   urgency: 'LOW',
@@ -288,6 +290,89 @@ describe('Checks after submission (e2e)', () => {
       [first, second].sort(),
     );
     expect(matches[0].status).toBe('PENDING');
+  });
+
+  describe('duplicate reports', () => {
+    const pairsOf = (...ids: string[]) =>
+      ctx.prisma.duplicateMatch.count({
+        where: { sourceId: { in: ids }, candidateId: { in: ids } },
+      });
+    const about = (problem: string) => ({
+      ...calm,
+      needsSiteVisit: true,
+      problem,
+    });
+    const neighbour = () => signedIn(ctx.app, 'CITIZEN');
+
+    it('compares the problem, not the language or the wording', async () => {
+      ctx.model.current = structuredModel(
+        about('No tap water supply'),
+        about('No tap water supply'),
+        about('Pothole in the road'),
+      );
+      const english = await submit({
+        description: 'No water in our street since morning.',
+        categoryId: 'C003',
+      });
+      await work();
+      const marathi = await submit(
+        { description: 'सकाळपासून नळाला पाणी नाही.', categoryId: 'C003' },
+        await neighbour(),
+      );
+      await work();
+      const other = await submit(
+        {
+          description: 'The water collects in a deep hole here.',
+          categoryId: 'C001',
+        },
+        await neighbour(),
+      );
+      await work();
+      expect(await pairsOf(english, marathi)).toBe(1);
+      expect(await pairsOf(english, marathi, other)).toBe(1);
+    });
+
+    it('finds a pair when the first report was checked last', async () => {
+      const report = {
+        description: 'No water in our street since morning.',
+        categoryId: 'C003',
+      };
+      ctx.model.current = structuredModel(
+        about('No tap water supply'),
+        about('No tap water supply'),
+      );
+      ctx.embedding.current = new MockEmbeddingModelV4({
+        doEmbed: () => Promise.reject(new Error('down')),
+      });
+      const first = await submit(report);
+      await work();
+      ctx.embedding.current = topicEmbedding();
+      const second = await submit(report, await neighbour());
+      await work();
+      expect(await pairsOf(first, second)).toBe(0);
+      await ctx.prisma.agentRun.updateMany({
+        where: { grievanceId: first },
+        data: { nextAttemptAt: new Date(0) },
+      });
+      await work();
+      expect(await pairsOf(first, second)).toBe(1);
+    });
+  });
+
+  it('tells the citizen when a doubt sends the case to a person', async () => {
+    ctx.model.current = structuredModel({ ...calm, categoryFits: false });
+    const id = await submit();
+    await work();
+    expect((await load(id)).status).toBe('HUMAN_REVIEW');
+    expect(
+      await ctx.prisma.notification.count({
+        where: {
+          grievanceId: id,
+          recipientId: citizen.user.id,
+          topic: 'case.in-review',
+        },
+      }),
+    ).toBe(1);
   });
 
   it('warns a supervisor once when similar cases usually ran late', async () => {

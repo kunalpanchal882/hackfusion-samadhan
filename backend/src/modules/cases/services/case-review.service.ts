@@ -13,6 +13,7 @@ import {
   queueWorkOrder,
   recordHistory,
 } from '../../case-core/case-events.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
   dueAt,
@@ -54,7 +55,7 @@ export class CaseReviewService {
           ...correction,
         },
       });
-      await recordHistory(
+      const entry = await recordHistory(
         tx,
         updated,
         now,
@@ -62,8 +63,13 @@ export class CaseReviewService {
           ? `Category ${item.categoryId} corrected to ${corrected}. ${note}`
           : `Reviewed. ${note}`,
       );
+      const moved = updated.departmentId !== item.departmentId;
+      if (moved || updated.status !== item.status) {
+        const topic = moved ? 'case.moved' : 'case.reviewed';
+        await notifyCitizen(tx, id, topic, entry.id);
+      }
       if (corrected && updated.missingDetails.length > 0) {
-        await this.changes.notifyCitizen(
+        await notifyCitizen(
           tx,
           id,
           'details.requested',
@@ -162,7 +168,7 @@ export class CaseReviewService {
       const entry = await recordHistory(tx, item, now, 'Public update.', {
         publicUpdate: update,
       });
-      await this.changes.notifyCitizen(tx, id, 'case.progress', entry.id);
+      await notifyCitizen(tx, id, 'case.progress', entry.id);
       await this.changes.audit(tx, actor, 'PUBLIC_UPDATE', id);
     });
     return this.queries.getAfterStaffChange(actor, id);

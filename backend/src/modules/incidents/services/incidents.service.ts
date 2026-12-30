@@ -15,6 +15,7 @@ import type { Actor } from '../../auth/decorators/actor.js';
 import { caseScope } from '../../case-core/case-access.js';
 import { recordAudit, recordHistory } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -77,7 +78,16 @@ export class IncidentsService {
           where: { id: item.id },
           data: { incidentId },
         });
-        await recordHistory(tx, updated, now, 'Grouped with related reports.');
+        const entry = await recordHistory(
+          tx,
+          updated,
+          now,
+          'Grouped with related reports.',
+        );
+        // Someone whose group is merged already knows that others reported it.
+        if (!item.incidentId) {
+          await notifyCitizen(tx, item.id, 'case.grouped', entry.id);
+        }
       }
       if (merge) await tx.incident.delete({ where: { id: merge } });
       return incidentId;
@@ -105,7 +115,13 @@ export class IncidentsService {
       const item = await tx.grievance.findUniqueOrThrow({
         where: { id: grievanceId },
       });
-      await recordHistory(tx, item, now, 'Removed from related reports.');
+      const entry = await recordHistory(
+        tx,
+        item,
+        now,
+        'Removed from related reports.',
+      );
+      await notifyCitizen(tx, grievanceId, 'case.ungrouped', entry.id);
       await recordAudit(tx, {
         actor,
         action: 'REPORT_UNGROUPED',

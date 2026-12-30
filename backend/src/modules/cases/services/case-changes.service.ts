@@ -1,4 +1,3 @@
-import type { Topic } from '../../../constants/notifications/topics.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -8,9 +7,8 @@ import {
 import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
-import { citizenOf } from '../../case-core/assignment.js';
 import { assertCaseVisible } from '../../case-core/case-access.js';
-import { notify, recordAudit } from '../../case-core/case-events.js';
+import { recordAudit } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
@@ -74,19 +72,6 @@ export class CaseChangesService {
     apply: (tx: Tx, rules: PolicyRules, item: Grievance) => Promise<void>,
   ) {
     await this.change(id, apply);
-  }
-
-  async notifyCitizen(
-    tx: Tx,
-    grievanceId: string,
-    topic: Topic,
-    key: string,
-    variables?: Prisma.InputJsonObject,
-  ) {
-    const citizenId = await citizenOf(tx, grievanceId);
-    if (citizenId) {
-      await notify(tx, [citizenId], { topic, key, grievanceId, variables });
-    }
   }
 
   audit(

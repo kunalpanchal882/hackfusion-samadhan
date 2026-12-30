@@ -318,6 +318,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       await post(lead, `/grievances/${item.id}/review`, {
         note: 'Reviewed in private',
       }).expect(200);
+      expect(await told(citizen, 'case.reviewed', item.id)).toBe(1);
       await post(lead, `/tasks/${task.id}/start`).expect(200);
     });
 
@@ -383,6 +384,7 @@ describe('Complaint from draft to closure (e2e)', () => {
         department: { id: 'D022' },
       });
       expect(await told(citizen, 'details.requested', id)).toBe(1);
+      expect(await told(citizen, 'case.moved', id)).toBe(1);
       const task = await ctx.prisma.departmentTask.findFirstOrThrow({
         where: { grievanceId: id },
       });

@@ -8,6 +8,7 @@ import type { z } from 'zod';
 import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
   findUnanswered,
@@ -66,7 +67,7 @@ export class ResolutionsService {
         data: { status: 'RESOLVED', replyRequestedAt: now, replyReminders: 0 },
       });
       await recordHistory(tx, updated, now, 'The department reported a fix.');
-      await this.changes.notifyCitizen(tx, id, 'case.resolved', resolution.id, {
+      await notifyCitizen(tx, id, 'case.resolved', resolution.id, {
         resolutionId: resolution.id,
       });
       await this.changes.audit(tx, actor, 'CASE_RESOLVED', id, {
@@ -122,7 +123,7 @@ export class ResolutionsService {
         data: { status: 'RESOLVED', replyRequestedAt: now, replyReminders: 0 },
       });
       await recordHistory(tx, updated, now, 'Answered automatically.');
-      await this.changes.notifyCitizen(tx, id, 'case.resolved', resolution.id, {
+      await notifyCitizen(tx, id, 'case.resolved', resolution.id, {
         resolutionId: resolution.id,
       });
       await tx.auditLog.create({

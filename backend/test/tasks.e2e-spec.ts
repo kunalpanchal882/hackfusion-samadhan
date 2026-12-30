@@ -34,6 +34,10 @@ describe('One case across departments (e2e)', () => {
   };
   const named = ({ tasks }: CaseTasks, title: string) =>
     tasks.find((task) => task.title === title)!;
+  const told = (topic: string, grievanceId: string) =>
+    ctx.prisma.notification.count({
+      where: { topic, grievanceId, recipientId: citizen.user.id },
+    });
   const overview = async () => {
     const response = await http()
       .get(`${API}/senior-officer/overview`)
@@ -152,6 +156,7 @@ describe('One case across departments (e2e)', () => {
     const early = await post(road, `/tasks/${roadTask.id}/start`).expect(409);
     expect((early.body as { message: string }).message).toMatch(/^Wait for: /);
     await post(light, `/tasks/${lightTask.id}/start`).expect(200);
+    expect(await told('case.started', id)).toBe(1);
 
     await post(water, `/tasks/${pipe.id}/start`).expect(200);
     await post(water, `/tasks/${pipe.id}/complete`, {
@@ -201,6 +206,7 @@ describe('One case across departments (e2e)', () => {
   it('stops A → B → A and hands it to the senior officer, who decides', async () => {
     const { id, pipe } = await burstPipe();
     await move(water, waterBoss, pipe.id, 'D021');
+    expect(await told('case.moved', id)).toBe(1);
     const stopped = await post(road, `/tasks/${pipe.id}/transfers`, {
       toDepartmentId: 'D022',
       reason: 'Not our work either',
@@ -322,5 +328,6 @@ describe('One case across departments (e2e)', () => {
       where: { grievanceId: id, kind: 'TRANSFER' },
     });
     expect(orders).toMatchObject([{ taskId: pipe.id, departmentId: 'D002' }]);
+    expect(await told('case.moved', id)).toBe(1);
   });
 });

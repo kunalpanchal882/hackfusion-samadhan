@@ -305,9 +305,9 @@ Starts when a draft is submitted. Submission writes an `AgentRun` with status `Q
 | Step | `AgentKind` | Method | Output |
 |---|---|---|---|
 | 1. Embed and retrieve | `RETRIEVAL` | Gemini embedding on redacted text, pgvector top 5 | `RetrievedCase` rows |
-| 2. Classify and score | `POLICY` | Model, structured output | Category, sentiment, severity, urgency, confidence |
+| 2. Classify and score | `POLICY` | Model, structured output | The problem in a few English words, category, sentiment, severity, urgency, confidence |
 | 3. Apply policy | `POLICY` | **Code only** | Outcome and the exact rule |
-| 4. Find duplicates | `DUPLICATE_DETECTION` | Code for scores, model for the short rationale | `DuplicateMatch`, pending |
+| 4. Find duplicates | `DUPLICATE_DETECTION` | Code. Compares the English problem from step 2, the place and the time, 14 days both ways | `DuplicateMatch`, pending |
 | 5. Predict SLA risk | `SLA_PREDICTION` | Code, from historical durations | Breach and recurrence probability |
 | 6. Route | `ROUTING` | Code, from the category master | Department, work order |
 | 7. Resolve | `RESOLUTION` | Model draft, only if step 3 allows it | `Resolution`, awaiting the citizen |

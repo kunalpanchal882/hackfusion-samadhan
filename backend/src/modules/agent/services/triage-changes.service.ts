@@ -5,6 +5,7 @@ import { activeStaff } from '../../case-core/assignment.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { isFinished } from '../../case-core/case-status.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { type Assessment, highestPriority } from '../domain/assessment.js';
 import type { DuplicateScore, Forecast } from '../domain/similarity.js';
@@ -48,7 +49,10 @@ export class TriageChangesService {
         },
       });
       if (updated.status !== item.status || priority !== item.priority) {
-        await recordHistory(tx, updated, now, reasonFor(found));
+        const entry = await recordHistory(tx, updated, now, reasonFor(found));
+        if (updated.status !== item.status) {
+          await notifyCitizen(tx, id, 'case.in-review', entry.id);
+        }
       }
       await this.audit(tx, id, stepId, 'CASE_ASSESSED', reasonFor(found));
       if (found.embeddedInstructions) {
@@ -70,7 +74,7 @@ export class TriageChangesService {
   ) {
     if (matches.length === 0) return;
     await this.prisma.$transaction(async (tx) => {
-      await tx.duplicateMatch.createMany({
+      const { count } = await tx.duplicateMatch.createMany({
         // A pair is stored once, in ID order, whichever report came first.
         skipDuplicates: true,
         data: matches.map(({ id: other, score }) => {
@@ -86,12 +90,14 @@ export class TriageChangesService {
           };
         }),
       });
+      // The other report may have found the same pair first.
+      if (count === 0) return;
       await this.audit(
         tx,
         id,
         stepId,
         'DUPLICATES_SUGGESTED',
-        `${matches.length} similar recent report(s) for an officer to check.`,
+        `${count} similar recent report(s) for an officer to check.`,
       );
     });
   }

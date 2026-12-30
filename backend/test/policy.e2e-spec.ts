@@ -107,8 +107,10 @@ describe('Live policy updates (e2e)', () => {
     );
     const asked = await ctx.prisma.notification.findMany({
       where: { recipientId: citizen.user.id },
+      orderBy: { topic: 'asc' },
     });
     expect(asked).toMatchObject([
+      { topic: 'case.moved' },
       { topic: 'details.requested', variables: { fields: ['landmark'] } },
     ]);
   });

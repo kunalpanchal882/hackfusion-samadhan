@@ -68,6 +68,7 @@ export class CaseAssessmentService {
       value: {
         ...value,
         summary: redact(value.summary),
+        problem: redact(value.problem),
         // Drops invented categories and the case's own one.
         betterCategoryId:
           value.betterCategoryId && known.has(value.betterCategoryId)
