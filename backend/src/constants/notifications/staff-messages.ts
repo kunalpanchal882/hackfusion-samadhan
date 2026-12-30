@@ -191,6 +191,39 @@ export const STAFF_MESSAGES = {
       '{{taluka}} मध्ये कोणीतरी अतितातडीची तक्रार सुरू केली आहे, पण पाठवलेली नाही. पाठवेपर्यंत तपशील खाजगी राहील.',
     ],
   ),
+  'reveal.vote-needed': text(
+    [
+      'Your vote is needed',
+      'Another department asks to show a hidden name to the senior officer. Vote on your work page within 48 hours.',
+    ],
+    [
+      'आपका मत चाहिए',
+      'एक अन्य विभाग छिपा हुआ नाम वरिष्ठ अधिकारी को दिखाने की अनुमति चाहता है। 48 घंटे में अपने कार्य पृष्ठ पर मत दें।',
+    ],
+    [
+      'तुमचे मत हवे आहे',
+      'दुसरा विभाग लपवलेले नाव वरिष्ठ अधिकाऱ्यांना दाखवण्याची परवानगी मागत आहे. 48 तासांत तुमच्या कामाच्या पानावर मत द्या.',
+    ],
+  ),
+  'reveal.approved': text(
+    [
+      'Vote passed: name can be shown',
+      'Supervisors agreed to show the name on case {{ref}}. Only a senior officer can see it.',
+    ],
+    [
+      'मतदान पारित: नाम दिखाया जा सकता है',
+      'पर्यवेक्षकों ने केस {{ref}} का नाम दिखाने पर सहमति दी। इसे केवल वरिष्ठ अधिकारी देख सकते हैं।',
+    ],
+    [
+      'मतदान मंजूर: नाव दाखवता येईल',
+      'पर्यवेक्षकांनी प्रकरण {{ref}} मधील नाव दाखवण्यास संमती दिली. ते फक्त वरिष्ठ अधिकारी पाहू शकतात.',
+    ],
+  ),
+  'reveal.rejected': text(
+    ['Vote ended: name stays hidden', 'The name on case {{ref}} stays hidden.'],
+    ['मतदान समाप्त: नाम छिपा रहेगा', 'केस {{ref}} का नाम छिपा रहेगा।'],
+    ['मतदान संपले: नाव लपलेले राहील', 'प्रकरण {{ref}} मधील नाव लपलेले राहील.'],
+  ),
   'hotspots.found': text(
     [
       'Recurring problems found',

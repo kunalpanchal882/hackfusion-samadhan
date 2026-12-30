@@ -196,6 +196,9 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /hotspots`, `GET /hotspots/check` | Staff | Recurring problems, and why one place is or is not recurring |
 | `POST /hotspots/scan` | Senior officer, admin | Search now. It also runs every night. |
 | `POST /hotspots/:id/decide` | Supervisor, senior officer | Approve an inspection or dismiss |
+| `GET /grievances/:id/name-reveal`, `POST /grievances/:id/name-reveal` | Case access; asking: supervisor, senior officer | State of the vote on a hidden name, and asking for one |
+| `GET /name-reveals`, `POST /name-reveals/:id/votes` | Supervisor of a department outside the case | Open votes, and one vote each |
+| `POST /grievances/:id/name-reveal/show` | Senior officer | The name, after an approved vote. Every look is recorded. |
 | `POST /tasks/:id/transfers` | Officer | Request a transfer of one task |
 | `GET /alerts`, `POST /alerts/:id/acknowledge` | Supervisor | Escalations |
 | `GET /work-orders`, `POST /work-orders/:id/retry` | Staff | Mock work orders |
@@ -259,6 +262,7 @@ Endpoint: `POST /api/v1/mcp`, Streamable HTTP. **Built.**
 - **In order, once.** V3 needs V2. Repeating the same files changes nothing. The same version with different content is rejected.
 - **Open cases move.** Submitted cases that are not resolved, closed or cancelled get the new department, deadline and questions in the same transaction. The deadline always counts from the original submission, in India calendar days.
 - **Protection only grows.** An update can add review or identity protection to a case and never removes it.
+- **A hidden name is shown only by vote.** Active supervisors of departments that do not work on the case vote for 48 hours. It passes with at least 3 votes and more for than against, or earlier when the missing votes cannot change it. Only senior officers can then see the name. The citizen is told. Admins, voters and the departments on the case never see it, and the phone number stays hidden for everyone. Voters see the number, category, taluka and reason, not the complaint. The numbers are in `constants/reveals.ts`.
 - **Human transfers survive.** A task that staff moved by hand stays put unless the rule for its department changed.
 - **Verified** against a second implementation on all 24,000 supplied cases with no differences.
 

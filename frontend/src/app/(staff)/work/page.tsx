@@ -10,6 +10,7 @@ import { Team } from "@/features/casework/components/team";
 import { TransfersToDecide } from "@/features/casework/components/transfers-to-decide";
 import { listTasks } from "@/features/casework/queries";
 import { byUrgency, toTaskFilter } from "@/features/casework/task-filter";
+import { VotesToCast } from "@/features/reveals/components/votes-to-cast";
 import { isPhone } from "@/lib/device";
 import { fill } from "@/lib/i18n/language";
 import { getText } from "@/lib/i18n/server";
@@ -47,7 +48,12 @@ async function Today({ searchParams }: PageProps<"/work">) {
           <div className="grid grid-cols-1 gap-8">
             {user.role === "SENIOR_OFFICER" && <SeniorDesk viewer={user} openCase={openCase} />}
             <TransfersToDecide tasks={tasks} viewer={user} />
-            {user.role === "SUPERVISOR" && <Team />}
+            {user.role === "SUPERVISOR" && (
+              <>
+                <VotesToCast />
+                <Team />
+              </>
+            )}
             <MyTasks tasks={tasks} viewer={user} filter={filter} openCase={openCase} />
           </div>
         }

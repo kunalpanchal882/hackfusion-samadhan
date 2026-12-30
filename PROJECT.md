@@ -114,7 +114,7 @@ Use a dedicated demo account and private one-to-one chats. Ask permission before
 | Capability | Implementation rule | Main Prisma records |
 |---|---|---|
 | Conversational intake | Save the original transcript and optional media. Ask only for missing facts. Require explicit review before submission. | `Conversation`, `CallSession`, `Message`, `Attachment`, `GrievanceIdentity`, `Grievance`, `ConfirmationRequest` |
-| Policy and privacy | Use the category master. Missing rules, low confidence, sensitive content or work requiring physical verification go to people. Apply identity hiding independently. | `GrievanceCategory`, `AgentStep`, `AuditLog` |
+| Policy and privacy | Use the category master. Missing rules, low confidence, sensitive content or work requiring physical verification go to people. Apply identity hiding independently. A hidden name is shown only to senior officers, and only after supervisors of departments outside the case vote for it. | `GrievanceCategory`, `AgentStep`, `AuditLog` |
 | Case memory | Retrieve top-k similar historical cases. Show rank, similarity, outcome and relevance. Precedents cannot override policy. | `HistoricalGrievance`, `RetrievedCase` |
 | Duplicate grouping | Score meaning, locality and time. Require human confirmation before grouping. Preserve every reference, status, deadline and response. | `DuplicateMatch`, `Incident`, `GrievanceHistory` |
 | Predictive intelligence | Compare elapsed time and remaining SLA with historical durations for similar categories and departments. Surface recurrence, risk factors and an actionable alert. | `AgentStep`, `EscalationAlert` |

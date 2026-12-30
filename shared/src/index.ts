@@ -8,5 +8,6 @@ export * from "./evidence.js";
 export * from "./insights.js";
 export * from "./notifications.js";
 export * from "./policy.js";
+export * from "./reveals.js";
 export * from "./tasks.js";
 export * from "./user.js";

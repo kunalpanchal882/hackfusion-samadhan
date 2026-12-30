@@ -118,6 +118,20 @@ export const CITIZEN_MESSAGES = {
     ['नई लक्ष्य तिथि', 'शिकायत {{ref}} की लक्ष्य तिथि अब {{dueDate}} है।'],
     ['नवीन अपेक्षित तारीख', 'तक्रार {{ref}} ची अपेक्षित तारीख आता {{dueDate}} आहे.'],
   ),
+  'case.name-shown': text(
+    [
+      'A senior officer can see your name',
+      'Supervisors voted to show your name on complaint {{ref}} to senior officers. Nobody else can see it.',
+    ],
+    [
+      'वरिष्ठ अधिकारी आपका नाम देख सकते हैं',
+      'पर्यवेक्षकों ने मतदान से शिकायत {{ref}} में आपका नाम वरिष्ठ अधिकारियों को दिखाने का निर्णय लिया। कोई और इसे नहीं देख सकता।',
+    ],
+    [
+      'वरिष्ठ अधिकारी तुमचे नाव पाहू शकतात',
+      'पर्यवेक्षकांनी मतदानाने तक्रार {{ref}} मधील तुमचे नाव वरिष्ठ अधिकाऱ्यांना दाखवण्याचा निर्णय घेतला. इतर कोणीही ते पाहू शकत नाही.',
+    ],
+  ),
   'case.grouped': text(
     [
       'Others reported this problem too',
@@ -253,10 +267,7 @@ export const CITIZEN_MESSAGES = {
 
 /** Replaces every external message about a protected case. Reveals nothing about it. */
 export const PRIVATE_MESSAGE = text(
-  [
-    'Private update',
-    'You have a private update. Sign in to read it.',
-  ],
+  ['Private update', 'You have a private update. Sign in to read it.'],
   ['निजी सूचना', 'आपके लिए एक निजी सूचना है। पढ़ने के लिए साइन इन करें।'],
   ['खाजगी सूचना', 'तुमच्यासाठी खाजगी सूचना आहे. वाचण्यासाठी साइन इन करा.'],
 );

@@ -3,6 +3,7 @@ import { ImageInspector } from '../../integrations/images/image-inspector.js';
 import { FileStorage } from '../../integrations/storage/file-storage.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PolicyModule } from '../policy/policy.module.js';
+import { RevealsModule } from '../reveals/reveals.module.js';
 import { TasksModule } from '../tasks/tasks.module.js';
 import { AttachmentsController } from './controllers/attachments.controller.js';
 import { CaseWorkController } from './controllers/case-work.controller.js';
@@ -25,7 +26,7 @@ import { SubmissionService } from './services/submission.service.js';
 import { UrgentDraftsService } from './services/urgent-drafts.service.js';
 
 @Module({
-  imports: [AuthModule, PolicyModule, TasksModule],
+  imports: [AuthModule, PolicyModule, RevealsModule, TasksModule],
   controllers: [
     ConversationsController,
     DraftsController,

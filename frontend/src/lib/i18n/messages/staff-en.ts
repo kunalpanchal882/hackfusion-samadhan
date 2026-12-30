@@ -1,4 +1,5 @@
 import { adminEn } from "./admin-en";
+import { revealEn } from "./reveal-en";
 
 /** Text of the staff screens. */
 export const staffEn = {
@@ -286,6 +287,7 @@ export const staffEn = {
     none: "No cases in this period.",
   },
   admin: adminEn,
+  reveal: revealEn,
 };
 
 export type StaffText = typeof staffEn;

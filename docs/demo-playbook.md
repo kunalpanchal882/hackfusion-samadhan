@@ -96,6 +96,14 @@ Do them last. They change all open cases, and **a new policy cannot be undone**:
 3. `senior@samadhan.invalid`, My work: the garbage case is under **Decide now**.
 4. Admin, Overview: press **Use real time**.
 
+**Vote on a hidden name**
+
+1. Do part 5 first. Then `supervisor.womensupport@samadhan.invalid`: open the case, press **Ask for a vote** and give a reason without any name.
+2. Sign in as three supervisors of other departments, one after another, such as `supervisor.water`, `supervisor.pwd` and `supervisor.electricity`. On My work, under "Your vote is needed", press **Show the name**.
+3. Admin, Overview: press **Set time**, choose two days later, then **Check deadlines now**. This ends the vote. It also raises other late cases.
+4. `senior@samadhan.invalid`: open the case, press **Show name**. The admin and the voters never see it.
+5. Admin, Overview: press **Use real time**.
+
 **New policy**
 
 1. Citizen: send a new pothole complaint in Nanded, as in part 1. Do not start work on it.

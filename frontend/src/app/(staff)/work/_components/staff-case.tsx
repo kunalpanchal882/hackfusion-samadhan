@@ -10,6 +10,7 @@ import { AiSuggestions } from "@/features/casework/components/ai-suggestions";
 import { CaseTasks } from "@/features/casework/components/case-tasks";
 import { RepairEvidence } from "@/features/casework/components/repair-evidence";
 import type { Viewer } from "@/features/casework/task-access";
+import { HiddenName } from "@/features/reveals/components/hidden-name";
 
 const isRepair = ({ purpose }: CaseAttachment) =>
   purpose === "BEFORE_RESOLUTION" || purpose === "AFTER_RESOLUTION";
@@ -29,6 +30,7 @@ export async function StaffCase({
   const repair = item.attachments.filter(isRepair);
   return (
     <div className="grid grid-cols-1 gap-10">
+      <HiddenName item={item} role={viewer.role} />
       <CaseDepartments departments={item.departments} />
       <CaseTasks caseId={item.id} tasks={tasks} viewer={viewer} canSplit={isLead} />
       <CaseFacts item={sent} questions={await getQuestions(item)} forStaff />

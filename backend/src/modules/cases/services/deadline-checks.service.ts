@@ -22,6 +22,7 @@ import {
 } from '../../case-core/case-status.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { notify } from '../../case-core/case-events.js';
+import { RevealClosingService } from '../../reveals/services/reveal-closing.service.js';
 import { UrgentDraftsService } from './urgent-drafts.service.js';
 import { EscalationService } from './escalation.service.js';
 
@@ -38,6 +39,7 @@ export class DeadlineChecksService {
     private readonly policy: PolicyService,
     private readonly escalation: EscalationService,
     private readonly urgentDrafts: UrgentDraftsService,
+    private readonly reveals: RevealClosingService,
     private readonly clock: ClockService,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -104,6 +106,7 @@ export class DeadlineChecksService {
       reminded: await this.each(silent, (tx, _rules, item) =>
         this.remind(tx, item, now),
       ),
+      votesClosed: await this.reveals.closeEnded(),
     };
   }
 

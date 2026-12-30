@@ -463,22 +463,27 @@ describe('Complaint from draft to closure (e2e)', () => {
   });
 
   describe('a citizen who never replies', () => {
-    it('gets three reminders, and the case never closes by itself', async () => {
-      const item = await resolved();
-      for (const days of [1, 2, 4, 60]) {
-        await advance(days * 24 * HOUR + HOUR);
-        await runChecks();
-        await runChecks();
-      }
-      expect(await told(citizen, 'reminder.resolution', item.id)).toBe(3);
-      expect(await told(supervisor, 'case.citizen-silent', item.id)).toBe(1);
-      const after = await load(officer, item.id);
-      expect(after.status).toBe('RESOLVED');
-      expect(after.resolution!.response).toBeNull();
-      // A late answer still works.
-      const closed = await answer(item, 'CONFIRM').expect(200);
-      expect(closed.body).toMatchObject({ status: 'CLOSED' });
-    });
+    // Weeks pass for every other case in this file too, so the checks have much to do.
+    it(
+      'gets three reminders, and the case never closes by itself',
+      { timeout: 15_000 },
+      async () => {
+        const item = await resolved();
+        for (const days of [1, 2, 4, 60]) {
+          await advance(days * 24 * HOUR + HOUR);
+          await runChecks();
+          await runChecks();
+        }
+        expect(await told(citizen, 'reminder.resolution', item.id)).toBe(3);
+        expect(await told(supervisor, 'case.citizen-silent', item.id)).toBe(1);
+        const after = await load(officer, item.id);
+        expect(after.status).toBe('RESOLVED');
+        expect(after.resolution!.response).toBeNull();
+        // A late answer still works.
+        const closed = await answer(item, 'CONFIRM').expect(200);
+        expect(closed.body).toMatchObject({ status: 'CLOSED' });
+      },
+    );
 
     it('reminds about an unfinished draft and keeps it', async () => {
       const item = await draft();

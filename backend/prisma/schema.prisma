@@ -68,6 +68,8 @@ model User {
   evidenceReviews    EvidenceReview[]
   hotspotReviews     Hotspot[]
   uploads            Attachment[]
+  revealRequests     RevealRequest[]
+  revealVotes        RevealVote[]
 
   @@unique([departmentId, id])
   @@index([departmentId, role])
@@ -430,6 +432,7 @@ model Grievance {
   escalations           Escalation[]
   evidenceReviews       EvidenceReview[]
   hotspots              HotspotCase[]
+  revealRequests        RevealRequest[]
 
   @@index([departmentId, status, dueAt])
   @@index([escalationLevel, escalationDueAt])
@@ -1379,4 +1382,43 @@ model DemoClock {
   id            Int      @id @default(1)
   offsetSeconds Int
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum RevealStatus {
+  OPEN
+  APPROVED
+  REJECTED
+}
+
+/// A vote on showing the hidden name of one case to senior officers.
+/// A partial unique index allows one request per case that is not rejected.
+model RevealRequest {
+  id            String       @id @default(cuid())
+  grievanceId   String
+  requestedById String
+  /// Voters read it, so it must not name the citizen.
+  reason        String
+  status        RevealStatus @default(OPEN)
+  createdAt     DateTime     @db.Timestamptz(3)
+  endsAt        DateTime     @db.Timestamptz(3)
+  decidedAt     DateTime?    @db.Timestamptz(3)
+  grievance     Grievance    @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+  requestedBy   User         @relation(fields: [requestedById], references: [id], onDelete: Restrict)
+  votes         RevealVote[]
+
+  @@index([status, endsAt])
+  @@index([grievanceId, createdAt])
+}
+
+model RevealVote {
+  id        String        @id @default(cuid())
+  requestId String
+  voterId   String
+  approve   Boolean
+  reason    String
+  createdAt DateTime      @db.Timestamptz(3)
+  request   RevealRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  voter     User          @relation(fields: [voterId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, voterId])
 }
