@@ -2,7 +2,11 @@ import type { AiReview } from '@hackfusion/shared';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
-import { assertCaseVisible, caseScope } from '../../case-core/case-access.js';
+import {
+  assertCaseVisible,
+  caseScope,
+  wordsScope,
+} from '../../case-core/case-access.js';
 import { TRIAGE_TRIGGER } from '../../case-core/case-events.js';
 import type { Assessment } from '../domain/assessment.js';
 
@@ -14,7 +18,11 @@ export class AiReviewService {
   async get(actor: Actor, grievanceId: string): Promise<AiReview> {
     await assertCaseVisible(this.prisma, grievanceId, caseScope(actor));
     const run = await this.prisma.agentRun.findFirst({
-      where: { grievanceId, trigger: TRIAGE_TRIGGER },
+      where: {
+        grievanceId,
+        trigger: TRIAGE_TRIGGER,
+        grievance: wordsScope(actor),
+      },
       orderBy: { createdAt: 'desc' },
       include: {
         steps: {

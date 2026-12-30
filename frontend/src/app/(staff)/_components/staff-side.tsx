@@ -19,7 +19,7 @@ export async function StaffSide() {
   const isAdmin = user.role === "ADMIN";
   return (
     <SideMenu
-      top={isAdmin ? <SideUpdates /> : <FindCase />}
+      top={<FindCase />}
       footer={
         <AccountMenu
           card
@@ -31,7 +31,7 @@ export async function StaffSide() {
         </AccountMenu>
       }
     >
-      {!isAdmin && <SideUpdates />}
+      <SideUpdates />
       <SideHeading>{isAdmin ? nav.system : nav.today}</SideHeading>
       {isAdmin ? <SideSystem /> : <SideQueue counts={countByFilter(await listTasks())} />}
     </SideMenu>

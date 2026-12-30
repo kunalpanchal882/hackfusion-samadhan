@@ -167,6 +167,24 @@ export function toDetail(
   };
 }
 
+/**
+ * Admins follow a case but do not work on it. They get no contact details, and of a protected
+ * case only its kind, place and progress.
+ */
+export function toOversight(detail: CaseDetail): CaseDetail {
+  return {
+    ...detail,
+    ...(detail.identityProtected && {
+      description: null,
+      answers: {},
+      openQuestions: [],
+      resolution: null,
+      attachments: [],
+    }),
+    staff: detail.staff && { ...detail.staff, citizen: null },
+  };
+}
+
 function staffView(item: DetailRecord, hide: boolean): CaseDetail['staff'] {
   const citizen = item.identity?.conversation.citizen;
   return {

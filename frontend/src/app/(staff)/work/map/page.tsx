@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
-import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
+import { requireStaff, STAFF_ROLES } from "@/features/auth/queries";
 import { MapFilters } from "@/features/insights/components/map-filters";
 import { ProblemMap } from "@/features/insights/components/problem-map";
 import { getMap, toMapQuery } from "@/features/insights/queries";
@@ -20,7 +20,7 @@ export default function MapPage(props: PageProps<"/work/map">) {
 }
 
 async function MapWithFilters({ searchParams }: PageProps<"/work/map">) {
-  await requireStaff("/work/map", CASE_ROLES);
+  await requireStaff("/work/map", STAFF_ROLES);
   const query = toMapQuery(await searchParams);
   const [{ text }, result] = await Promise.all([getText(), getMap(query)]);
   const { map } = text.staff;

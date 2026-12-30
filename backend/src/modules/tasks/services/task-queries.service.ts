@@ -12,11 +12,16 @@ import {
   assertCaseVisible,
   caseScope,
   requireDepartment,
+  wordsScope,
 } from '../../case-core/case-access.js';
 import { OPEN_TASK } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { isSettled } from '../domain/task-rules.js';
-import { taskInclude, toTaskView } from '../mappers/task.mapper.js';
+import {
+  taskInclude,
+  toTaskView,
+  withoutWords,
+} from '../mappers/task.mapper.js';
 
 @Injectable()
 export class TaskQueriesService {
@@ -32,8 +37,14 @@ export class TaskQueriesService {
       include: taskInclude,
       orderBy: [{ primary: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
     });
+    const views = tasks.map((task) =>
+      toTaskView(task, actor, this.clock.now()),
+    );
+    const readable = await this.prisma.grievance.count({
+      where: { AND: [{ id: grievanceId }, wordsScope(actor)] },
+    });
     return {
-      tasks: tasks.map((task) => toTaskView(task, actor, this.clock.now())),
+      tasks: readable ? views : withoutWords(views),
       allRequiredComplete: tasks.every(isSettled),
     };
   }

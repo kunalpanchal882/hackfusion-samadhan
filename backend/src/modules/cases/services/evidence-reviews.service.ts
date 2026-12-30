@@ -9,7 +9,11 @@ import type { z } from 'zod';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
-import { assertCaseVisible, caseScope } from '../../case-core/case-access.js';
+import {
+  assertCaseVisible,
+  caseScope,
+  wordsScope,
+} from '../../case-core/case-access.js';
 import { notify } from '../../case-core/case-events.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { CaseChangesService } from './case-changes.service.js';
@@ -31,7 +35,7 @@ export class EvidenceReviewsService {
   async list(actor: Actor, grievanceId: string): Promise<EvidenceReview[]> {
     await assertCaseVisible(this.prisma, grievanceId, caseScope(actor));
     const reviews = await this.prisma.evidenceReview.findMany({
-      where: { grievanceId },
+      where: { grievanceId, grievance: wordsScope(actor) },
       include,
       orderBy: { createdAt: 'desc' },
     });

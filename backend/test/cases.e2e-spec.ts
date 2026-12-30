@@ -489,6 +489,88 @@ describe('Complaint from draft to closure (e2e)', () => {
     });
   });
 
+  it('lets an admin follow every case, and change none', async () => {
+    const asAdmin = (path: string) =>
+      http().get(`${API}${path}`).set('Cookie', admin.cookie);
+    const open = await submitted();
+    await upload(citizen, open.id, 'EVIDENCE').expect(201);
+    const seen = await load(admin, open.id);
+    expect(seen.description).toBe(open.description);
+    expect(seen.staff!.citizen).toBeNull();
+    await asAdmin(`/attachments/${seen.attachments[0].id}/content`).expect(200);
+    const timeline = await asAdmin(`/grievances/${open.id}/timeline`).expect(
+      200,
+    );
+    expect(timeline.body).toMatchObject([{ event: 'REGISTERED' }]);
+    const list = await asAdmin(`/grievances?search=${open.reference}`).expect(
+      200,
+    );
+    expect((list.body as { items: unknown[] }).items).toHaveLength(1);
+    await asAdmin(`/grievances/${open.id}/ai-review`).expect(200);
+
+    const tasks = await asAdmin(`/grievances/${open.id}/tasks`).expect(200);
+    const [task] = (tasks.body as CaseTasks).tasks;
+    await post(admin, `/tasks/${task.id}/start`).expect(403);
+    await post(admin, `/grievances/${open.id}/updates`, {
+      message: 'Hello',
+    }).expect(403);
+    await resolve(admin, open.id).expect(403);
+    await upload(admin, open.id, 'BEFORE_RESOLUTION').expect(403);
+
+    // Unsent drafts belong to the citizen alone.
+    const { id: draftId } = await draft();
+    await asAdmin(`/grievances/${draftId}`).expect(404);
+
+    const hidden = await submitted({
+      categoryId: 'C017',
+      description: 'A named man follows me to work.',
+    });
+    await upload(citizen, hidden.id, 'EVIDENCE').expect(201);
+    const file = await ctx.prisma.attachment.findFirstOrThrow({
+      where: { grievanceId: hidden.id },
+    });
+    expect(await load(admin, hidden.id)).toMatchObject({
+      identityProtected: true,
+      description: null,
+      answers: {},
+      attachments: [],
+      staff: { citizen: null },
+    });
+    await asAdmin(`/attachments/${file.id}/content`).expect(404);
+
+    // Words from the case also reach the AI review, the tasks and the history.
+    const secret = 'A named man';
+    await ctx.prisma.agentRun.create({
+      data: {
+        grievanceId: hidden.id,
+        trigger: 'CASE_SUBMITTED',
+        status: 'SUCCEEDED',
+        steps: {
+          create: { sequence: 1, agent: 'INTAKE', aiSummary: secret },
+        },
+      },
+    });
+    await ctx.prisma.departmentTask.updateMany({
+      where: { grievanceId: hidden.id },
+      data: { title: secret },
+    });
+    await ctx.prisma.grievanceHistory.updateMany({
+      where: { grievanceId: hidden.id },
+      data: { reason: secret, publicUpdate: secret },
+    });
+    for (const part of ['timeline', 'tasks', 'ai-review', 'evidence-reviews']) {
+      const path = `/grievances/${hidden.id}/${part}`;
+      const { body } = await asAdmin(path).expect(200);
+      expect(JSON.stringify(body)).not.toContain(secret);
+      if (part === 'evidence-reviews') continue;
+      const forSenior = await http()
+        .get(`${API}${path}`)
+        .set('Cookie', senior.cookie)
+        .expect(200);
+      expect(JSON.stringify(forSenior.body)).toContain(secret);
+    }
+  });
+
   it("finds a case by part of its number, but not someone else's", async () => {
     const first = await submitted();
     await submitted();

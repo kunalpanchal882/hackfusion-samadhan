@@ -38,7 +38,9 @@ export async function CaseFacts({
         <h2 className="text-xl font-medium">
           {forStaff ? text.staff.case.reported : text.cases.description}
         </h2>
-        <p className="mt-3 break-words whitespace-pre-wrap">{item.description}</p>
+        <p className="mt-3 break-words whitespace-pre-wrap">
+          {item.description ?? (item.identityProtected && text.staff.case.hidden)}
+        </p>
         {item.submittedAt && (
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {text.cases.sentOn.replace("{date}", formatDate(item.submittedAt, language))}

@@ -273,7 +273,12 @@ describe('Incidents, hotspots and insights (e2e)', () => {
       expect(seen.areas).toMatchObject([
         { locality: null, incidents: 3, overdueIncidents: null },
       ]);
-      expect(await read(admin, '/map/areas', query)).toEqual(seen);
+      // Admins see the villages too, but not where the protected case is.
+      const full = await read<MapResult>(admin, '/map/areas', query);
+      expect(full.areas).toMatchObject([
+        { locality: spot.locality, incidents: 3 },
+      ]);
+      expect(full.protectedCases).toBe(1);
 
       const { departmentId } = await ctx.prisma.grievance.findUniqueOrThrow({
         where: { id: secret },

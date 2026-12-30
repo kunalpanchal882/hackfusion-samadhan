@@ -13,7 +13,7 @@ import { dayRange } from '../domain/date-range.js';
 const open = { status: { notIn: [...FINISHED_CASE] } };
 
 /**
- * Where problems are. Staff see the localities of cases they may open. Citizens and admins see
+ * Where problems are. Staff see the localities of cases they may open. Citizens see
  * larger areas without small numbers. Protected cases are never placed on the map.
  */
 @Injectable()
@@ -24,7 +24,7 @@ export class MapService {
   ) {}
 
   async areas(actor: Actor, filter: MapFilter): Promise<MapResult> {
-    const isPublic = actor.role === 'CITIZEN' || actor.role === 'ADMIN';
+    const isPublic = actor.role === 'CITIZEN';
     const now = this.clock.now();
     const selected: Prisma.GrievanceWhereInput = {
       AND: [

@@ -140,7 +140,7 @@ Each prompt file exports a `version` string. The version is saved in `AgentStep.
 | Officer | Assigned cases and review work in own department |
 | Supervisor | Everything in own department |
 | Senior officer | All submitted cases and tasks in every department. No system settings. |
-| Admin | Configuration, system health and aggregates. Protected identities stay hidden. |
+| Admin | All submitted cases with their tasks, AI findings and timeline, to read only. No contact details. Of a protected case only its kind, place and progress. Also configuration and system health. |
 
 ## 6. REST API
 
@@ -168,7 +168,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/cancel` | Cancel a draft |
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
 | `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
-| `GET /map/areas` | Problems per area. Citizens and admins see talukas with at least three problems. `places` lists every taluka. `atVillage` says whether the position is the village or only the taluka. |
+| `GET /map/areas` | Problems per area. Citizens see talukas with at least three problems. `places` lists every taluka. `atVillage` says whether the position is the village or only the taluka. |
 | `GET /categories`, `GET /departments`, `GET /talukas` | Lists for forms. Public. |
 
 ### Notifications

@@ -16,11 +16,18 @@ export function caseScope(actor: Actor): Prisma.GrievanceWhereInput {
         OR: [{ departmentId }, { tasks: { some: { departmentId } } }],
       };
     }
+    // Admins only follow cases. Every action checks the role again.
     case 'SENIOR_OFFICER':
-      return { submittedAt: { not: null } };
     case 'ADMIN':
-      return { id: { in: [] } };
+      return { submittedAt: { not: null } };
   }
+}
+
+/** Cases of which a person may read what people wrote. An admin follows a protected case without it. */
+export function wordsScope(actor: Actor): Prisma.GrievanceWhereInput {
+  return actor.role === 'ADMIN'
+    ? { AND: [caseScope(actor), { sensitive: false, identityHiding: false }] }
+    : caseScope(actor);
 }
 
 export function requireDepartment(actor: Actor): string {

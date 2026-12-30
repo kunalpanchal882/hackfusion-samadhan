@@ -11,7 +11,7 @@ import type { z } from 'zod';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
-import { assertCaseVisible } from '../../case-core/case-access.js';
+import { assertCaseVisible, wordsScope } from '../../case-core/case-access.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
 import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
@@ -22,6 +22,7 @@ import {
   detailInclude,
   summaryInclude,
   toDetail,
+  toOversight,
   toSummary,
 } from '../mappers/case.mapper.js';
 import { timelineInclude, toTimeline } from '../mappers/timeline.mapper.js';
@@ -109,7 +110,8 @@ export class CaseQueriesService {
       this.policy.activeRules(),
     ]);
     if (!item) throw new NotFoundException('Case not found');
-    return toDetail(item, rules, isStaff(viewer), this.clock.now());
+    const detail = toDetail(item, rules, isStaff(viewer), this.clock.now());
+    return viewer.actor?.role === 'ADMIN' ? toOversight(detail) : detail;
   }
 
   async currentConversation(viewer: Viewer): Promise<CurrentConversation> {
@@ -142,7 +144,7 @@ export class CaseQueriesService {
 
   async timeline(viewer: Viewer, id: string): Promise<TimelineEntry[]> {
     await assertCaseVisible(this.prisma, id, visibleCases(viewer));
-    const [entries, escalations] = await Promise.all([
+    const [entries, escalations, words] = await Promise.all([
       this.prisma.grievanceHistory.findMany({
         where: {
           grievanceId: id,
@@ -155,8 +157,20 @@ export class CaseQueriesService {
         where: { grievanceId: id },
         select: { trigger: true, createdAt: true },
       }),
+      viewer.actor
+        ? this.prisma.grievance.count({
+            where: { AND: [{ id }, wordsScope(viewer.actor)] },
+          })
+        : 1,
     ]);
-    return toTimeline(entries, escalations, isStaff(viewer));
+    const timeline = toTimeline(entries, escalations, isStaff(viewer));
+    return words
+      ? timeline
+      : timeline.map((entry) => ({
+          ...entry,
+          publicUpdate: null,
+          reason: null,
+        }));
   }
 
   /** A correction can move a case out of the reviewer's department, so skip the scope check. */

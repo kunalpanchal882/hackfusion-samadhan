@@ -55,6 +55,7 @@ async function Nav({ placement }: { placement: "header" | "bottom" }) {
 async function Account() {
   const [user, { text }] = await Promise.all([getUser(), getText()]);
   if (!user) return null;
+  const { nav } = text.staff;
   return (
     <>
       <LiveUpdates />
@@ -67,6 +68,12 @@ async function Account() {
         name={user.name ?? user.email ?? ""}
         links={[
           { href: "/work/updates", label: text.nav.updates },
+          ...(user.role === "ADMIN"
+            ? ([
+                { href: "/admin/policies", label: nav.policy },
+                { href: "/admin/activity", label: nav.activity },
+              ] as const)
+            : []),
           { href: "/account", label: text.nav.profile },
         ]}
       >

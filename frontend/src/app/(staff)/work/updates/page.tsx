@@ -24,7 +24,7 @@ async function Updates({ searchParams }: PageProps<"/work/updates">) {
     <PageFrame title={text.updates.title}>
       <UpdateList
         path="/work/updates"
-        // Admins look after the system and cannot open cases.
+        // What an admin is told about needs an action in the system screens, not on the case.
         casePath={role === "ADMIN" ? null : "/work/cases"}
         fallback={homePath[role]}
         cursor={typeof cursor === "string" ? cursor : undefined}

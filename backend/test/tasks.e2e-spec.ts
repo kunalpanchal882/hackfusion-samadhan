@@ -371,8 +371,7 @@ describe('One case across departments (e2e)', () => {
     const { id, pipe, roadTask } = await split();
     const stranger = await signedIn(ctx.app, 'CITIZEN');
     const outsider = await signedIn(ctx.app, 'OFFICER', 'D010');
-    const admin = await signedIn(ctx.app, 'ADMIN');
-    for (const who of [stranger, outsider, admin]) {
+    for (const who of [stranger, outsider]) {
       await http()
         .get(`${API}/grievances/${id}/tasks`)
         .set('Cookie', who.cookie)

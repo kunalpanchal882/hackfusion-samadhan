@@ -30,20 +30,26 @@ export function StaffNav({
     label: nav.reports,
     Icon: ChartNoAxesColumnIcon,
   };
+  const cases: NavLink = { href: "/work/cases", label: nav.cases, Icon: ClipboardListIcon };
+  const map: NavLink = { href: "/work/map", label: nav.map, Icon: MapIcon };
+  const policy: NavLink = { href: "/admin/policies", label: nav.policy, Icon: FileTextIcon };
+  const activity: NavLink = { href: "/admin/activity", label: nav.activity, Icon: ActivityIcon };
   const links: NavLink[] =
     role === "ADMIN"
       ? [
           { href: "/admin", label: nav.overview, Icon: LayoutGridIcon },
+          cases,
+          map,
           { href: "/admin/people", label: nav.people, Icon: UsersIcon },
-          { href: "/admin/policies", label: nav.policy, Icon: FileTextIcon },
-          { href: "/admin/activity", label: nav.activity, Icon: ActivityIcon },
+          // A phone has room for five. These two are in the account menu there.
+          ...(placement === "header" ? [policy, activity] : []),
           reports,
         ]
       : [
           { href: "/work", label: nav.today, Icon: SunIcon },
-          { href: "/work/cases", label: nav.cases, Icon: ClipboardListIcon },
+          cases,
           { href: "/work/patterns", label: nav.patterns, Icon: RepeatIcon },
-          { href: "/work/map", label: nav.map, Icon: MapIcon },
+          map,
           ...(role === "OFFICER" ? [] : [reports]),
         ];
   const Nav = placement === "header" ? TopTabs : BottomBar;

@@ -12,7 +12,7 @@ import { EvidenceReviewsService } from '../services/evidence-reviews.service.js'
 export class EvidenceReviewsController {
   constructor(private readonly reviews: EvidenceReviewsService) {}
 
-  @Roles('OFFICER', 'SUPERVISOR', 'SENIOR_OFFICER')
+  @Roles('OFFICER', 'SUPERVISOR', 'SENIOR_OFFICER', 'ADMIN')
   @Get('grievances/:id/evidence-reviews')
   list(@CurrentActor() actor: Actor, @Param('id') id: string) {
     return this.reviews.list(actor, id);

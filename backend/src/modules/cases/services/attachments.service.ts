@@ -21,6 +21,7 @@ import { FileStorage } from '../../../integrations/storage/file-storage.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { queueEvidenceCheck } from '../../case-core/case-events.js';
+import { wordsScope } from '../../case-core/case-access.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
 
@@ -116,7 +117,15 @@ export class AttachmentsService {
     id: string,
   ): Promise<{ mimeType: string; sizeBytes: number; content: Readable }> {
     const file = await this.prisma.attachment.findFirst({
-      where: { id, grievance: visibleCases(viewer) },
+      where: {
+        id,
+        grievance: {
+          AND: [
+            visibleCases(viewer),
+            viewer.actor ? wordsScope(viewer.actor) : {},
+          ],
+        },
+      },
     });
     if (!file) throw new NotFoundException('File not found');
     return {
@@ -140,10 +149,10 @@ type Purpose = CaseAttachment['purpose'];
 const isRepairPhoto = (purpose: Purpose) =>
   purpose === 'BEFORE_RESOLUTION' || purpose === 'AFTER_RESOLUTION';
 
-/** Citizens add complaint files. Staff add evidence and repair photos. */
+/** Citizens add complaint files. Staff add evidence and repair photos. Admins only look. */
 function assertPurpose(viewer: Viewer, purpose: Purpose, taskId?: string) {
   const allowed = isStaff(viewer)
-    ? purpose !== 'COMPLAINT'
+    ? purpose !== 'COMPLAINT' && viewer.actor?.role !== 'ADMIN'
     : !isRepairPhoto(purpose) && !taskId;
   if (!allowed) {
     throw new ForbiddenException('You cannot add this kind of file');

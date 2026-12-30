@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
-import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
+import { requireStaff, STAFF_ROLES } from "@/features/auth/queries";
 import { CaseHeader } from "@/features/cases/components/case-header";
 import { getCase } from "@/features/cases/queries";
 import { CaseDesk } from "@/features/casework/components/case-desk";
@@ -24,7 +24,7 @@ export default function StaffCasePage(props: PageProps<"/work/cases/[id]">) {
 
 async function Case({ params }: PageProps<"/work/cases/[id]">) {
   const { id } = await params;
-  const user = await requireStaff(`/work/cases/${id}`, CASE_ROLES);
+  const user = await requireStaff(`/work/cases/${id}`, STAFF_ROLES);
   const item = await getCase(id);
   if (!item) notFound();
   const [{ text, language }, { tasks, allRequiredComplete }] = await Promise.all([

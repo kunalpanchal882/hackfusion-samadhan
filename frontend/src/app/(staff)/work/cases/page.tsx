@@ -7,7 +7,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Panel } from "@/components/layout/panel";
 import { SplitView } from "@/components/layout/split-view";
 import { TextLink } from "@/components/text-link";
-import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
+import { requireStaff, STAFF_ROLES } from "@/features/auth/queries";
 import { CaseFilters } from "@/features/cases/components/case-filters";
 import { CaseRows } from "@/features/cases/components/case-rows";
 import { FindCase } from "@/features/cases/components/find-case";
@@ -30,7 +30,7 @@ export default function StaffCasesPage(props: PageProps<"/work/cases">) {
 }
 
 async function Cases({ searchParams }: PageProps<"/work/cases">) {
-  const user = await requireStaff("/work/cases", CASE_ROLES);
+  const user = await requireStaff("/work/cases", STAFF_ROLES);
   const [query, { text }, talukas, phone] = await Promise.all([
     searchParams,
     getText(),

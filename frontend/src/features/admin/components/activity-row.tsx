@@ -6,7 +6,7 @@ export function ActivityRow({
   details,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   details: (string | null | undefined | false)[];
   children?: ReactNode;
 }) {

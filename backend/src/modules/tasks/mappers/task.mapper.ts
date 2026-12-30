@@ -34,6 +34,22 @@ export type TaskRecord = Prisma.DepartmentTaskGetPayload<{
   include: typeof taskInclude;
 }>;
 
+/** Titles and handover reasons are written by people. The department says enough without them. */
+export function withoutWords(tasks: DepartmentTask[]): DepartmentTask[] {
+  const names = new Map(
+    tasks.map(({ id, department }) => [id, department.name]),
+  );
+  return tasks.map((task) => ({
+    ...task,
+    title: task.department.name,
+    waitingOn: task.waitingOn.map(({ id }) => ({
+      id,
+      title: names.get(id) ?? '',
+    })),
+    transfers: [],
+  }));
+}
+
 export function toTaskView(
   task: TaskRecord,
   actor: Actor,
