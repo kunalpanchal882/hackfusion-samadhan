@@ -32,7 +32,7 @@ export async function StaffSide() {
       }
     >
       {!isAdmin && <SideUpdates />}
-      <SideHeading>{isAdmin ? nav.system : nav.queue}</SideHeading>
+      <SideHeading>{isAdmin ? nav.system : nav.today}</SideHeading>
       {isAdmin ? <SideSystem /> : <SideQueue counts={countByFilter(await listTasks())} />}
     </SideMenu>
   );

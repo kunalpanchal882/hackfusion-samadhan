@@ -14,6 +14,8 @@ export interface InboxItem {
   id: string;
   topic: string;
   grievanceId: string | null;
+  /** What the complaint is about, to group its updates. */
+  case: { reference: string | null; subcategory: string | null } | null;
   title: string;
   body: string;
   createdAt: string;

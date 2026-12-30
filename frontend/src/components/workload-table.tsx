@@ -10,6 +10,9 @@ import {
 import { getText } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 
+/** Left out where the column would be cut off. */
+const ROOMY = "max-sm:hidden @max-lg:hidden";
+
 export async function WorkloadTable({ rows }: { rows: OfficerWorkload[] }) {
   const { text } = await getText();
   const { today, task } = text.staff;
@@ -20,7 +23,7 @@ export async function WorkloadTable({ rows }: { rows: OfficerWorkload[] }) {
           <TableHead className="pl-0">{task.officer}</TableHead>
           <TableHead className="text-right">{today.open}</TableHead>
           <TableHead className="text-right">{today.overdue}</TableHead>
-          <TableHead className="pr-0 text-right">{today.finished}</TableHead>
+          <TableHead className={cn("pr-0 text-right", ROOMY)}>{today.finished}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -33,7 +36,7 @@ export async function WorkloadTable({ rows }: { rows: OfficerWorkload[] }) {
             >
               {overdueTasks}
             </TableCell>
-            <TableCell className="pr-0 text-right">{finishedLast30Days}</TableCell>
+            <TableCell className={cn("pr-0 text-right", ROOMY)}>{finishedLast30Days}</TableCell>
           </TableRow>
         ))}
       </TableBody>

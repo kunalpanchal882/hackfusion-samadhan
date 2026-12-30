@@ -17,11 +17,7 @@ import { useAction } from "@/hooks/use-action";
 import { FormError } from "./form-error";
 
 /** For actions that stand beside a more important one. */
-export const QUIET_BUTTON = {
-  variant: "ghost",
-  size: "compact",
-  className: "px-2 underline underline-offset-4",
-} as const;
+export const QUIET_BUTTON = { variant: "secondary", size: "compact" } as const;
 
 interface ActionFormProps {
   submitLabel: string;

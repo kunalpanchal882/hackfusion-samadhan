@@ -1,4 +1,9 @@
-import type { OtpChallengeResponse } from '@hackfusion/shared';
+import type {
+  AuditEntry,
+  OtpChallengeResponse,
+  Page,
+  User,
+} from '@hackfusion/shared';
 import request from 'supertest';
 import { CryptoService } from '../src/common/crypto.service.js';
 import { createTestApp } from './create-app.js';
@@ -251,6 +256,25 @@ describe('Sign-in and roles (e2e)', () => {
       await patch(id, { disabled: true }).expect(200);
       await http().get(`${API}/auth/me`).set('Cookie', officer).expect(401);
       await patch(boss.id, { disabled: true }).expect(400);
+      const find = async (search: string) => {
+        const response = await http()
+          .get(`${API}/admin/users`)
+          .query({ search })
+          .set('Cookie', admin)
+          .expect(200);
+        return (response.body as Page<User>).items.map(({ email }) => email);
+      };
+      expect(await find('NEW@')).toEqual(['new@test.dev']);
+      expect(await find('nobody like this')).toEqual([]);
+      const log = await http()
+        .get(`${API}/admin/audit`)
+        .set('Cookie', admin)
+        .expect(200);
+      expect((log.body as Page<AuditEntry>).items[0]).toMatchObject({
+        entityId: id,
+        person: 'New',
+        reference: null,
+      });
       expect(await ctx.prisma.auditLog.count({ where: { entityId: id } })).toBe(
         2,
       );

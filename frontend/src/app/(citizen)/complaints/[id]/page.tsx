@@ -3,13 +3,17 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
+import { TextLink } from "@/components/text-link";
 import { getUser } from "@/features/auth/queries";
+import { CaseDepartments } from "@/features/cases/components/case-departments";
 import { CaseFacts } from "@/features/cases/components/case-facts";
 import { CaseHeader } from "@/features/cases/components/case-header";
 import { OpenQuestions } from "@/features/cases/components/open-questions";
 import { ResolutionResponse } from "@/features/cases/components/resolution-response";
 import { Timeline } from "@/features/cases/components/timeline";
 import { getCase, getQuestions } from "@/features/cases/queries";
+import { ChannelSettings } from "@/features/notifications/components/channel-settings";
+import { listChannels } from "@/features/notifications/queries";
 import { SavedDraft } from "@/features/report/components/saved-draft";
 import { getFormLists } from "@/features/report/queries";
 import { policyText } from "@/lib/i18n/policy-text";
@@ -51,16 +55,25 @@ async function Complaint({ params, searchParams }: PageProps<"/complaints/[id]">
       }
       note={item.reference && `${text.cases.reference} ${item.reference}`}
       aside={<Timeline id={id} />}
+      below={<CaseFacts item={item} questions={await getQuestions(item)} />}
       className="grid gap-8"
     >
-        <CaseHeader item={item} justSent={sent === "1"} />
-        {item.status === "RESOLVED" && resolution && !resolution.response && (
-          <ResolutionResponse id={id} resolution={resolution} />
-        )}
-        {item.openQuestions.length > 0 && (
-          <OpenQuestions id={id} questions={item.openQuestions} />
-        )}
-        <CaseFacts item={item} questions={await getQuestions(item)} />
+      <CaseHeader item={item} justSent={sent === "1"} />
+      {sent === "1" && (
+        <ChannelSettings
+          saved={await listChannels()}
+          title={text.cases.offerTitle}
+          hint={text.cases.offerText}
+        />
+      )}
+      {item.status === "RESOLVED" && resolution && !resolution.response && (
+        <ResolutionResponse id={id} resolution={resolution} />
+      )}
+      {item.openQuestions.length > 0 && <OpenQuestions id={id} questions={item.openQuestions} />}
+      <CaseDepartments departments={item.departments} />
+      {sent !== "1" && (
+        <TextLink href="/profile">{text.cases.changeChannels}</TextLink>
+      )}
     </PageFrame>
   );
 }

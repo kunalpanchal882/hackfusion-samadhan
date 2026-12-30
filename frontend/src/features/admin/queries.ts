@@ -17,9 +17,22 @@ import { read } from "@/lib/api/server";
 
 export const STAFF_ROLES = ["OFFICER", "SUPERVISOR", "SENIOR_OFFICER", "ADMIN"] as const;
 
-export function toStaffRole(value: unknown): StaffRole {
-  return STAFF_ROLES.find((role) => role === value) ?? "OFFICER";
+export interface PeopleQuery {
+  role: StaffRole;
+  departmentId?: string;
+  search?: string;
+  cursor?: string;
 }
+
+type Params = Record<string, string | string[] | undefined>;
+const one = (value: Params[string]) => (typeof value === "string" && value ? value : undefined);
+
+export const toPeopleQuery = (params: Params): PeopleQuery => ({
+  role: STAFF_ROLES.find((role) => role === params.role) ?? "OFFICER",
+  departmentId: one(params.departmentId),
+  search: one(params.search),
+  cursor: one(params.cursor),
+});
 
 export const ACTIVITY_VIEWS = ["audit", "aiRuns", "failedMessages"] as const;
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];
@@ -34,8 +47,7 @@ function page<T>(path: string, query: Record<string, string | undefined>) {
   return read<Page<T>>(`${path}?${params}`);
 }
 
-export const listStaff = (role: StaffRole, cursor?: string) =>
-  page<User>("/admin/users", { role, cursor });
+export const listStaff = (query: PeopleQuery) => page<User>("/admin/users", { ...query });
 
 export const listAudit = (cursor?: string) =>
   page<AuditEntry>("/admin/audit", { cursor });

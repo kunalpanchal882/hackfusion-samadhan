@@ -3,11 +3,11 @@ import { BellIcon } from "lucide-react";
 import type { Route } from "next";
 import { EmptyPanel } from "@/components/empty-panel";
 import { LinkButton } from "@/components/link-button";
-import { formatDate } from "@/lib/i18n/language";
 import { getText } from "@/lib/i18n/server";
+import { groupUpdates } from "../group-updates";
 import { listUpdates } from "../queries";
 import { MarkAllRead } from "./mark-all-read";
-import { UpdateLink } from "./update-link";
+import { UpdateGroup } from "./update-group";
 
 /** About a draft that was not sent. Staff are told that it exists, but may not read it. */
 const PRIVATE_TOPICS = new Set(["draft.very-urgent"]);
@@ -31,35 +31,22 @@ export async function UpdateList({
       ? `${casePath}/${grievanceId}`
       : fallback;
 
-  const [{ text, language }, { items, nextCursor }] = await Promise.all([
+  const [{ text }, { items, nextCursor }] = await Promise.all([
     getText(),
     listUpdates(cursor),
   ]);
   if (items.length === 0) {
     return (
-      <div className="mt-8">
-        <EmptyPanel
-          Icon={BellIcon}
-          title={text.updates.emptyTitle}
-          text={text.updates.empty}
-        />
-      </div>
+      <EmptyPanel Icon={BellIcon} title={text.updates.emptyTitle} text={text.updates.empty} />
     );
   }
   return (
     <>
       {items.some(({ readAt }) => !readAt) && <MarkAllRead />}
-      <ul className="mt-4 divide-y">
-        {items.map((item) => (
-          <li key={item.id}>
-            <UpdateLink
-              id={item.id}
-              href={hrefOf(item)}
-              title={item.title}
-              body={item.body}
-              unread={item.readAt === null}
-              date={formatDate(item.createdAt, language, true)}
-            />
+      <ul className="mt-2 grid items-start gap-4 lg:grid-cols-2">
+        {groupUpdates(items).map((group) => (
+          <li key={group.key}>
+            <UpdateGroup group={group} hrefOf={hrefOf} />
           </li>
         ))}
       </ul>

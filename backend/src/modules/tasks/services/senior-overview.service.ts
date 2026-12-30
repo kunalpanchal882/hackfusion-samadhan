@@ -3,11 +3,12 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
+import { excerptOf } from '../../case-core/excerpt.js';
 import { FINISHED_CASE, OPEN_TASK } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { taskInclude, toTaskView } from '../mappers/task.mapper.js';
 
-/** Contains no complaint text, so it is safe for protected cases too. */
+/** The text is only for `excerptOf`, which leaves out protected cases. */
 const caseSelect = {
   id: true,
   reference: true,
@@ -17,6 +18,12 @@ const caseSelect = {
   dueAt: true,
   escalationDueAt: true,
   attentionReason: true,
+  taluka: true,
+  locality: true,
+  priority: true,
+  description: true,
+  sensitive: true,
+  identityHiding: true,
 } satisfies Prisma.GrievanceSelect;
 
 @Injectable()
@@ -39,10 +46,12 @@ export class SeniorOverviewService {
         this.openCases(
           { escalationLevel: 'SENIOR_OFFICER' },
           { escalationDueAt: 'asc' },
+          now,
         ),
         this.openCases(
           { attentionFlaggedAt: { not: null } },
           { attentionFlaggedAt: 'asc' },
+          now,
         ),
         this.workload(now),
       ]);
@@ -58,6 +67,7 @@ export class SeniorOverviewService {
   private async openCases(
     where: Prisma.GrievanceWhereInput,
     orderBy: Prisma.GrievanceOrderByWithRelationInput,
+    now: Date,
   ): Promise<EscalatedCase[]> {
     const items = await this.prisma.grievance.findMany({
       where: {
@@ -70,7 +80,16 @@ export class SeniorOverviewService {
       take: 100,
     });
     return items.map((item) => ({
-      ...item,
+      id: item.id,
+      reference: item.reference,
+      categoryId: item.categoryId,
+      departmentId: item.departmentId,
+      attentionReason: item.attentionReason,
+      excerpt: excerptOf(item),
+      taluka: item.taluka,
+      locality: item.locality,
+      priority: item.priority,
+      overdue: isPast(item.escalationDueAt ?? item.dueAt, now),
       submittedAt: item.submittedAt?.toISOString() ?? null,
       dueAt: item.dueAt?.toISOString() ?? null,
       escalationDueAt: item.escalationDueAt?.toISOString() ?? null,
@@ -103,3 +122,5 @@ export class SeniorOverviewService {
     }));
   }
 }
+
+const isPast = (dueAt: Date | null, now: Date) => dueAt !== null && dueAt < now;

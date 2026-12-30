@@ -114,12 +114,15 @@ Use a spare number. Set `WHATSAPP_DRIVER=baileys`, restart, then link it under O
 - [ ] A restart of the backend reconnects without a new scan
 - [ ] A complaint in English, Hindi and Marathi, from first message to reference number
 - [ ] A photo, a PDF and a voice note from Android and iPhone
-- [ ] Start on the website, press “Continue on WhatsApp”, finish there
-- [ ] Someone who never signed in opens the private link on the same phone
+- [ ] Someone new writes a complaint. They are asked for their name, get a code by SMS, write it in the chat, and the complaint goes on.
+- [ ] The same number then opens the same complaints on the website
+- [ ] A wrong code, an old code and NEW each give a clear answer
+- [ ] WhatsApp hides the number of some people. They are asked to write it.
+- [ ] Every update arrives in the citizen's language: sent, checked, started, another department added or finished, new officer, new date, passed higher, fixed, closed
 - [ ] Accept one resolution and dispute another by replying to the message
 - [ ] STOP ends updates. START brings them back.
 - [ ] Unlink the device on the phone. The admin gets a message.
-- [ ] Read the Hindi and Marathi texts in `backend/src/constants/whatsapp-messages.ts` with a native speaker
+- [ ] Read the Hindi and Marathi texts in [language-review.md](language-review.md), section 5, with a native speaker
 
 ## 9d. Phone calls
 
@@ -132,8 +135,13 @@ Follow the steps for `VAPI_WEBHOOK_SECRET` in `backend/.env.example`. Calls cost
 - [ ] The caller interrupts the summary, then has to hear it again before sending
 - [ ] Press 4, answer on WhatsApp and finish the same complaint there
 - [ ] The Vapi dashboard shows no recording and no transcript, and the typed code is nowhere
-- [ ] A hidden number is told that the complaint cannot be sent
-- [ ] Read the Hindi and Marathi texts in `backend/src/constants/phone-messages.ts` with a native speaker
+- [ ] A caller with a hidden number types a mobile number, gets the code there and can send the complaint
+- [ ] Read the Hindi and Marathi texts in [language-review.md](language-review.md), section 4, with a native speaker
+
+## 9e. Email template
+
+- [ ] Paste [emailjs-template.html](emailjs-template.html) into EmailJS and send an update, a sign-up confirmation and a staff invite
+- [ ] It looks right in Gmail on a phone, in dark mode, and in Outlook, in all three languages
 
 ## 10. Screens
 
@@ -145,6 +153,8 @@ All five roles were checked in Edge against a test database. Still to check:
 - [ ] Linking duplicate reports, and a hotspot with cases
 - [ ] A rejected policy import
 - [ ] A transfer that was stopped between departments
+- [ ] A list, a case and the updates page with 100 or more items
+- [ ] Ask one real citizen and one real officer to do a task without help. Note where they stop.
 - [ ] A real phone, in sunlight and on a slow connection
 
 ## 11. Language review

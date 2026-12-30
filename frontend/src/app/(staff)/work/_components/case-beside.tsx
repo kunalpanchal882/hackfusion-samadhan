@@ -1,7 +1,7 @@
 import { MousePointerClickIcon } from "lucide-react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyPanel } from "@/components/empty-panel";
+import { TextLink } from "@/components/text-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CaseHeader } from "@/features/cases/components/case-header";
 import { getCase } from "@/features/cases/queries";
@@ -44,14 +44,9 @@ async function OpenCase({
     <div className="grid grid-cols-1 gap-8">
       <div>
         <CaseHeader item={item} forStaff />
-        <Link
-          href={`/work/cases/${id}`}
-          className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
-        >
-          {text.staff.today.fullPage}
-        </Link>
+        <TextLink href={`/work/cases/${id}`}>{text.staff.today.fullPage}</TextLink>
       </div>
-      <CaseDesk item={item} viewer={viewer} tasksDone={allRequiredComplete} />
+      <CaseDesk item={item} viewer={viewer} tasks={tasks} tasksDone={allRequiredComplete} />
       <StaffCase item={item} tasks={tasks} viewer={viewer} />
     </div>
   );

@@ -10,10 +10,13 @@ export async function CaseHeader({
   item,
   justSent = false,
   forStaff = false,
+  titled = forStaff,
 }: {
   item: CaseDetail;
   justSent?: boolean;
   forStaff?: boolean;
+  /** False on a page that already names the case. */
+  titled?: boolean;
 }) {
   const { text, language } = await getText();
   return (
@@ -29,7 +32,7 @@ export async function CaseHeader({
           </div>
         </div>
       )}
-      {forStaff && (
+      {titled && (
         <div>
           <h2 className="text-2xl font-medium">
             {item.category

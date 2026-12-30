@@ -25,7 +25,11 @@ export interface DuplicateMatch {
   sourceId: string;
   candidateId: string;
   score: number;
-  reason: string;
+  /** From 0 to 1: how much the two texts mean the same. */
+  likeness: number;
+  /** False when nobody can tell from the names. Other places are never matched. */
+  samePlace: boolean;
+  hoursApart: number;
   reports: [MatchedReport, MatchedReport];
 }
 
@@ -196,6 +200,10 @@ export interface AuditEntry {
   action: string;
   entityType: string;
   entityId: string;
+  /** The complaint number, when the entry is about a case. */
+  reference: string | null;
+  /** The account that was changed, when the entry is about one. */
+  person: string | null;
   summary: string;
 }
 
@@ -222,11 +230,24 @@ export interface AgentRunItem {
   }[];
 }
 
+export type IntegrationName =
+  | "SMS"
+  | "Email"
+  | "WhatsApp"
+  | "Phone calls"
+  | "Assistant"
+  | "Live voice"
+  | "Similar case search"
+  | "Tracing";
+
 export interface IntegrationStatus {
-  name: string;
+  /** A fixed key. The screen shows it in the reader's language. */
+  name: IntegrationName;
   /** "live" can reach the real service, "mock" only logs, "off" has no setup. */
   mode: "live" | "mock" | "off";
   detail: string | null;
+  /** Messages that could not be delivered. */
+  failed: number;
 }
 
 export interface ClockState {

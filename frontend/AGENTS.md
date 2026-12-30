@@ -56,11 +56,16 @@ src/
 
 - Airbnb is our reference for how a screen helps people, **not** for how it looks. Keep: one clear action per screen, plain words, a little at a time, saved as you go, and at every doubt who has it, by when, and what happens next. Leave out: search pills, photo grids, and empty space for its own sake.
 - One frame for everyone (`AppShell`): the menu in a white pill on top, a blue panel with a side menu for the role, and the page on pale sheets that scroll by themselves. A phone has a bottom bar instead of the side menu.
-- Pages use `PageFrame` (one sheet, plus an optional `aside`), or `PlainFrame` with `SplitView` for a list beside its open item. They never set their own width, background or title style.
+- Pages use `PageFrame` (one sheet, plus an optional `aside`), or `PlainFrame` with `SplitView` for a list beside its open item. They never set their own width, background or title style. A page scrolls as one area. Never put a scrolling box inside it.
 - Layers from back to front: `bg-frame`, `bg-panel`, `bg-sheet`, cards (`bg-card shadow-soft`, no border). `bg-glow` only where someone writes.
 - One accent, blue: `primary` for the main action, `brand` and `brand-tint` for progress and highlights. `ink` marks the open place in the top menu. Buttons are fully round.
 - Red (`destructive`) only means late, wrong or cannot be undone. Unread counts and selected items are blue.
 - A citizen's complaint always shows the progress tracker, the next step in one sentence, and the deadline.
+- A case says first what to do now: the next step or the needed tasks with their button, then facts, then history. One filled button per step, and quiet ones for the rest.
+- Updates are grouped by complaint, newest first, and a repeated reminder shows once.
+- Filters apply when they are chosen, without a second button, and live in the address.
+- Below ten cases show counts ("2 of 2"), not a percentage.
+- Ask before anything that stops a person from working or a citizen from getting messages.
 - Staff lists sort into overdue, due today and later. The API decides which (`overdue`, `dueToday`), because it knows the demo clock. A wide screen opens the case beside the list.
 - Complaint text never goes in an address: keep it in memory between pages.
 - Light and dark use the same shadcn token names. Every colour in `globals.css` has a value under `:root` and under `.dark`. Pair a surface with its own text colour (`bg-primary text-primary-foreground`), never `text-white` or `bg-white`, because a dark theme button is light. `dark:` classes belong in `components/ui` only.

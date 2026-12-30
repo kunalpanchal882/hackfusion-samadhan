@@ -69,6 +69,11 @@
   --radius-3xl: 2rem;
   --radius-4xl: 2rem;
   /* Titles stay modest. Only the rating number is loud. */
+  /* Notes and labels stay easy to read, also for older eyes. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
   --text-2xl: 1.375rem;
   --text-2xl--line-height: 1.75rem;
   --text-3xl: 1.75rem;
@@ -100,7 +105,7 @@
   --secondary: #e6edf9;
   --secondary-foreground: #1d2433;
   --muted: #edf2fb;
-  --muted-foreground: #525d74;
+  --muted-foreground: #434d63;
   --accent: #e6edf9;
   --accent-foreground: #1d2433;
   /* Only for late work, errors and actions that cannot be undone. */
@@ -163,7 +168,7 @@
   --secondary: #2a3750;
   --secondary-foreground: #e8edf7;
   --muted: #253046;
-  --muted-foreground: #a9b4ca;
+  --muted-foreground: #bcc6d9;
   --accent: #2d3b56;
   --accent-foreground: #e8edf7;
   --destructive: #ff9d94;

@@ -38,6 +38,8 @@ export type UpdateStaffInput = z.input<typeof updateStaffSchema>;
 export const listUsersSchema = z.object({
   role: userRoleSchema.optional(),
   departmentId: z.string().optional(),
+  /** Part of a name or an email address. */
+  search: z.string().trim().max(80).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });

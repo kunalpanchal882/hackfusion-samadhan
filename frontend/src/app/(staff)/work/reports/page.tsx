@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
-import { Button } from "@/components/ui/button";
 import { WorkloadTable } from "@/components/workload-table";
-import { REPORT_ROLES, requireStaff } from "@/features/auth/queries";
+import { requireStaff, STAFF_ROLES } from "@/features/auth/queries";
 import { DateRange } from "@/features/insights/components/date-range";
+import { NoReports } from "@/features/insights/components/no-reports";
 import { PerformanceSummary } from "@/features/insights/components/performance-summary";
 import { PerformanceTable } from "@/features/insights/components/performance-table";
 import { getPerformance, getWorkload, toRange } from "@/features/insights/queries";
@@ -23,24 +22,28 @@ export default function ReportsPage(props: PageProps<"/work/reports">) {
 }
 
 async function Reports({ searchParams }: PageProps<"/work/reports">) {
-  await requireStaff("/work/reports", REPORT_ROLES);
-  const range = toRange(await searchParams);
-  const [{ text }, report, workload] = await Promise.all([
-    getText(),
-    getPerformance(range),
-    getWorkload(),
-  ]);
+  const { role } = await requireStaff("/work/reports", STAFF_ROLES);
+  const { text } = await getText();
   const { reports } = text.staff;
+  if (role === "OFFICER") {
+    return (
+      <PageFrame title={text.staff.nav.reports}>
+        <NoReports />
+      </PageFrame>
+    );
+  }
+  const range = toRange(await searchParams);
+  const [report, workload] = await Promise.all([getPerformance(range), getWorkload()]);
   return (
-    <PageFrame title={reports.title} className="grid grid-cols-1 gap-12" actions={<Form
-          action="/work/reports"
-          className="grid grid-cols-2 items-end gap-4 sm:grid-cols-[1fr_1fr_auto]"
-        >
+    <PageFrame
+      title={reports.title}
+      className="grid grid-cols-1 gap-12"
+      actions={
+        <div className="grid w-full grid-cols-2 gap-4 sm:w-96">
           <DateRange {...range} />
-          <Button type="submit" variant="outline" size="lg" className="max-sm:col-span-2">
-            {reports.apply}
-          </Button>
-        </Form>}>
+        </div>
+      }
+    >
       <PerformanceSummary total={report.total} />
       <PerformanceTable title={reports.byDepartment} rows={report.byDepartment} />
       <PerformanceTable title={reports.byCategory} rows={report.byCategory} />

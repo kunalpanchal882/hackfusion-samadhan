@@ -36,11 +36,21 @@ export class UsersService {
   async list({
     role,
     departmentId,
+    search,
     cursor,
     limit,
   }: ListUsersQuery): Promise<Page<User>> {
     const users = await this.prisma.user.findMany({
-      where: { role, departmentId },
+      where: {
+        role,
+        departmentId,
+        ...(search && {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { email: { contains: search, mode: 'insensitive' } },
+          ],
+        }),
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(cursor && { cursor: { id: cursor }, skip: 1 }),

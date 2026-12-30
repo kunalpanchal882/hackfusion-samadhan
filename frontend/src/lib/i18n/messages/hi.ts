@@ -1,4 +1,5 @@
 import type { Text } from "./en";
+import { casesHi } from "./cases-hi";
 import { staffHi } from "./staff-hi";
 
 export const hi: Text = {
@@ -17,7 +18,6 @@ export const hi: Text = {
   nav: {
     menu: "खाता मेन्यू",
     home: "होम",
-    report: "शिकायत करें",
     complaints: "शिकायतें",
     updates: "सूचनाएँ",
     profile: "प्रोफ़ाइल",
@@ -48,6 +48,7 @@ export const hi: Text = {
     notFound: "हो सकता है यह हट गया हो या किसी दूसरे खाते का हो।",
   },
   home: {
+    waiting: "आपके जवाब का इंतज़ार",
     ask: "आप क्या बताना चाहते हैं?",
     assistant: "समाधान सहायक",
     languages: "हिंदी, मराठी और अंग्रेज़ी में जवाब",
@@ -77,6 +78,12 @@ export const hi: Text = {
     ration: { label: "राशन दुकान", starter: "राशन दुकान से जुड़ी समस्या है: " },
   },
   signIn: {
+    first: "देखने के लिए साइन इन करें",
+    why: {
+      complaints: "आपकी शिकायतें और उनकी प्रगति यहाँ दिखती है। ये आपके मोबाइल नंबर से जुड़ी हैं, इसलिए पहले हम जाँचते हैं कि यह आप ही हैं।",
+      updates: "आपकी शिकायतों की नई जानकारी यहाँ दिखती है। यह आपके मोबाइल नंबर से जुड़ी है, इसलिए पहले हम जाँचते हैं कि यह आप ही हैं।",
+      profile: "आपका नाम और आपसे संपर्क के तरीक़े यहाँ रहते हैं। पहले हम जाँचते हैं कि यह आप ही हैं।",
+    },
     title: "साइन इन करें",
     intro: "हम आपको SMS से एक कोड भेजेंगे। पासवर्ड की ज़रूरत नहीं।",
     phone: "मोबाइल नंबर",
@@ -119,6 +126,7 @@ export const hi: Text = {
     nextMonth: "अगला महीना",
   },
   voice: {
+    short: "बातचीत",
     start: "सहायक से बात करें",
     title: "बोलकर बातचीत",
     hint: "बताइए क्या समस्या है और कहाँ है। विवरण अपने आप भरते जाएँगे।",
@@ -171,62 +179,7 @@ export const hi: Text = {
     whatsapp: "WhatsApp पर जारी रखें",
     whatsappSent: "हमने आपको WhatsApp पर संदेश भेजा है। इस शिकायत को आगे बढ़ाने के लिए उसका उत्तर दें।",
   },
-  cases: {
-    steps: { sent: "भेजी गई", department: "विभाग", work: "काम", confirm: "आपकी पुष्टि" },
-    theDepartment: "विभाग",
-    update: "नई जानकारी",
-    next: {
-      DRAFT: "यह शिकायत पूरी करके भेजें।",
-      SUBMITTED: "हम सही विभाग चुन रहे हैं।",
-      HUMAN_REVIEW: "काम शुरू होने से पहले एक व्यक्ति इसे जाँच रहा है।",
-      ASSIGNED: "शिकायत {department} के पास है। काम जल्द शुरू होगा।",
-      IN_PROGRESS: "{department} की ओर से काम चल रहा है।",
-      RESOLVED: "{department} के अनुसार काम पूरा हो गया है। कृपया देखकर बताएँ।",
-      REOPENED: "आपने बताया कि काम ठीक नहीं हुआ। {department} को फिर से देखना होगा।",
-      CLOSED: "यह शिकायत पूरी हो चुकी है।",
-      CANCELLED: "यह शिकायत रद्द कर दी गई।",
-    },
-    late: "इसमें देरी हुई है, इसलिए अब इसकी ज़िम्मेदारी वरिष्ठ अधिकारी के पास है।",
-    title: "आपकी शिकायतें",
-    filters: {
-      all: "सभी",
-      open: "चालू",
-      resolved: "पुष्टि बाक़ी",
-      closed: "बंद",
-      drafts: "ड्राफ़्ट",
-    },
-    emptyTitle: "अभी यहाँ कुछ नहीं है",
-    empty: "आपकी भेजी शिकायतें और उनकी प्रगति यहाँ दिखेगी।",
-    untitled: "नई शिकायत",
-    dueBy: "{date} तक पूरा होना है",
-    overdue: "{date} से देरी",
-    sentOn: "{date} को भेजी",
-    reference: "शिकायत नंबर",
-    sentTitle: "आपकी शिकायत भेज दी गई है",
-    sentText: "यह नंबर संभालकर रखें: {reference}। हम हर क़दम की जानकारी देंगे।",
-    department: "विभाग",
-    location: "जगह",
-    description: "आपने क्या बताया",
-    answers: "आपके जवाब",
-    photos: "फ़ोटो और फ़ाइलें",
-    progress: "प्रगति",
-    escalated: "वरिष्ठ स्तर पर भेजी गई",
-    questionsTitle: "विभाग को कुछ और जानकारी चाहिए",
-    questionsText: "आपकी शिकायत दर्ज हो चुकी है। इन जवाबों से काम जल्दी होगा।",
-    sendAnswers: "जवाब भेजें",
-    resolvedTitle: "क्या समस्या ठीक हो गई?",
-    resolvedText: "विभाग के अनुसार काम पूरा हो गया है। कृपया मौक़े पर देख लें।",
-    confirm: "हाँ, ठीक हो गई",
-    dispute: "नहीं, अभी नहीं",
-    feedback: "अब भी क्या ठीक नहीं है?",
-    sendDispute: "शिकायत फिर खोलें",
-    photoOf: {
-      COMPLAINT: "आपकी भेजी फ़ोटो",
-      EVIDENCE: "आपकी भेजी फ़ोटो",
-      BEFORE_RESOLUTION: "काम से पहले",
-      AFTER_RESOLUTION: "काम के बाद",
-    },
-  },
+  cases: casesHi,
   status: {
     DRAFT: "अभी नहीं भेजी",
     SUBMITTED: "भेज दी गई",
@@ -239,6 +192,8 @@ export const hi: Text = {
     CANCELLED: "रद्द",
   },
   updates: {
+    earlier: "पहले की सूचनाएँ ({count})",
+    general: "दूसरी सूचनाएँ",
     title: "सूचनाएँ",
     markAll: "सभी को पढ़ा हुआ मानें",
     emptyTitle: "अभी कोई सूचना नहीं",

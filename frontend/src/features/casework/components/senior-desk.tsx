@@ -11,11 +11,17 @@ import { getText } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getSeniorOverview } from "../queries";
 import type { Viewer } from "../task-access";
-import { RaisedCases } from "./raised-cases";
+import { DecideNow } from "./decide-now";
 import { TaskGrid } from "./task-grid";
 
 /** Decisions only a senior officer can make, then the state of every department. */
-export async function SeniorDesk({ viewer }: { viewer: Viewer }) {
+export async function SeniorDesk({
+  viewer,
+  openCase,
+}: {
+  viewer: Viewer;
+  openCase?: string;
+}) {
   const [{ text, language }, overview] = await Promise.all([getText(), getSeniorOverview()]);
   const { today, admin } = text.staff;
   const busy = overview.departments
@@ -32,8 +38,10 @@ export async function SeniorDesk({ viewer }: { viewer: Viewer }) {
           <TaskGrid tasks={overview.stoppedTransfers} viewer={viewer} />
         </section>
       )}
-      <RaisedCases title={today.attention} items={overview.needsIntervention} />
-      <RaisedCases title={today.escalated} items={overview.escalatedCases} />
+      <DecideNow
+        cases={[...overview.escalatedCases, ...overview.needsIntervention]}
+        openCase={openCase}
+      />
       {busy.length > 0 && (
         <section className="grid grid-cols-1 gap-3">
           <h2 className="text-xl font-medium">{today.departments}</h2>

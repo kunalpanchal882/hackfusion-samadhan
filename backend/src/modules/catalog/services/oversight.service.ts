@@ -38,12 +38,16 @@ export class OversightService {
   }: z.output<typeof listAuditSchema>): Promise<Page<AuditEntry>> {
     const items = await this.prisma.auditLog.findMany({
       where: { action, grievanceId },
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: {
+        user: { select: { id: true, name: true, role: true } },
+        grievance: { select: { reference: true } },
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     });
     const page = items.slice(0, limit);
+    const people = await this.staffNames(page);
     return {
       items: page.map((item) => ({
         id: item.id,
@@ -54,10 +58,27 @@ export class OversightService {
         action: item.action,
         entityType: item.entityType,
         entityId: item.entityId,
+        reference: item.grievance?.reference ?? null,
+        person: people.get(item.entityId) ?? null,
         summary: item.summary,
       })),
       nextCursor: items.length > limit ? page[page.length - 1].id : null,
     };
+  }
+
+  /** Names of the accounts that entries are about. Citizens stay out of it. */
+  private async staffNames(
+    entries: { entityType: string; entityId: string }[],
+  ): Promise<Map<string, string | null>> {
+    const ids = entries
+      .filter(({ entityType }) => entityType === 'User')
+      .map(({ entityId }) => entityId);
+    if (ids.length === 0) return new Map();
+    const staff = await this.prisma.user.findMany({
+      where: { id: { in: ids }, role: { not: 'CITIZEN' } },
+      select: { id: true, name: true },
+    });
+    return new Map(staff.map(({ id, name }) => [id, name]));
   }
 
   async agentRuns({
@@ -110,52 +131,58 @@ export class OversightService {
         _count: true,
       }),
     ]);
-    const failures = (channel: string) => {
-      const count = failed.find((f) => f.channel === channel)?._count ?? 0;
-      return count > 0 ? `${count} failed messages` : null;
-    };
+    const failures = (channel: string) =>
+      failed.find((f) => f.channel === channel)?._count ?? 0;
     const setUp = (ready: unknown) =>
       (ready ? 'live' : 'off') as 'live' | 'off';
     return [
       {
         name: 'SMS',
         mode: env.SMS_DRIVER === 'mock' ? 'mock' : 'live',
-        detail: failures('SMS'),
+        detail: null,
+        failed: failures('SMS'),
       },
       {
         name: 'Email',
         mode: env.EMAIL_DRIVER === 'mock' ? 'mock' : 'live',
-        detail: failures('EMAIL'),
+        detail: null,
+        failed: failures('EMAIL'),
       },
       {
         name: 'WhatsApp',
         mode: whatsappMode(this.whatsapp.status().state),
-        detail: failures('WHATSAPP'),
+        detail: null,
+        failed: failures('WHATSAPP'),
       },
       {
         name: 'Phone calls',
         mode: setUp(env.VAPI_WEBHOOK_SECRET),
         detail: null,
+        failed: 0,
       },
       {
         name: 'Assistant',
         mode: setUp(this.models.language('main')),
         detail: `${env.AGENT_PROVIDER}, ${env.AGENT_MODEL}`,
+        failed: 0,
       },
       {
         name: 'Live voice',
         mode: setUp(this.voice.available),
         detail: env.LIVE_MODEL,
+        failed: 0,
       },
       {
         name: 'Similar case search',
         mode: setUp(this.models.embedding()),
         detail: `${prepared} of ${past} past cases prepared`,
+        failed: 0,
       },
       {
         name: 'Tracing',
         mode: setUp(env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY),
         detail: null,
+        failed: 0,
       },
     ];
   }

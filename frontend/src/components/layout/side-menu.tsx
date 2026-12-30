@@ -34,7 +34,7 @@ export function SideMenu({
         </button>
       </div>
       {/* Stays mounted, so its links keep their state. */}
-      <div className={cn("min-h-0 flex-1 overflow-y-auto", !open && "hidden")}>{children}</div>
+      <div className={cn("relative min-h-0 flex-1 overflow-y-auto", !open && "hidden")}>{children}</div>
       <div className={cn(!open && "hidden")}>{footer}</div>
     </div>
   );

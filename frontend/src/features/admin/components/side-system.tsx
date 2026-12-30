@@ -12,7 +12,7 @@ export async function SideSystem() {
       {items.map(({ name, mode }) => (
         <li key={name} className="flex min-h-9 items-center gap-3 px-3">
           <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", DOTS[mode])} />
-          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <span className="min-w-0 flex-1 truncate">{text.staff.admin.services[name]}</span>
           <span className="text-xs text-muted-foreground">{text.staff.admin.modes[mode]}</span>
         </li>
       ))}

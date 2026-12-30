@@ -12,7 +12,7 @@ export function MarkAllRead() {
   const router = useRouter();
   const { run, pending, error } = useAction();
   return (
-    <div className="mt-4 grid justify-items-start gap-2">
+    <div className=" grid justify-items-start gap-2">
       <Button
         variant="outline"
         disabled={pending}

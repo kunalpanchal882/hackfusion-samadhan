@@ -24,8 +24,18 @@ async function Home() {
       note={text.home.languages}
       glow
       className="flex min-h-full flex-col"
-      // Someone who already reported something comes back to see how it is going.
-      aside={user ? <OpenCases otherwise={<HowItWorks />} /> : <HowItWorks />}
+      aside={
+        <div className="grid gap-8">
+          {user && <OpenCases title={text.home.waiting} filter="resolved" />}
+          {/* The side menu lists them on wide screens. */}
+          {user && (
+            <div className="lg:hidden">
+              <OpenCases title={text.home.recent} filter="open" />
+            </div>
+          )}
+          <HowItWorks />
+        </div>
+      }
     >
       <NewReport topics={<Topics />} />
     </PageFrame>

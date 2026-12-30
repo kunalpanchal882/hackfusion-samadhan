@@ -26,6 +26,7 @@ export function FileDrop({
   const { text } = useText();
   return (
     <label
+      title={compact ? label : undefined}
       className={cn(
         "flex cursor-pointer items-center justify-center gap-2 px-4 text-center text-sm font-medium transition-colors duration-200 has-disabled:cursor-wait has-focus-visible:ring-2 has-focus-visible:ring-ring",
         compact

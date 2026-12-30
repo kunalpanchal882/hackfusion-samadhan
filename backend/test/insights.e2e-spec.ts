@@ -1,6 +1,7 @@
 import type {
   AuditEntry,
   CategorySettings,
+  DuplicateMatch,
   Hotspot,
   HotspotCheck,
   Incident,
@@ -126,7 +127,12 @@ describe('Incidents, hotspots and insights (e2e)', () => {
       const first = await match(ids[0], ids[1]);
       const second = await match(ids[1], ids[2]);
       expect(await read(other, '/duplicate-matches')).toEqual([]);
-      const listed = JSON.stringify(await read(water, '/duplicate-matches'));
+      const matches = await read<DuplicateMatch[]>(water, '/duplicate-matches');
+      expect(matches[0]).toMatchObject({
+        likeness: expect.any(Number) as number,
+        samePlace: true,
+      });
+      const listed = JSON.stringify(matches);
       expect(listed).toContain('[number removed]');
       expect(listed).not.toContain('9876543210');
       await post(other, '/duplicate-matches/confirm', first).expect(404);
@@ -361,7 +367,12 @@ describe('Incidents, hotspots and insights (e2e)', () => {
         admin,
         '/admin/integrations',
       );
-      expect(list).toContainEqual({ name: 'SMS', mode: 'mock', detail: null });
+      expect(list).toContainEqual({
+        name: 'SMS',
+        mode: 'mock',
+        detail: null,
+        failed: 0,
+      });
       expect(list).toContainEqual(
         expect.objectContaining({ name: 'Assistant', mode: 'off' }) as unknown,
       );

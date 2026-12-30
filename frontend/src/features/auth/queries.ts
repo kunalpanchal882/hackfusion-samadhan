@@ -14,13 +14,6 @@ export async function getVisitor(): Promise<User | null> {
   return user;
 }
 
-/** For pages that need a citizen's account. Comes back to `path` after sign-in. */
-export async function requireCitizen(path: string): Promise<User> {
-  const user = await getVisitor();
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(path)}`);
-  return user;
-}
-
 export type StaffUser = User & { role: StaffRole };
 
 const isStaff = (user: User): user is StaffUser => user.role !== "CITIZEN";
@@ -37,5 +30,4 @@ export async function requireStaff(
 }
 
 export const CASE_ROLES = ["OFFICER", "SUPERVISOR", "SENIOR_OFFICER"] as const;
-export const REPORT_ROLES = ["SUPERVISOR", "SENIOR_OFFICER", "ADMIN"] as const;
 export const STAFF_ROLES = [...CASE_ROLES, "ADMIN"] as const;

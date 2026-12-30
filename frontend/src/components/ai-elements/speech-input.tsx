@@ -327,7 +327,8 @@ export const SpeechInput = ({
         {isProcessing && <Spinner />}
         {!isProcessing && isListening && <SquareIcon className="size-4" />}
         {!(isProcessing || isListening) && <MicIcon className="size-5" />}
-        <span className="sr-only">{isListening ? stopLabel : label}</span>
+        {/* Visible: people did not recognise the microphone alone. */}
+        <span>{isListening ? stopLabel : label}</span>
       </Button>
     </div>
   );

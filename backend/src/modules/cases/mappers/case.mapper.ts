@@ -81,6 +81,8 @@ export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
     dueAt: item.dueAt?.toISOString() ?? null,
     // The promise to the citizen. Raising a case does not make it any less late.
     ...dueState(isFinished(item.status) ? null : item.dueAt, now),
+    escalationLevel: item.escalationLevel,
+    escalationDueAt: item.escalationDueAt?.toISOString() ?? null,
   };
 }
 
@@ -137,8 +139,6 @@ export function toDetail(
       item.status === 'DRAFT'
         ? Boolean(policy?.category.sensitive || policy?.category.identityHiding)
         : identityProtected,
-    escalationLevel: item.escalationLevel,
-    escalationDueAt: item.escalationDueAt?.toISOString() ?? null,
     departments: toDepartments(item.tasks),
     resolution: resolution
       ? {

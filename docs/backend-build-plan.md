@@ -191,7 +191,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/updates` | Officer | Post a public update |
 | `POST /grievances/:id/resolutions` | Officer | Record a resolution with evidence |
 | `GET /grievances/:id/ai-review` | Staff | Summary, similar cases, suggested tasks, policy reason |
-| `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Staff | Body carries both grievance IDs |
+| `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Staff | Body carries both grievance IDs. A match gives its likeness, same place or not, and the hours between, so that the screen can say why in any language. |
 | `GET /incidents`, `GET /incidents/:id`, `DELETE /incidents/:id/reports/:grievanceId` | Staff | Grouped reports, and undoing a wrong grouping |
 | `GET /hotspots`, `GET /hotspots/check` | Staff | Recurring problems, and why one place is or is not recurring |
 | `POST /hotspots/scan` | Senior officer, admin | Search now. It also runs every night. |
@@ -205,10 +205,10 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 
 | Method and path | Purpose |
 |---|---|
-| `/admin/users`, `/admin/departments`, `/admin/categories`, `/admin/templates` | List, create, update, disable |
+| `/admin/users`, `/admin/departments`, `/admin/categories`, `/admin/templates` | List, create, update, disable. `GET /admin/users?search=` finds a name or email. |
 | `GET /admin/deliveries`, `POST /admin/deliveries/:id/retry` | Failed notifications |
-| `GET /admin/audit`, `GET /admin/agent-runs` | Oversight |
-| `GET /admin/integrations` | Health of each outside service |
+| `GET /admin/audit`, `GET /admin/agent-runs` | Oversight. An audit entry names the complaint and the person. |
+| `GET /admin/integrations` | Health of each outside service, and how many messages failed |
 | `GET /admin/whatsapp`, `POST /admin/whatsapp/link`, `DELETE /admin/whatsapp/link` | State, QR code to scan, link and unlink the helpline number |
 | `GET /grievances/:id/evidence-reviews`, `POST /evidence-reviews/:id/decide` | Staff: see the photo check. Supervisor: accept or reject. |
 | `POST /webhooks/vapi` | Vapi: a new call and changes of its state. Needs the shared secret or the token of that call. |

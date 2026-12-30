@@ -25,7 +25,8 @@ export function VoiceButton({
     <SpeechInput
       type="button"
       variant="ghost"
-      size="icon"
+      size="compact"
+      className="px-2.5"
       lang={LANGUAGES[language].locale}
       label={text.common.speak}
       stopLabel={text.common.stopSpeaking}

@@ -2,8 +2,8 @@ import { SearchIcon } from "lucide-react";
 import Form from "next/form";
 import { getText } from "@/lib/i18n/server";
 
-/** Finds a case by the number a caller reads out. */
-export async function FindCase() {
+/** Finds cases by number, place, category or words of the complaint. */
+export async function FindCase({ search }: { search?: string }) {
   const { text } = await getText();
   return (
     <Form
@@ -15,9 +15,11 @@ export async function FindCase() {
         type="search"
         name="search"
         required
-        maxLength={40}
+        maxLength={80}
+        key={search}
+        defaultValue={search}
         aria-label={text.staff.nav.find}
-        placeholder={text.staff.nav.find}
+        placeholder={text.staff.nav.search}
         className="min-h-11 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
       />
     </Form>

@@ -19,6 +19,148 @@ Texts in the app itself are in `frontend/src/lib/i18n/messages` and are not in t
 
 ## 1. Newest messages: please start here
 
+### case.department-added
+
+| | Text | OK or correction |
+|---|---|---|
+| English | **Another department is helping**<br>{{department}} now also works on complaint {{ref}}. Your reference stays the same. | – |
+| Hindi | **एक और विभाग मदद कर रहा है**<br>अब {{department}} भी शिकायत {{ref}} पर काम कर रहा है। आपका संदर्भ क्रमांक वही रहेगा। |   |
+| Marathi | **आणखी एक विभाग मदत करत आहे**<br>आता {{department}} देखील तक्रार {{ref}} वर काम करत आहे. तुमचा संदर्भ क्रमांक तोच राहील. |   |
+
+### case.department-finished
+
+| | Text | OK or correction |
+|---|---|---|
+| English | **One department finished its part**<br>{{department}} finished its part of complaint {{ref}}. | – |
+| Hindi | **एक विभाग ने अपना काम पूरा किया**<br>{{department}} ने शिकायत {{ref}} में अपना काम पूरा कर लिया है। |   |
+| Marathi | **एका विभागाने आपले काम पूर्ण केले**<br>{{department}} ने तक्रार {{ref}} मधील आपले काम पूर्ण केले आहे. |   |
+
+### case.officer-changed
+
+| | Text | OK or correction |
+|---|---|---|
+| English | **A new officer has your complaint**<br>A new officer is now working on complaint {{ref}}. | – |
+| Hindi | **नए अधिकारी को सौंपी गई**<br>अब एक नए अधिकारी शिकायत {{ref}} पर काम कर रहे हैं। |   |
+| Marathi | **नवीन अधिकाऱ्याकडे दिली**<br>आता एक नवीन अधिकारी तक्रार {{ref}} वर काम करत आहेत. |   |
+
+The next ones check the mobile number of someone who writes on WhatsApp for the first time.
+
+### WhatsApp: askName
+
+| | Text | OK or correction |
+|---|---|---|
+| English | 🙏 *Welcome to Samadhan*, the Nanded complaint helpline.<br><br>Before I take a complaint, I check your mobile number. This is needed only once.<br><br>Please write your *full name*. I will then send you a code by SMS. | – |
+| Hindi | 🙏 *समाधान में आपका स्वागत है*, यह नांदेड की शिकायत हेल्पलाइन है।<br><br>शिकायत लेने से पहले मैं आपके मोबाइल नंबर की पुष्टि करता हूँ। यह केवल एक बार करना है।<br><br>कृपया अपना *पूरा नाम* लिखें। फिर मैं SMS से एक कोड भेजूँगा। |   |
+| Marathi | 🙏 *समाधानमध्ये स्वागत आहे*, ही नांदेडची तक्रार हेल्पलाइन आहे.<br><br>तक्रार घेण्यापूर्वी मी तुमच्या मोबाइल नंबरची पडताळणी करतो. हे फक्त एकदाच करायचे आहे.<br><br>कृपया तुमचे *पूर्ण नाव* लिहा. मग मी SMS ने एक कोड पाठवेन. |   |
+
+### WhatsApp: nameUnclear
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Please write only your name, for example: Sunita Patil. | – |
+| Hindi | कृपया केवल अपना नाम लिखें, जैसे: सुनीता पाटिल। |   |
+| Marathi | कृपया फक्त तुमचे नाव लिहा, उदा. सुनीता पाटील. |   |
+
+### WhatsApp: askNumber
+
+| | Text | OK or correction |
+|---|---|---|
+| English | WhatsApp does not show me your number. Please write your *10 digit mobile number*. I will send the code there by SMS. | – |
+| Hindi | WhatsApp मुझे आपका नंबर नहीं दिखाता। कृपया अपना *10 अंकों का मोबाइल नंबर* लिखें। कोड उसी पर SMS से भेजूँगा। |   |
+| Marathi | WhatsApp मला तुमचा नंबर दाखवत नाही. कृपया तुमचा *10 अंकी मोबाइल नंबर* लिहा. कोड त्यावर SMS ने पाठवेन. |   |
+
+### WhatsApp: numberUnclear
+
+| | Text | OK or correction |
+|---|---|---|
+| English | That is not a mobile number I can use. Please write the 10 digits, for example: 9876543210. | – |
+| Hindi | यह मोबाइल नंबर सही नहीं लगता। कृपया 10 अंक लिखें, जैसे: 9876543210। |   |
+| Marathi | हा मोबाइल नंबर बरोबर वाटत नाही. कृपया 10 अंक लिहा, उदा. 9876543210. |   |
+
+### WhatsApp: codeSent
+
+| | Text | OK or correction |
+|---|---|---|
+| English | 📩 I sent a *6 digit code* by SMS to the number ending in {{end}}. Please write it here. It works for 5 minutes.<br><br>Write *NEW* to get another code. | – |
+| Hindi | 📩 {{end}} पर समाप्त होने वाले नंबर पर SMS से *6 अंकों का कोड* भेजा है। कृपया उसे यहाँ लिखें। यह 5 मिनट तक चलेगा।<br><br>दूसरा कोड पाने के लिए *NEW* लिखें। |   |
+| Marathi | 📩 {{end}} ने संपणाऱ्या नंबरवर SMS ने *6 अंकी कोड* पाठवला आहे. कृपया तो इथे लिहा. तो 5 मिनिटे चालेल.<br><br>दुसऱ्या कोडसाठी *NEW* लिहा. |   |
+
+### WhatsApp: codeWrong
+
+| | Text | OK or correction |
+|---|---|---|
+| English | That code is wrong or too old. Please check the SMS and write it again, or write *NEW* to get another code. | – |
+| Hindi | कोड गलत है या पुराना हो गया है। कृपया SMS देखकर फिर से लिखें, या दूसरे कोड के लिए *NEW* लिखें। |   |
+| Marathi | कोड चुकीचा आहे किंवा जुना झाला आहे. कृपया SMS पाहून पुन्हा लिहा, किंवा दुसऱ्या कोडसाठी *NEW* लिहा. |   |
+
+### WhatsApp: codeNotSent
+
+| | Text | OK or correction |
+|---|---|---|
+| English | I cannot send a code now. Please wait a little and write *NEW*. Or sign in on the website with this mobile number, and come back here.<br><br>{{link}} | – |
+| Hindi | अभी कोड नहीं भेज सकता। थोड़ी देर बाद *NEW* लिखें। या इसी मोबाइल नंबर से वेबसाइट पर साइन इन करें और फिर यहाँ लौटें।<br><br>{{link}} |   |
+| Marathi | आत्ता कोड पाठवता येत नाही. थोड्या वेळाने *NEW* लिहा. किंवा याच मोबाइल नंबरने वेबसाइटवर साइन इन करा आणि मग इथे परत या.<br><br>{{link}} |   |
+
+### WhatsApp: verified
+
+| | Text | OK or correction |
+|---|---|---|
+| English | ✅ *Thank you, {{name}}. Your number is checked.*<br><br>You can now send complaints, photos and voice notes here. The same number opens your complaints on the website. | – |
+| Hindi | ✅ *धन्यवाद, {{name}}। आपके नंबर की पुष्टि हो गई।*<br><br>अब आप यहाँ शिकायत, फ़ोटो और वॉइस नोट भेज सकते हैं। इसी नंबर से वेबसाइट पर भी आपकी शिकायतें खुलेंगी। |   |
+| Marathi | ✅ *धन्यवाद, {{name}}. तुमच्या नंबरची पडताळणी झाली.*<br><br>आता तुम्ही इथे तक्रारी, फोटो आणि व्हॉइस नोट पाठवू शकता. याच नंबरने वेबसाइटवरही तुमच्या तक्रारी उघडतील. |   |
+
+### WhatsApp: verifyFirst
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Please finish this check first. Then send the photo or voice note again. | – |
+| Hindi | कृपया पहले यह पुष्टि पूरी करें। फिर फ़ोटो या वॉइस नोट दोबारा भेजें। |   |
+| Marathi | कृपया आधी ही पडताळणी पूर्ण करा. मग फोटो किंवा व्हॉइस नोट पुन्हा पाठवा. |   |
+
+The next ones are spoken to a caller with a hidden number.
+
+### Phone: askNumber
+
+| | Text | OK or correction |
+|---|---|---|
+| English | I cannot see your number. Type your ten digit mobile number on the keypad, so I can send you a code by SMS. To stop, press 0. | – |
+| Hindi | मुझे आपका नंबर दिखाई नहीं दे रहा। अपना दस अंकों का मोबाइल नंबर कीपैड पर दबाइए, ताकि मैं SMS से कोड भेज सकूँ। रोकने के लिए 0 दबाइए। |   |
+| Marathi | मला तुमचा नंबर दिसत नाही. तुमचा दहा अंकी मोबाइल नंबर कीपॅडवर दाबा, म्हणजे मी SMS ने कोड पाठवू शकेन. थांबवण्यासाठी 0 दाबा. |   |
+
+### Phone: numberOnKeypad
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Please type your ten digit mobile number on the keypad. | – |
+| Hindi | कृपया अपना दस अंकों का मोबाइल नंबर कीपैड पर दबाइए। |   |
+| Marathi | कृपया तुमचा दहा अंकी मोबाइल नंबर कीपॅडवर दाबा. |   |
+
+### Phone: numberUnclear
+
+| | Text | OK or correction |
+|---|---|---|
+| English | That is not a mobile number I can use. Please type all ten digits again. | – |
+| Hindi | यह मोबाइल नंबर सही नहीं लगता। कृपया दसों अंक फिर से दबाइए। |   |
+| Marathi | हा मोबाइल नंबर बरोबर वाटत नाही. कृपया सर्व दहा अंक पुन्हा दाबा. |   |
+
+## 2. Other updates to citizens
+
+### case.registered
+
+| | Text | OK or correction |
+|---|---|---|
+| English | **Complaint registered**<br>Complaint {{ref}} is registered with {{department}}. Target date: {{dueDate}}. | – |
+| Hindi | **शिकायत दर्ज हुई**<br>शिकायत {{ref}} {{department}} में दर्ज हो गई है। लक्ष्य तिथि: {{dueDate}}। |   |
+| Marathi | **तक्रार नोंदवली**<br>तक्रार {{ref}} {{department}} कडे नोंदवली आहे. अपेक्षित तारीख: {{dueDate}}. |   |
+
+### case.progress
+
+| | Text | OK or correction |
+|---|---|---|
+| English | **New update**<br>There is a new update on complaint {{ref}}. | – |
+| Hindi | **नई जानकारी**<br>शिकायत {{ref}} पर नई जानकारी है। |   |
+| Marathi | **नवीन माहिती**<br>तक्रार {{ref}} बाबत नवीन माहिती आहे. |   |
+
 ### case.in-review
 
 | | Text | OK or correction |
@@ -74,24 +216,6 @@ Texts in the app itself are in `frontend/src/lib/i18n/messages` and are not in t
 | English | **Your complaint is handled on its own**<br>Complaint {{ref}} is no longer linked to other reports. Your reference stays the same. | – |
 | Hindi | **आपकी शिकायत अलग से देखी जाएगी**<br>शिकायत {{ref}} अब अन्य शिकायतों से जुड़ी नहीं है। आपका संदर्भ क्रमांक वही रहेगा। |   |
 | Marathi | **तुमची तक्रार स्वतंत्रपणे हाताळली जाईल**<br>तक्रार {{ref}} आता इतर तक्रारींशी जोडलेली नाही. तुमचा संदर्भ क्रमांक तोच राहील. |   |
-
-## 2. Other updates to citizens
-
-### case.registered
-
-| | Text | OK or correction |
-|---|---|---|
-| English | **Complaint registered**<br>Complaint {{ref}} is registered with {{department}}. Target date: {{dueDate}}. | – |
-| Hindi | **शिकायत दर्ज हुई**<br>शिकायत {{ref}} {{department}} में दर्ज हो गई है। लक्ष्य तिथि: {{dueDate}}। |   |
-| Marathi | **तक्रार नोंदवली**<br>तक्रार {{ref}} {{department}} कडे नोंदवली आहे. अपेक्षित तारीख: {{dueDate}}. |   |
-
-### case.progress
-
-| | Text | OK or correction |
-|---|---|---|
-| English | **New update**<br>There is a new update on complaint {{ref}}. | – |
-| Hindi | **नई जानकारी**<br>शिकायत {{ref}} पर नई जानकारी है। |   |
-| Marathi | **नवीन माहिती**<br>तक्रार {{ref}} बाबत नवीन माहिती आहे. |   |
 
 ### case.escalated
 
@@ -161,9 +285,9 @@ Texts in the app itself are in `frontend/src/lib/i18n/messages` and are not in t
 
 | | Text | OK or correction |
 |---|---|---|
-| English | **Private update**<br>You have a private update from Samadhan. Sign in to read it. | – |
-| Hindi | **निजी सूचना**<br>समाधान से आपके लिए एक निजी सूचना है। पढ़ने के लिए साइन इन करें। |   |
-| Marathi | **खाजगी सूचना**<br>समाधानकडून तुमच्यासाठी खाजगी सूचना आहे. वाचण्यासाठी साइन इन करा. |   |
+| English | **Private update**<br>You have a private update. Sign in to read it. | – |
+| Hindi | **निजी सूचना**<br>आपके लिए एक निजी सूचना है। पढ़ने के लिए साइन इन करें। |   |
+| Marathi | **खाजगी सूचना**<br>तुमच्यासाठी खाजगी सूचना आहे. वाचण्यासाठी साइन इन करा. |   |
 
 ### Assistant not available
 
@@ -173,7 +297,139 @@ Texts in the app itself are in `frontend/src/lib/i18n/messages` and are not in t
 | Hindi | मैं अभी उत्तर नहीं दे पा रहा हूँ, पर आपका संदेश सुरक्षित है। कृपया थोड़ी देर में फिर प्रयास करें, या शिकायत फ़ॉर्म स्वयं भरें। |   |
 | Marathi | मी आत्ता उत्तर देऊ शकत नाही, पण तुमचा संदेश जतन केला आहे. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा, किंवा तक्रार फॉर्म स्वतः भरा. |   |
 
-## 3. Phone calls
+## 3. Around an update: next step, email and SMS code
+
+One of these sentences follows an update in WhatsApp and email.
+
+### Next step 1
+
+| | Text | OK or correction |
+|---|---|---|
+| English | You do not need to do anything. We tell you when something changes. | – |
+| Hindi | आपको कुछ नहीं करना है। कुछ बदलने पर हम आपको बताएँगे। |   |
+| Marathi | तुम्हाला काहीही करायचे नाही. काही बदलल्यास आम्ही कळवू. |   |
+
+### Next step 2
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Open your complaint to read it. | – |
+| Hindi | पढ़ने के लिए अपनी शिकायत खोलें। |   |
+| Marathi | वाचण्यासाठी तुमची तक्रार उघडा. |   |
+
+### Next step 3
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Open your complaint and answer the questions. It helps the officer start sooner. | – |
+| Hindi | अपनी शिकायत खोलें और प्रश्नों के उत्तर दें। इससे अधिकारी जल्दी काम शुरू कर सकेंगे। |   |
+| Marathi | तुमची तक्रार उघडा आणि प्रश्नांची उत्तरे द्या. त्यामुळे अधिकारी लवकर काम सुरू करू शकतील. |   |
+
+### Next step 4
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Look at the place. Then accept the fix, or say that the problem continues. | – |
+| Hindi | जगह देख लें। फिर काम स्वीकार करें, या बताएँ कि समस्या बनी हुई है। |   |
+| Marathi | ती जागा पाहा. मग काम मान्य करा, किंवा समस्या कायम असल्याचे सांगा. |   |
+
+### Email: sender
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Samadhan | – |
+| Hindi | समाधान |   |
+| Marathi | समाधान |   |
+
+### Email: reference
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Complaint number | – |
+| Hindi | शिकायत क्रमांक |   |
+| Marathi | तक्रार क्रमांक |   |
+
+### Email: status
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Status | – |
+| Hindi | स्थिति |   |
+| Marathi | स्थिती |   |
+
+### Email: department
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Department | – |
+| Hindi | विभाग |   |
+| Marathi | विभाग |   |
+
+### Email: dueDate
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Target date | – |
+| Hindi | लक्ष्य तिथि |   |
+| Marathi | अपेक्षित तारीख |   |
+
+### Email: next
+
+| | Text | OK or correction |
+|---|---|---|
+| English | What happens next | – |
+| Hindi | आगे क्या होगा |   |
+| Marathi | पुढे काय होईल |   |
+
+### Email: openCase
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Open my complaint | – |
+| Hindi | मेरी शिकायत देखें |   |
+| Marathi | माझी तक्रार पहा |   |
+
+### Email: open
+
+| | Text | OK or correction |
+|---|---|---|
+| English | Open Samadhan | – |
+| Hindi | समाधान खोलें |   |
+| Marathi | समाधान उघडा |   |
+
+### Email: whyCitizen
+
+| | Text | OK or correction |
+|---|---|---|
+| English | You get this because you asked for updates by email. You can stop them any time in your Samadhan profile. | – |
+| Hindi | आपने ईमेल पर सूचनाएँ माँगी थीं, इसलिए यह संदेश मिला है। आप इन्हें समाधान प्रोफ़ाइल में कभी भी बंद कर सकते हैं। |   |
+| Marathi | तुम्ही ईमेलवर सूचना मागितल्या होत्या, म्हणून हा संदेश मिळाला आहे. तुम्ही त्या समाधान प्रोफाइलमध्ये कधीही बंद करू शकता. |   |
+
+### Email: whyStaff
+
+| | Text | OK or correction |
+|---|---|---|
+| English | You get this because of your work on Samadhan. | – |
+| Hindi | समाधान पर आपके काम के कारण यह संदेश मिला है। |   |
+| Marathi | समाधानवरील तुमच्या कामामुळे हा संदेश मिळाला आहे. |   |
+
+### Email: confirm the address
+
+| | Text | OK or correction |
+|---|---|---|
+| English | **Confirm your email for Samadhan updates**<br>Confirm your email address to get updates about your complaints here. The link works once and expires in 24 hours.<br>[Confirm my email]<br>If you did not ask for this, ignore this email. | – |
+| Hindi | **समाधान सूचनाओं के लिए अपने ईमेल की पुष्टि करें**<br>अपनी शिकायतों की सूचनाएँ यहाँ पाने के लिए अपने ईमेल की पुष्टि करें। लिंक एक ही बार काम करेगा और 24 घंटे में समाप्त होगा।<br>[मेरे ईमेल की पुष्टि करें]<br>यदि आपने यह नहीं माँगा था, तो इस ईमेल को अनदेखा करें। |   |
+| Marathi | **समाधान सूचनांसाठी तुमच्या ईमेलची पुष्टी करा**<br>तुमच्या तक्रारींच्या सूचना इथे मिळवण्यासाठी तुमच्या ईमेलची पुष्टी करा. लिंक एकदाच चालेल आणि 24 तासांत संपेल.<br>[माझ्या ईमेलची पुष्टी करा]<br>तुम्ही हे मागितले नसेल, तर या ईमेलकडे दुर्लक्ष करा. |   |
+
+### SMS: sign-in code
+
+| | Text | OK or correction |
+|---|---|---|
+| English | {{code}} is your Samadhan sign-in code. It expires in 5 minutes. Do not share it. | – |
+| Hindi | {{code}} आपका समाधान साइन-इन कोड है। यह 5 मिनट में समाप्त होगा। इसे किसी से साझा न करें। |   |
+| Marathi | {{code}} हा तुमचा समाधान साइन-इन कोड आहे. तो 5 मिनिटांत संपेल. तो कोणालाही सांगू नका. |   |
+
+## 4. Phone calls
 
 The greeting mixes all three languages, because the caller has not chosen one yet:
 
@@ -379,55 +635,49 @@ The greeting mixes all three languages, because the caller has not chosen one ye
 | Hindi | कुछ गड़बड़ हो गई। कृपया फिर से बोलिए। |   |
 | Marathi | काहीतरी चूक झाली. कृपया पुन्हा बोला. |   |
 
-## 4. WhatsApp
+## 5. WhatsApp
+
+Words between single stars are shown in bold. Keep the stars.
 
 ### help
 
 | | Text | OK or correction |
 |---|---|---|
-| English | Samadhan helpline. Write or say what is wrong and where, and I will prepare your complaint.<br><br>STATUS: your complaints<br>STOP: pause WhatsApp updates<br>START: get updates here<br>ENGLISH / हिंदी / मराठी: change language | – |
-| Hindi | समाधान हेल्पलाइन। क्या समस्या है और कहाँ है, यह लिखें या बोलें। मैं आपकी शिकायत तैयार करूँगा।<br><br>STATUS: आपकी शिकायतें<br>STOP: WhatsApp सूचनाएँ रोकें<br>START: यहाँ सूचनाएँ पाएँ<br>ENGLISH / हिंदी / मराठी: भाषा बदलें |   |
-| Marathi | समाधान हेल्पलाइन. काय समस्या आहे आणि कुठे आहे ते लिहा किंवा बोला. मी तुमची तक्रार तयार करेन.<br><br>STATUS: तुमच्या तक्रारी<br>STOP: WhatsApp सूचना थांबवा<br>START: इथे सूचना मिळवा<br>ENGLISH / हिंदी / मराठी: भाषा बदला |   |
+| English | 🙏 *Samadhan helpline, Nanded*<br><br>Tell me what is wrong and where. Write it, send a voice note, or add a photo. I will prepare your complaint.<br><br>*STATUS*: your complaints<br>*START*: get updates here<br>*STOP*: pause updates<br>*ENGLISH* / *हिंदी* / *मराठी*: change language | – |
+| Hindi | 🙏 *समाधान हेल्पलाइन, नांदेड*<br><br>क्या समस्या है और कहाँ है, यह लिखें, वॉइस नोट भेजें या फ़ोटो जोड़ें। मैं आपकी शिकायत तैयार करूँगा।<br><br>*STATUS*: आपकी शिकायतें<br>*START*: यहाँ सूचनाएँ पाएँ<br>*STOP*: सूचनाएँ रोकें<br>*ENGLISH* / *हिंदी* / *मराठी*: भाषा बदलें |   |
+| Marathi | 🙏 *समाधान हेल्पलाइन, नांदेड*<br><br>काय समस्या आहे आणि कुठे आहे ते लिहा, व्हॉइस नोट पाठवा किंवा फोटो जोडा. मी तुमची तक्रार तयार करेन.<br><br>*STATUS*: तुमच्या तक्रारी<br>*START*: इथे सूचना मिळवा<br>*STOP*: सूचना थांबवा<br>*ENGLISH* / *हिंदी* / *मराठी*: भाषा बदला |   |
 
 ### review
 
 | | Text | OK or correction |
 |---|---|---|
-| English | Please check your complaint:<br><br>{{summary}}<br><br>Reply 1 to send it, 2 to change something, or 3 to cancel it. | – |
-| Hindi | कृपया अपनी शिकायत देख लें:<br><br>{{summary}}<br><br>भेजने के लिए 1, बदलने के लिए 2 या रद्द करने के लिए 3 लिखें। |   |
-| Marathi | कृपया तुमची तक्रार तपासा:<br><br>{{summary}}<br><br>पाठवण्यासाठी 1, बदलण्यासाठी 2 किंवा रद्द करण्यासाठी 3 लिहा. |   |
-
-### verify
-
-| | Text | OK or correction |
-|---|---|---|
-| English | Your complaint is ready. Open this private link to verify your phone and send it. Do not share the link.<br>{{link}} | – |
-| Hindi | आपकी शिकायत तैयार है। फ़ोन की पुष्टि करके इसे भेजने के लिए यह निजी लिंक खोलें। लिंक किसी को न दें।<br>{{link}} |   |
-| Marathi | तुमची तक्रार तयार आहे. फोनची पडताळणी करून ती पाठवण्यासाठी ही खाजगी लिंक उघडा. लिंक कोणालाही देऊ नका.<br>{{link}} |   |
+| English | 📝 *Please check your complaint*<br><br>{{summary}}<br><br>Reply *1* to send it<br>Reply *2* to change something<br>Reply *3* to cancel it | – |
+| Hindi | 📝 *कृपया अपनी शिकायत देख लें*<br><br>{{summary}}<br><br>भेजने के लिए *1* लिखें<br>बदलने के लिए *2* लिखें<br>रद्द करने के लिए *3* लिखें |   |
+| Marathi | 📝 *कृपया तुमची तक्रार तपासा*<br><br>{{summary}}<br><br>पाठवण्यासाठी *1* लिहा<br>बदलण्यासाठी *2* लिहा<br>रद्द करण्यासाठी *3* लिहा |   |
 
 ### privateReview
 
 | | Text | OK or correction |
 |---|---|---|
-| English | This complaint is private. Please check and send it on the website.<br>{{link}} | – |
-| Hindi | यह शिकायत निजी है। कृपया इसे वेबसाइट पर देखकर भेजें।<br>{{link}} |   |
-| Marathi | ही तक्रार खाजगी आहे. कृपया ती वेबसाइटवर तपासून पाठवा.<br>{{link}} |   |
+| English | 🔒 *This complaint is private*<br><br>Please check and send it on the website.<br><br>{{link}} | – |
+| Hindi | 🔒 *यह शिकायत निजी है*<br><br>कृपया इसे वेबसाइट पर देखकर भेजें।<br><br>{{link}} |   |
+| Marathi | 🔒 *ही तक्रार खाजगी आहे*<br><br>कृपया ती वेबसाइटवर तपासून पाठवा.<br><br>{{link}} |   |
 
 ### submitted
 
 | | Text | OK or correction |
 |---|---|---|
-| English | Complaint {{ref}} is registered. Reply STATUS any time. | – |
-| Hindi | शिकायत {{ref}} दर्ज हो गई है। जानकारी के लिए कभी भी STATUS लिखें। |   |
-| Marathi | तक्रार {{ref}} नोंदवली आहे. माहितीसाठी कधीही STATUS लिहा. |   |
+| English | ✅ *Complaint registered*<br><br>Your number is *{{ref}}*. Reply STATUS any time to see where it is. | – |
+| Hindi | ✅ *शिकायत दर्ज हो गई*<br><br>आपका क्रमांक *{{ref}}* है। जानकारी के लिए कभी भी STATUS लिखें। |   |
+| Marathi | ✅ *तक्रार नोंदवली*<br><br>तुमचा क्रमांक *{{ref}}* आहे. माहितीसाठी कधीही STATUS लिहा. |   |
 
 ### offerUpdates
 
 | | Text | OK or correction |
 |---|---|---|
-| English | Reply START to get updates about it here. | – |
-| Hindi | इसकी सूचनाएँ यहाँ पाने के लिए START लिखें। |   |
-| Marathi | तिच्या सूचना इथे मिळवण्यासाठी START लिहा. |   |
+| English | 🔔 Reply *START* to get every update about it here. | – |
+| Hindi | 🔔 इसकी हर सूचना यहाँ पाने के लिए *START* लिखें। |   |
+| Marathi | 🔔 तिची प्रत्येक सूचना इथे मिळवण्यासाठी *START* लिहा. |   |
 
 ### edit
 
@@ -489,17 +739,17 @@ The greeting mixes all three languages, because the caller has not chosen one ye
 
 | | Text | OK or correction |
 |---|---|---|
-| English | Reply 1 if it is fixed, or 2 if the problem continues. | – |
-| Hindi | काम हो गया हो तो 1, समस्या बनी हो तो 2 लिखें। |   |
-| Marathi | काम झाले असेल तर 1, समस्या कायम असेल तर 2 लिहा. |   |
+| English | Reply *1* if it is fixed, or *2* if the problem continues. | – |
+| Hindi | काम हो गया हो तो *1*, समस्या बनी हो तो *2* लिखें। |   |
+| Marathi | काम झाले असेल तर *1*, समस्या कायम असेल तर *2* लिहा. |   |
 
 ### statusItem
 
 | | Text | OK or correction |
 |---|---|---|
-| English | {{ref}}: {{status}}. Target date: {{dueDate}} | – |
-| Hindi | {{ref}}: {{status}}। लक्ष्य तिथि: {{dueDate}} |   |
-| Marathi | {{ref}}: {{status}}. अपेक्षित तारीख: {{dueDate}} |   |
+| English | 📄 *{{ref}}*<br>{{status}} · Target date: {{dueDate}} | – |
+| Hindi | 📄 *{{ref}}*<br>{{status}} · लक्ष्य तिथि: {{dueDate}} |   |
+| Marathi | 📄 *{{ref}}*<br>{{status}} · अपेक्षित तारीख: {{dueDate}} |   |
 
 ### statusNone
 
@@ -516,14 +766,6 @@ The greeting mixes all three languages, because the caller has not chosen one ye
 | English | You also have a private complaint. Sign in to read it.<br>{{link}} | – |
 | Hindi | आपकी एक निजी शिकायत भी है। पढ़ने के लिए साइन इन करें।<br>{{link}} |   |
 | Marathi | तुमची एक खाजगी तक्रारही आहे. वाचण्यासाठी साइन इन करा.<br>{{link}} |   |
-
-### statusVerify
-
-| | Text | OK or correction |
-|---|---|---|
-| English | To see your complaints, sign in once on the website with this mobile number.<br>{{link}} | – |
-| Hindi | अपनी शिकायतें देखने के लिए वेबसाइट पर इसी मोबाइल नंबर से एक बार साइन इन करें।<br>{{link}} |   |
-| Marathi | तुमच्या तक्रारी पाहण्यासाठी वेबसाइटवर याच मोबाइल नंबरने एकदा साइन इन करा.<br>{{link}} |   |
 
 ### stopped
 

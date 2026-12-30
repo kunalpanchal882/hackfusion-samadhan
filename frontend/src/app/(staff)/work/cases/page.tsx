@@ -6,13 +6,16 @@ import { PlainFrame } from "@/components/layout/plain-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Panel } from "@/components/layout/panel";
 import { SplitView } from "@/components/layout/split-view";
+import { TextLink } from "@/components/text-link";
 import { CASE_ROLES, requireStaff } from "@/features/auth/queries";
 import { CaseFilters } from "@/features/cases/components/case-filters";
 import { CaseRows } from "@/features/cases/components/case-rows";
+import { FindCase } from "@/features/cases/components/find-case";
 import { TalukaFilter } from "@/features/cases/components/taluka-filter";
 import { listCases, STAFF_FILTERS, toFilter } from "@/features/cases/queries";
 import { getTalukas } from "@/features/casework/queries";
 import { isPhone } from "@/lib/device";
+import { fill } from "@/lib/i18n/language";
 import { getText } from "@/lib/i18n/server";
 import { CaseBeside } from "../_components/case-beside";
 
@@ -45,18 +48,25 @@ async function Cases({ searchParams }: PageProps<"/work/cases">) {
   const kept = { filter, ...(taluka && { taluka }), ...(search && { search }), ...(cursor && { cursor }) };
   return (
     <PlainFrame
-      title={text.staff.nav.cases}
+      title={
+        search ? fill(text.staff.case.results, { search }) : text.staff.nav.cases
+      }
+      note={search && <TextLink href="/work/cases">{text.staff.case.clearSearch}</TextLink>}
       actions={
         <div className="flex max-w-full flex-col gap-4 md:flex-row md:items-end">
-        <CaseFilters
-          base="/work/cases"
-          filters={STAFF_FILTERS}
-          active={filter}
-          taluka={taluka}
-        />
-        <div className="md:w-64">
-          <TalukaFilter talukas={talukas} taluka={taluka} filter={filter} />
-        </div>
+          {/* The side menu has it on wide screens. */}
+          <div className="lg:hidden">
+            <FindCase search={search} />
+          </div>
+          <CaseFilters
+            base="/work/cases"
+            filters={STAFF_FILTERS}
+            active={filter}
+            taluka={taluka}
+          />
+          <div className="md:w-64">
+            <TalukaFilter talukas={talukas} taluka={taluka} filter={filter} />
+          </div>
         </div>
       }
     >

@@ -1,7 +1,6 @@
 "use client";
 
 import type { StaffRole, User } from "@hackfusion/shared";
-import { ActionButton } from "@/components/forms/action-button";
 import { ActionDialog, QUIET_BUTTON } from "@/components/forms/action-dialog";
 import type { Option } from "@/components/forms/choice";
 import { useText } from "@/lib/i18n/text-provider";
@@ -21,12 +20,12 @@ export function PersonActions({
   const { text } = useText();
   const { admin } = text.staff;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-3">
       <ActionDialog
         label={text.common.edit}
         title={admin.editPerson}
         submitLabel={text.common.save}
-        button={{ variant: "outline", size: "compact" }}
+        button={QUIET_BUTTON}
         onSubmit={(form) => {
           const { role, ...changes } = readPerson(form);
           // The API refuses any role in a change to your own account.
@@ -36,10 +35,14 @@ export function PersonActions({
         <PersonFields person={person} departments={departments} />
       </ActionDialog>
       {!isSelf && (
-        <ActionButton
+        <ActionDialog
           label={person.disabled ? admin.enable : admin.disable}
-          {...QUIET_BUTTON}
-          action={() => updateStaff(person.id, { disabled: !person.disabled })}
+          title={`${person.disabled ? admin.enable : admin.disable}: ${person.name ?? ""}`}
+          description={person.disabled ? admin.enableText : admin.disableText}
+          submitLabel={person.disabled ? admin.enable : admin.disable}
+          // Quieter than editing, and it asks first.
+          button={{ variant: "ghost", size: "compact", className: "text-muted-foreground" }}
+          onSubmit={() => updateStaff(person.id, { disabled: !person.disabled })}
         />
       )}
     </div>

@@ -2,11 +2,13 @@ import type { DuplicateMatch, MatchedReport } from "@hackfusion/shared";
 import { LinkIcon } from "lucide-react";
 import Link from "next/link";
 import { EmptyPanel } from "@/components/empty-panel";
-import { formatDate } from "@/lib/i18n/language";
+import { fill, formatDate } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { listMatches } from "../queries";
 import { MatchDecision } from "./match-decision";
+
+const VERY_ALIKE = 0.9;
 
 /** Two reports side by side. Only a person decides that they are one problem. */
 export async function MatchList() {
@@ -33,11 +35,23 @@ export async function MatchList() {
     </Link>
   );
 
-  const card = ({ sourceId, candidateId, reason, reports }: DuplicateMatch) => (
-    <li key={`${sourceId}-${candidateId}`} className="grid gap-4 rounded-2xl bg-card shadow-soft p-5">
-      <div className="grid gap-3 md:grid-cols-2">{reports.map(report)}</div>
-      <p className="text-sm">{reason}</p>
-      <MatchDecision sourceId={sourceId} candidateId={candidateId} />
+  /** Why the two were put side by side, in words. */
+  const reasonOf = ({ likeness, samePlace, hoursApart }: DuplicateMatch) =>
+    [
+      patterns.likeness[likeness >= VERY_ALIKE ? "high" : "medium"],
+      samePlace ? patterns.samePlace : patterns.maybePlace,
+      hoursApart < 1
+        ? patterns.withinHour
+        : hoursApart < 48
+          ? fill(patterns.hoursApart, { count: String(hoursApart) })
+          : fill(patterns.daysApart, { count: String(Math.round(hoursApart / 24)) }),
+    ].join(" · ");
+
+  const card = (match: DuplicateMatch) => (
+    <li key={`${match.sourceId}-${match.candidateId}`} className="grid gap-4 rounded-2xl bg-card shadow-soft p-5">
+      <div className="grid gap-3 md:grid-cols-2">{match.reports.map(report)}</div>
+      <p className="text-sm">{reasonOf(match)}</p>
+      <MatchDecision sourceId={match.sourceId} candidateId={match.candidateId} />
     </li>
   );
 

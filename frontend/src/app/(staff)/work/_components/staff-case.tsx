@@ -1,6 +1,7 @@
 import type { CaseAttachment, CaseDetail, CaseTasks as Tasks } from "@hackfusion/shared";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CaseDepartments } from "@/features/cases/components/case-departments";
 import { CaseFacts } from "@/features/cases/components/case-facts";
 import { Timeline } from "@/features/cases/components/timeline";
 import { getQuestions } from "@/features/cases/queries";
@@ -28,6 +29,7 @@ export async function StaffCase({
   const repair = item.attachments.filter(isRepair);
   return (
     <div className="grid grid-cols-1 gap-10">
+      <CaseDepartments departments={item.departments} />
       <CaseTasks caseId={item.id} tasks={tasks} viewer={viewer} canSplit={isLead} />
       <CaseFacts item={sent} questions={await getQuestions(item)} forStaff />
       <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>

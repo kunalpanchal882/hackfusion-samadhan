@@ -53,7 +53,9 @@ export class IncidentsService {
       sourceId: match.sourceId,
       candidateId: match.candidateId,
       score: match.combinedScore,
-      reason: match.rationale,
+      likeness: match.semanticScore,
+      samePlace: match.locationScore === 1,
+      hoursApart: Math.round(match.timeDifferenceMinutes / 60),
       reports: [toReport(match.source), toReport(match.candidate)],
     }));
   }

@@ -133,6 +133,9 @@ export interface CaseSummary {
   overdue: boolean;
   /** Still in time, but the last day in India. */
   dueToday: boolean;
+  escalationLevel: EscalationLevel;
+  /** Deadline of the current escalation level, once escalated. */
+  escalationDueAt: string | null;
 }
 
 export interface CaseAttachment {
@@ -168,9 +171,6 @@ export interface CaseDetail extends CaseSummary {
   /** True for a draft the citizen may submit now. Very urgent ones may skip questions. */
   readyToSubmit: boolean;
   identityProtected: boolean;
-  escalationLevel: EscalationLevel;
-  /** Deadline of the current escalation level, once escalated. */
-  escalationDueAt: string | null;
   /** Everyone who works on it, the lead first. Empty for a draft. */
   departments: CaseDepartment[];
   resolution: {

@@ -1,29 +1,30 @@
-import type { StaffRole } from "@hackfusion/shared";
 import { UsersIcon } from "lucide-react";
 import { EmptyPanel } from "@/components/empty-panel";
+import { FilterSelect } from "@/components/forms/filter-select";
 import { FilterPills } from "@/components/filter-pills";
 import { LinkButton } from "@/components/link-button";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
-import { getDepartments, listStaff, STAFF_ROLES } from "../queries";
+import { getDepartments, listStaff, type PeopleQuery, STAFF_ROLES } from "../queries";
 import { AddPerson } from "./add-person";
-import { PersonActions } from "./person-actions";
+import { FindPerson } from "./find-person";
+import { PersonRow } from "./person-row";
 
 export async function PeopleList({
-  role,
+  query,
   ownId,
-  cursor,
 }: {
-  role: StaffRole;
+  query: PeopleQuery;
   ownId: string;
-  cursor?: string;
 }) {
   const [{ text, language }, { items, nextCursor }, departments] = await Promise.all([
     getText(),
-    listStaff(role, cursor),
+    listStaff(query),
     getDepartments(),
   ]);
-  const { admin, roles } = text.staff;
+  const { admin, map, roles } = text.staff;
+  const { role, departmentId, search } = query;
+  const kept = { ...(departmentId && { departmentId }), ...(search && { search }) };
   const options = departments.map(({ id, name }) => ({
     value: id,
     label: policyText(name, language),
@@ -32,51 +33,40 @@ export async function PeopleList({
     options.find(({ value }) => value === id)?.label ?? admin.noDepartment;
   return (
     <div className="grid grid-cols-1 gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+        <FindPerson key={search} search={search} />
+        <FilterSelect
+          label={admin.department}
+          name="departmentId"
+          empty={map.allDepartments}
+          value={departmentId}
+          options={options}
+        />
         <AddPerson departments={options} />
       </div>
       <FilterPills
         label={admin.role}
         pills={STAFF_ROLES.map((value) => ({
-          href: { pathname: "/admin/people", query: { role: value } },
+          href: { pathname: "/admin/people", query: { ...kept, role: value } },
           label: roles[value],
           active: value === role,
         }))}
       />
-      {items.length === 0 && <EmptyPanel Icon={UsersIcon} title={text.staff.today.none} />}
+      {items.length === 0 && <EmptyPanel Icon={UsersIcon} title={admin.noneFound} />}
       <ul className="divide-y">
-        {items.map(({ id, name, email, departmentId, disabled }) => (
-          <li key={id} className="flex flex-wrap items-center gap-4 py-4">
-            <span
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
-              aria-hidden="true"
-            >
-              {(name ?? email ?? "•").charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1 basis-56">
-              <h2 className="font-semibold">
-                {name ?? email}
-                {disabled && (
-                  <span className="ml-2 rounded-full bg-secondary px-2.5 py-1 text-xs">
-                    {admin.disabled}
-                  </span>
-                )}
-              </h2>
-              <p className="text-sm break-words text-muted-foreground">
-                {email} · {departmentOf(departmentId)}
-              </p>
-            </div>
-            <PersonActions
-              person={{ id, name, departmentId, disabled, role }}
-              departments={options}
-              isSelf={id === ownId}
-            />
-          </li>
+        {items.map((person) => (
+          <PersonRow
+            key={person.id}
+            person={{ ...person, role }}
+            department={departmentOf(person.departmentId)}
+            departments={options}
+            isSelf={person.id === ownId}
+          />
         ))}
       </ul>
       {nextCursor && (
         <LinkButton
-          href={{ pathname: "/admin/people", query: { role, cursor: nextCursor } }}
+          href={{ pathname: "/admin/people", query: { ...kept, role, cursor: nextCursor } }}
           variant="outline"
           className="justify-self-start"
         >

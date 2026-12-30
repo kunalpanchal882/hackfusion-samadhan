@@ -17,9 +17,9 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-background md:h-dvh md:p-3 xl:p-5">
+    <div className="min-h-dvh bg-background md:h-dvh md:p-2 xl:p-3">
       <SkipLink />
-      <div className="flex min-h-dvh flex-col bg-panel md:h-full md:min-h-0 md:rounded-3xl md:bg-frame md:px-4 md:pb-4 md:shadow-frame">
+      <div className="flex min-h-dvh flex-col bg-panel md:h-full md:min-h-0 md:rounded-3xl md:bg-frame md:px-3 md:pb-3 md:shadow-frame">
         {header}
         <div className="flex min-h-0 flex-1 gap-3 md:rounded-2xl md:bg-panel md:p-3">
           {side}

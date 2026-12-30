@@ -8,29 +8,29 @@ import { markRead } from "../actions";
 
 /** Opening an update also marks it as read. */
 export function UpdateLink({
-  id,
+  unreadIds,
   href,
   title,
   body,
   date,
-  unread,
 }: {
-  id: string;
+  /** Marked as read when it opens. */
+  unreadIds: string[];
   href: Route;
   title: string;
   body: string;
   date: string;
-  unread: boolean;
 }) {
   const { text } = useText();
+  const unread = unreadIds.length > 0;
   return (
     <Link
       href={href}
       onClick={() => {
         // The next live event corrects the count if this one fails.
-        if (unread) void markRead(id).catch(() => null);
+        for (const id of unreadIds) void markRead(id).catch(() => null);
       }}
-      className="-mx-3 flex gap-3 rounded-xl px-3 py-4 transition-colors duration-200 hover:bg-muted"
+      className="-mx-3 flex gap-3 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-muted"
     >
       <span
         className={cn(

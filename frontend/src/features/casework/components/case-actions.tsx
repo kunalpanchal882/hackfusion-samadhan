@@ -25,7 +25,6 @@ export function CaseActions({
     <div className="grid gap-3">
       {reviewFirst && <p className="text-sm">{words.reviewFirst}</p>}
       {reviewFirst && <ReviewCase item={item} categories={categories} main />}
-      {!reviewFirst && !tasksDone && <p className="text-sm">{words.finishTasks}</p>}
       {!reviewFirst && tasksDone && (
         <ActionDialog
           label={words.resolve}
@@ -39,7 +38,7 @@ export function CaseActions({
       <ActionDialog
         label={words.update}
         description={words.updateText}
-        button={{ variant: "outline", className: "w-full" }}
+        button={{ variant: "secondary", className: "w-full" }}
         onSubmit={(form) => publishUpdate(item.id, String(form.get("note")))}
       >
         <NoteField label={words.message} maxLength={1000} />

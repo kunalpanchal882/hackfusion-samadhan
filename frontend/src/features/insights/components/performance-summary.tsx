@@ -1,6 +1,7 @@
 import type { Performance } from "@hackfusion/shared";
-import { LANGUAGES } from "@/lib/i18n/language";
+import { fill, LANGUAGES } from "@/lib/i18n/language";
 import { getText } from "@/lib/i18n/server";
+import { ENOUGH_CASES, judgedCases } from "../on-time";
 
 /** One loud number, then the counts behind it. */
 export async function PerformanceSummary({ total }: { total: Performance }) {
@@ -8,6 +9,7 @@ export async function PerformanceSummary({ total }: { total: Performance }) {
   const { reports } = text.staff;
   const { locale } = LANGUAGES[language];
   const count = (value: number) => value.toLocaleString(locale);
+  const judged = judgedCases(total);
   const stats: [string, string][] = [
     [reports.submitted, count(total.submitted)],
     [reports.open, count(total.open)],
@@ -17,7 +19,11 @@ export async function PerformanceSummary({ total }: { total: Performance }) {
     [reports.disputed, count(total.disputed)],
     [
       reports.hours,
-      total.medianHoursToFix === null ? "—" : count(Math.round(total.medianHoursToFix)),
+      total.medianHoursToFix === null
+        ? "—"
+        : total.medianHoursToFix < 1
+          ? reports.underHour
+          : count(Math.round(total.medianHoursToFix)),
     ],
   ];
   return (
@@ -27,10 +33,18 @@ export async function PerformanceSummary({ total }: { total: Performance }) {
           <p className="text-lg text-muted-foreground">{reports.notYet}</p>
         ) : (
           <>
-            <p className="text-rating font-bold">
-              {new Intl.NumberFormat(locale, { style: "percent" }).format(total.onTimeShare)}
+            {judged >= ENOUGH_CASES && (
+              <p className="text-rating font-bold">
+                {new Intl.NumberFormat(locale, { style: "percent" }).format(total.onTimeShare)}
+              </p>
+            )}
+            <p className={judged >= ENOUGH_CASES ? "font-semibold" : "text-3xl font-semibold"}>
+              {fill(reports.fewText, {
+                count: count(Math.round(total.onTimeShare * judged)),
+                total: count(judged),
+              })}
             </p>
-            <p className="font-semibold">{reports.onTime}</p>
+            {judged < ENOUGH_CASES && <p className="mt-1 text-muted-foreground">{reports.few}</p>}
           </>
         )}
       </div>

@@ -15,6 +15,7 @@ export const withCase = {
       identityHiding: true,
       answers: true,
       department: { select: { name: true } },
+      category: { select: { subcategory: true } },
     },
   },
 } satisfies Prisma.NotificationInclude;
@@ -53,6 +54,10 @@ export function toInboxItem(
     id: item.id,
     topic: item.topic,
     grievanceId: item.grievanceId,
+    case: item.grievance && {
+      reference: item.grievance.reference,
+      subcategory: item.grievance.category?.subcategory ?? null,
+    },
     title: message.title,
     body: render(message.body, valuesOf(item, language)),
     createdAt: item.createdAt.toISOString(),

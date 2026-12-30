@@ -27,13 +27,16 @@ export function VoiceTools({
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="compact"
+        className="px-2.5"
         disabled={busy}
         onClick={onVoice}
         aria-label={text.voice.start}
         title={text.voice.start}
       >
-        <AudioLinesIcon className="size-5" />
+        <AudioLinesIcon className="size-5" aria-hidden="true" />
+        {/* Small phones have room for one of the two labels. */}
+        <span className="@max-xs:sr-only">{text.voice.short}</span>
       </Button>
     </>
   );

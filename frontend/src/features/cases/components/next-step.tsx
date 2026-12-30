@@ -1,4 +1,4 @@
-import type { CaseSummary } from "@hackfusion/shared";
+import type { CaseDepartment, CaseSummary } from "@hackfusion/shared";
 import { fill } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -6,16 +6,28 @@ import { getText } from "@/lib/i18n/server";
 /** Who has the complaint now and what they will do, in one sentence. */
 export async function NextStep({
   item,
+  departments = [],
   className,
 }: {
   item: CaseSummary;
+  /** When known, only departments that really started count as working. */
+  departments?: CaseDepartment[];
   className?: string;
 }) {
   const { text, language } = await getText();
-  const department = item.department
-    ? policyText(item.department.name, language)
-    : text.cases.theDepartment;
+  const working = departments.filter(({ progress }) => progress === "IN_PROGRESS");
+  const moved =
+    item.status === "IN_PROGRESS" &&
+    departments.length > 0 &&
+    departments.every(({ progress }) => progress === "NOT_STARTED" || progress === "WAITING");
+  const names = (working.length > 0 ? working : [item.department]).flatMap((department) =>
+    department ? [policyText(department.name, language)] : [],
+  );
   return (
-    <p className={className}>{fill(text.cases.next[item.status], { department })}</p>
+    <p className={className}>
+      {fill(text.cases.next[moved ? "ASSIGNED" : item.status], {
+        department: names.join(", ") || text.cases.theDepartment,
+      })}
+    </p>
   );
 }

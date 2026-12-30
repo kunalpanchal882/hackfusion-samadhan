@@ -10,6 +10,7 @@ export interface SideCase {
   id: string;
   status: CaseStatus;
   title: string;
+  place: string | null;
 }
 
 /** The latest complaints, one click away on every page. */
@@ -17,16 +18,16 @@ export function SideCases({ items }: { items: SideCase[] }) {
   const { text } = useText();
   const pathname = usePathname();
   return (
-    <ul className="grid gap-0.5">
-      {items.map(({ id, status, title }) => (
+    <ul className="grid grid-cols-1 gap-0.5">
+      {items.map(({ id, status, title, place }) => (
         <li key={id}>
           <SideLink
             href={`/complaints/${id}`}
             Icon={STATUS_ICONS[status]}
             active={pathname === `/complaints/${id}`}
+            note={[place, text.status[status]].filter(Boolean).join(" · ")}
           >
             {title}
-            <span className="sr-only">, {text.status[status]}</span>
           </SideLink>
         </li>
       ))}

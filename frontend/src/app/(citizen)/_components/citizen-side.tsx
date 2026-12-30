@@ -8,6 +8,7 @@ import { getUser } from "@/features/auth/queries";
 import { SideCases } from "@/features/cases/components/side-cases";
 import { listCases } from "@/features/cases/queries";
 import { policyText } from "@/lib/i18n/policy-text";
+import { formatPhone } from "@/lib/phone";
 import { getText } from "@/lib/i18n/server";
 
 export async function CitizenSide() {
@@ -26,7 +27,7 @@ export async function CitizenSide() {
           <AccountMenu
             card
             name={user.name ?? ""}
-            note={user.phone ?? undefined}
+            note={user.phone ? formatPhone(user.phone) : undefined}
             links={[{ href: "/profile", label: text.nav.profile }]}
           >
             <SignOutItem />
@@ -37,12 +38,11 @@ export async function CitizenSide() {
       <SideHeading>{text.cases.title}</SideHeading>
       {latest.length > 0 ? (
         <SideCases
-          items={latest.map(({ id, status, category }) => ({
+          items={latest.map(({ id, status, category, locality, taluka }) => ({
             id,
             status,
-            title: category
-              ? policyText(category.subcategory, language)
-              : text.cases.untitled,
+            title: category ? policyText(category.subcategory, language) : text.cases.untitled,
+            place: locality || (taluka ? policyText(taluka, language) : null),
           }))}
         />
       ) : (

@@ -46,7 +46,7 @@ export function MessageBar({
 
   return (
     <form
-      className="grid gap-3 rounded-3xl bg-card p-2 shadow-raised focus-within:ring-2 focus-within:ring-ring"
+      className="@container grid gap-3 rounded-3xl bg-card p-2 shadow-raised focus-within:ring-2 focus-within:ring-ring"
       onSubmit={(event) => {
         event.preventDefault();
         if (!busy) onSend();

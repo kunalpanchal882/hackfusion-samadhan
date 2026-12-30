@@ -23,10 +23,13 @@ export function ThemeSwitch({ labelled = false }: { labelled?: boolean }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors duration-200 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+      <DropdownMenuTrigger
+        title={text.app.theme}
+        className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors duration-200 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <Icon className="size-4" aria-hidden="true" />
         <span className="sr-only">{text.app.theme}</span>
-        <span className={labelled ? undefined : "sr-only"}>{text.app.themes[theme]}</span>
+        <span className={labelled ? undefined : "max-xl:sr-only"}>{text.app.themes[theme]}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={labelled ? "start" : "end"}>
         <DropdownMenuRadioGroup

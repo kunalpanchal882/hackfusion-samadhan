@@ -13,7 +13,7 @@ export function SiteHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-4 px-3 md:h-20 md:px-1">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-4 px-3 md:h-18 md:px-1">
       <Brand home={home} />
       <div className="flex min-h-12 items-center gap-1 rounded-full bg-card p-1 shadow-soft">
         {nav}

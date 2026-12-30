@@ -59,6 +59,17 @@ export function BubbleMap({
                 className="fill-chart-2"
               />
             )}
+            {/* The number, for circles with room for it. */}
+            {bubble.radius >= 12 && (
+              <text
+                x={bubble.x}
+                y={bubble.y + 5}
+                textAnchor="middle"
+                className="fill-foreground stroke-card text-sm font-semibold [paint-order:stroke] [stroke-width:3px]"
+              >
+                {bubble.problems}
+              </text>
+            )}
             <text
               x={bubble.x}
               y={bubble.y + bubble.radius + 13}

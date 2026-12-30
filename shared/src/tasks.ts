@@ -102,6 +102,12 @@ export interface EscalatedCase {
   reference: string | null;
   categoryId: string | null;
   departmentId: string | null;
+  /** Null for protected cases. */
+  excerpt: string | null;
+  taluka: string | null;
+  locality: string | null;
+  priority: Priority | null;
+  overdue: boolean;
   submittedAt: string | null;
   dueAt: string | null;
   escalationDueAt: string | null;

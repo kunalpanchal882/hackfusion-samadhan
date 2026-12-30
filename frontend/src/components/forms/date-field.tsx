@@ -16,11 +16,13 @@ export function DateField({
   name,
   defaultValue = "",
   clearable = false,
+  onChoose,
 }: {
   label: string;
   name: string;
   defaultValue?: string;
   clearable?: boolean;
+  onChoose?: (value: string) => void;
 }) {
   const { text, language } = useText();
   const id = useId();
@@ -31,6 +33,7 @@ export function DateField({
   function choose(next: string) {
     setValue(next);
     setOpen(false);
+    onChoose?.(next);
   }
 
   return (

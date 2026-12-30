@@ -9,7 +9,16 @@ import { useText } from "@/lib/i18n/text-provider";
 import { setChannel } from "../actions";
 import { EmailForm } from "./email-form";
 
-export function ChannelSettings({ saved }: { saved: ChannelPreference[] }) {
+export function ChannelSettings({
+  saved,
+  title,
+  hint,
+}: {
+  saved: ChannelPreference[];
+  /** Other words for the same choice, such as right after sending a complaint. */
+  title?: string;
+  hint?: string;
+}) {
   const { text } = useText();
   const { run, pending, error } = useAction();
   const [channels, setChannels] = useState(saved);
@@ -17,9 +26,9 @@ export function ChannelSettings({ saved }: { saved: ChannelPreference[] }) {
     <section className="grid gap-4" aria-labelledby="channels-title">
       <div>
         <h2 id="channels-title" className="text-xl font-medium">
-          {text.profile.channels}
+          {title ?? text.profile.channels}
         </h2>
-        <p className="mt-1 text-muted-foreground">{text.profile.channelsHint}</p>
+        <p className="mt-1 text-muted-foreground">{hint ?? text.profile.channelsHint}</p>
       </div>
       <ul className="divide-y rounded-2xl bg-card shadow-soft px-5">
         {channels.map(({ channel, enabled, available, destination }) => (

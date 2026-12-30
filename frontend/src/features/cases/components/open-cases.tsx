@@ -1,30 +1,22 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { TextLink } from "@/components/text-link";
 import { getText } from "@/lib/i18n/server";
-import { listCases } from "../queries";
+import { type CaseFilter, listCases } from "../queries";
 import { CaseCard } from "./case-card";
 
 const SHOWN = 3;
 
-/** The ones waiting for the citizen's answer come first. */
-export async function OpenCases({ otherwise }: { otherwise: ReactNode }) {
-  const [{ text }, toConfirm, open] = await Promise.all([
+/** The first few complaints of one kind, or nothing. */
+export async function OpenCases({ title, filter }: { title: string; filter: CaseFilter }) {
+  const [{ text }, { items }] = await Promise.all([
     getText(),
-    listCases({ filter: "resolved", limit: SHOWN }),
-    listCases({ filter: "open", limit: SHOWN }),
+    listCases({ filter, limit: SHOWN }),
   ]);
-  const items = [...toConfirm.items, ...open.items].slice(0, SHOWN);
-  if (items.length === 0) return otherwise;
+  if (items.length === 0) return null;
   return (
     <section>
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl font-medium">{text.home.recent}</h2>
-        <Link
-          href="/complaints"
-          className="flex min-h-11 shrink-0 items-center text-sm font-medium text-primary underline underline-offset-4"
-        >
-          {text.home.seeAll}
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <h2 className="text-xl font-medium">{title}</h2>
+        <TextLink href="/complaints">{text.home.seeAll}</TextLink>
       </div>
       <ul className="stagger-in mt-2 grid gap-3">
         {items.map((item) => (

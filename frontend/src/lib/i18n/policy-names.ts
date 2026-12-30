@@ -158,4 +158,11 @@ export const POLICY_NAMES: Record<string, { HI: string; MR: string }> = {
   "Health Inspection Cell": { HI: "स्वास्थ्य निरीक्षण कक्ष", MR: "आरोग्य तपासणी कक्ष" },
   "Digital Services Cell": { HI: "डिजिटल सेवा कक्ष", MR: "डिजिटल सेवा कक्ष" },
   "Traffic Engineering Cell": { HI: "यातायात व्यवस्था कक्ष", MR: "वाहतूक व्यवस्था कक्ष" },
+  // Why a case needs attention. The backend writes these.
+  "The senior officer level did not settle this case": { HI: "वरिष्ठ अधिकारी स्तर पर भी यह मामला नहीं सुलझा", MR: "वरिष्ठ अधिकारी स्तरावरही हे प्रकरण सुटले नाही" },
+  "No active supervisor can take this case": { HI: "इस मामले के लिए कोई पर्यवेक्षक उपलब्ध नहीं है", MR: "या प्रकरणासाठी कोणताही पर्यवेक्षक उपलब्ध नाही" },
+  "No active senior officer can take this case": { HI: "इस मामले के लिए कोई वरिष्ठ अधिकारी उपलब्ध नहीं है", MR: "या प्रकरणासाठी कोणताही वरिष्ठ अधिकारी उपलब्ध नाही" },
+  "A transfer loop stopped, but no senior officer exists": { HI: "मामला विभागों के बीच घूमता रहा, पर कोई वरिष्ठ अधिकारी नहीं है", MR: "प्रकरण विभागांमध्ये फिरत राहिले, पण वरिष्ठ अधिकारी नाही" },
+  "The citizen has not replied on an urgent case": { HI: "ज़रूरी मामले में नागरिक ने जवाब नहीं दिया", MR: "तातडीच्या प्रकरणात नागरिकाने उत्तर दिले नाही" },
+  "A very urgent draft was not sent": { HI: "एक बहुत ज़रूरी शिकायत भेजी नहीं गई", MR: "एक अतिशय तातडीची तक्रार पाठवली गेली नाही" },
 };

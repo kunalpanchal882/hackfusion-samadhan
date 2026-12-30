@@ -11,7 +11,6 @@ export function MatchDecision(pair: { sourceId: string; candidateId: string }) {
     <div className="flex flex-wrap items-center gap-2">
       <ActionButton
         label={patterns.link}
-        variant="outline"
         size="compact"
         action={() => confirmMatch(pair)}
       />

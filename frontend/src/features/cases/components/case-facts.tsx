@@ -1,5 +1,6 @@
 import type { CaseDetail, IntakeQuestion } from "@hackfusion/shared";
 import { AttachmentList } from "@/components/attachment-list";
+import { CaseSource } from "@/components/case-source";
 import { formatDate, LANGUAGES } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -39,8 +40,9 @@ export async function CaseFacts({
         </h2>
         <p className="mt-3 break-words whitespace-pre-wrap">{item.description}</p>
         {item.submittedAt && (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {text.cases.sentOn.replace("{date}", formatDate(item.submittedAt, language))}
+            <CaseSource source={item.source} />
           </p>
         )}
       </div>

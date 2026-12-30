@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
-import { requireCitizen } from "@/features/auth/queries";
+import { SignInFirst } from "@/components/sign-in-first";
+import { getVisitor } from "@/features/auth/queries";
 import { CaseFilters } from "@/features/cases/components/case-filters";
 import { CaseList } from "@/features/cases/components/case-list";
 import { NoComplaints } from "@/features/cases/components/no-complaints";
@@ -20,7 +21,7 @@ export default function ComplaintsPage(props: PageProps<"/complaints">) {
 }
 
 async function Complaints({ searchParams }: PageProps<"/complaints">) {
-  await requireCitizen("/complaints");
+  if (!(await getVisitor())) return <SignInFirst page="complaints" />;
   const [{ filter, cursor }, { text }] = await Promise.all([searchParams, getText()]);
   const active = toFilter(filter);
   return (

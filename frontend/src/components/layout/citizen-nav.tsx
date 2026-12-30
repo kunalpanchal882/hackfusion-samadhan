@@ -4,7 +4,6 @@ import {
   BellIcon,
   ClipboardListIcon,
   HouseIcon,
-  SquarePenIcon,
   UserRoundIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -21,8 +20,8 @@ export function CitizenNav({
 }) {
   const { text } = useText();
   const links: NavLink[] = [
-    { href: "/", label: text.nav.home, Icon: HouseIcon },
-    { href: "/report", label: text.nav.report, Icon: SquarePenIcon },
+    // Writing starts at home and goes on in the chat, so both are one place.
+    { href: "/", label: text.nav.home, Icon: HouseIcon, also: "/report" },
     { href: "/complaints", label: text.nav.complaints, Icon: ClipboardListIcon },
     { href: "/updates", label: text.nav.updates, Icon: BellIcon, badge: updatesBadge },
   ];

@@ -45,10 +45,10 @@ async function Today({ searchParams }: PageProps<"/work">) {
         label={text.staff.nav.cases}
         list={
           <div className="grid grid-cols-1 gap-8">
-      {user.role === "SENIOR_OFFICER" && <SeniorDesk viewer={user} />}
-      <TransfersToDecide tasks={tasks} viewer={user} />
-          <MyTasks tasks={tasks} viewer={user} filter={filter} openCase={openCase} />
-      {user.role === "SUPERVISOR" && <Team />}
+            {user.role === "SENIOR_OFFICER" && <SeniorDesk viewer={user} openCase={openCase} />}
+            <TransfersToDecide tasks={tasks} viewer={user} />
+            {user.role === "SUPERVISOR" && <Team />}
+            <MyTasks tasks={tasks} viewer={user} filter={filter} openCase={openCase} />
           </div>
         }
       >

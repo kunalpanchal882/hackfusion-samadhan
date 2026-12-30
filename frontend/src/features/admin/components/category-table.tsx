@@ -11,7 +11,7 @@ import { fill } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { getCategorySettings, getDepartments } from "../queries";
-import { ThresholdSelect } from "./threshold-select";
+import { ChangeThreshold } from "./change-threshold";
 
 export async function CategoryTable() {
   const [{ text, language }, categories, departments] = await Promise.all([
@@ -27,18 +27,21 @@ export async function CategoryTable() {
     const name = policyText(item.subcategory, language);
     return (
       <TableRow key={item.id}>
-        <TableCell className="min-w-52 py-3 pl-0 whitespace-normal">
+        <TableCell className="py-3 pl-0 whitespace-normal sm:min-w-52">
           <span className="font-medium">{name}</span>
           <span className="block text-sm text-muted-foreground">
             {departmentOf(item.departmentId)}
           </span>
+          <span className="block text-sm sm:hidden">
+            {admin.deadline}: {fill(admin.days, { days: String(item.slaDays) })}
+          </span>
         </TableCell>
-        <TableCell className="tabular-nums">
+        <TableCell className="tabular-nums max-sm:hidden">
           {fill(admin.days, { days: String(item.slaDays) })}
         </TableCell>
-        <TableCell className="w-52 pr-0">
+        <TableCell className="pr-0 whitespace-normal">
           {item.autoResolutionAllowed ? (
-            <ThresholdSelect id={item.id} name={name} threshold={item.confidenceThreshold} />
+            <ChangeThreshold id={item.id} name={name} threshold={item.confidenceThreshold} />
           ) : (
             admin.always
           )}
@@ -57,7 +60,7 @@ export async function CategoryTable() {
         <TableHeader>
           <TableRow>
             <TableHead className="pl-0">{admin.name}</TableHead>
-            <TableHead>{admin.deadline}</TableHead>
+            <TableHead className="max-sm:hidden">{admin.deadline}</TableHead>
             <TableHead className="pr-0">{admin.threshold}</TableHead>
           </TableRow>
         </TableHeader>

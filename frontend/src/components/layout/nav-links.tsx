@@ -12,6 +12,8 @@ export interface NavLink {
   label: string;
   Icon: LucideIcon;
   badge?: ReactNode;
+  /** A second screen that belongs to this place. */
+  also?: Route;
 }
 
 /** The first screen of a section is not active on the screens below it. */
@@ -20,7 +22,7 @@ function useIsActive(links: NavLink[]) {
   const longest = links
     .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
     .toSorted((a, b) => b.href.length - a.href.length)[0];
-  return (href: string) => longest?.href === href;
+  return ({ href, also }: NavLink) => longest?.href === href || also === pathname;
 }
 
 /** The places of the app in the header pill. */
@@ -28,8 +30,9 @@ export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
   const isActive = useIsActive(links);
   return (
     <nav aria-label={label} className="hidden items-center gap-1 md:flex">
-      {links.map(({ href, label: name, badge }) => {
-        const active = isActive(href);
+      {links.map((link) => {
+        const { href, label: name, badge } = link;
+        const active = isActive(link);
         return (
           <Link
             key={href}
@@ -57,8 +60,9 @@ export function BottomBar({ links, label }: { links: NavLink[]; label: string })
       aria-label={label}
       className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {links.map(({ href, label: name, Icon, badge }) => {
-        const active = isActive(href);
+      {links.map((link) => {
+        const { href, label: name, Icon, badge } = link;
+        const active = isActive(link);
         return (
           <Link
             key={href}

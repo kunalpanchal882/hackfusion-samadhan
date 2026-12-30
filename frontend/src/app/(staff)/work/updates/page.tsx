@@ -21,7 +21,7 @@ async function Updates({ searchParams }: PageProps<"/work/updates">) {
   const { role } = await requireStaff("/work/updates", STAFF_ROLES);
   const [{ cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame title={text.updates.title} narrow>
+    <PageFrame title={text.updates.title}>
       <UpdateList
         path="/work/updates"
         // Admins look after the system and cannot open cases.

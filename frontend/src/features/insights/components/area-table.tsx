@@ -1,4 +1,5 @@
 import type { MapArea } from "@hackfusion/shared";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -33,11 +34,20 @@ export async function AreaTable({ areas }: { areas: MapArea[] }) {
         {rows.map((area) => (
           <TableRow key={`${area.taluka}-${area.locality}`} className="tabular-nums">
             <TableCell className="py-3 pl-0 whitespace-normal">
-              <span className="font-medium">
-                {area.taluka
-                  ? [area.locality, policyText(area.taluka, language)].filter(Boolean).join(", ")
-                  : map.noPlace}
-              </span>
+              {area.taluka ? (
+                <Link
+                  href={{
+                    pathname: "/work/cases",
+                    query: { filter: "all", search: area.locality ?? area.taluka },
+                  }}
+                  title={map.showCases}
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  {[area.locality, policyText(area.taluka, language)].filter(Boolean).join(", ")}
+                </Link>
+              ) : (
+                <span className="font-medium">{map.noPlace}</span>
+              )}
               {area.oldestOpenAt && (
                 <span className="block text-sm text-muted-foreground">
                   {map.oldest} {formatDate(area.oldestOpenAt, language)}

@@ -1,66 +1,68 @@
 import type { TimelineEntry } from "@hackfusion/shared";
-import { formatDate } from "@/lib/i18n/language";
-import type { Text } from "@/lib/i18n/messages/en";
+import { fill, formatDate } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 import { getTimeline } from "../queries";
 
-/** The new status. A note that changed nothing else is just an update. */
-function titleOf(entry: TimelineEntry, before: TimelineEntry | undefined, text: Text) {
-  const raised = entry.escalationLevel && entry.escalationLevel !== "OFFICER";
-  if (raised && entry.escalationLevel !== before?.escalationLevel) return text.cases.escalated;
-  return entry.status === before?.status ? text.cases.update : text.status[entry.status];
-}
-
-/** Newest first, so the current state is on top. */
+/** What happened, by whom and why. Newest first, so the current state is on top. */
 export async function Timeline({ id }: { id: string }) {
   const [{ text, language }, entries] = await Promise.all([getText(), getTimeline(id)]);
+  const { cases, staff } = text;
+  const notes: Partial<Record<TimelineEntry["event"], string>> = cases.eventNotes;
   const newestFirst = entries.toSorted((a, b) => b.at.localeCompare(a.at));
+
+  const titleOf = ({ event, escalationLevel, department, dueAt }: TimelineEntry) => {
+    if (event === "ESCALATED" && escalationLevel === "SENIOR_OFFICER") {
+      return cases.raisedToSenior;
+    }
+    return fill(cases.events[event], {
+      department: department ? policyText(department.name, language) : cases.theDepartment,
+      date: dueAt ? formatDate(dueAt, language) : "",
+    });
+  };
+
   return (
     <section>
-      <h2 className="text-xl font-medium">{text.cases.progress}</h2>
+      <h2 className="text-xl font-medium">{cases.progress}</h2>
       <ol className="mt-5">
         {newestFirst.map((entry, index) => {
-          const before = newestFirst.at(index + 1);
+          // Staff read the reason that was recorded. Citizens get it in plain words.
+          const why = entry.reason ? null : notes[entry.event];
           return (
-          <li key={`${entry.at}-${index}`} className="relative flex gap-4 pb-6 last:pb-0">
-            {index < newestFirst.length - 1 && (
+            <li key={`${entry.at}-${index}`} className="relative flex gap-4 pb-6 last:pb-0">
+              {index < newestFirst.length - 1 && (
+                <span
+                  className="absolute top-4 bottom-0 left-1.5 -ml-px w-0.5 bg-border"
+                  aria-hidden="true"
+                />
+              )}
               <span
-                className="absolute top-4 bottom-0 left-1.5 -ml-px w-0.5 bg-border"
+                className={cn(
+                  "relative mt-1.5 size-3 shrink-0 rounded-full",
+                  index === 0 ? "bg-brand" : "bg-input",
+                )}
                 aria-hidden="true"
               />
-            )}
-            <span
-              className={cn(
-                "relative mt-1.5 size-3 shrink-0 rounded-full",
-                index === 0 ? "bg-brand" : "bg-input",
-              )}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <p className="font-medium">
-                {titleOf(entry, before, text)}
-              </p>
-              {entry.publicUpdate && (
-                <p className="mt-1 text-sm break-words">{entry.publicUpdate}</p>
-              )}
-              {entry.reason && (
-                <p className="mt-1 text-sm break-words">
-                  <span className="text-muted-foreground">{text.staff.case.internal}: </span>
-                  {entry.reason}
+              <div className="min-w-0">
+                <p className="font-medium">{titleOf(entry)}</p>
+                {entry.publicUpdate && (
+                  <p className="mt-1.5 rounded-lg bg-card px-3 py-2 text-sm break-words shadow-soft">
+                    {entry.publicUpdate}
+                  </p>
+                )}
+                {!entry.publicUpdate && why && <p className="mt-0.5 text-sm">{why}</p>}
+                {entry.reason && (
+                  <p className="mt-1 text-sm break-words">
+                    <span className="text-muted-foreground">{staff.case.internal}: </span>
+                    {entry.reason}
+                  </p>
+                )}
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {formatDate(entry.at, language, true)}
                 </p>
-              )}
-              <p className="mt-1 text-sm text-muted-foreground">
-                {[
-                  entry.department && policyText(entry.department.name, language),
-                   formatDate(entry.at, language, true),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-          </li>
+              </div>
+            </li>
           );
         })}
       </ol>

@@ -25,7 +25,7 @@ export function listCases({
 }: {
   filter: CaseFilter;
   taluka?: string;
-  /** Part of a complaint number. */
+  /** Part of a complaint number, a place, a category or the text. */
   search?: string;
   cursor?: string;
   limit?: number;
