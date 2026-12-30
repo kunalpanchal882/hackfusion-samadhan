@@ -28,7 +28,11 @@ export const ALLOWED_UPLOADS = new Set([
   'audio/mpeg',
   'audio/x-m4a',
   'audio/wav',
+  'audio/aac',
   'video/mp4',
+  // iPhones and older Android phones.
+  'video/quicktime',
+  'video/3gpp',
   'video/webm',
 ]);
 

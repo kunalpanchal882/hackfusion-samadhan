@@ -18,10 +18,20 @@ export class TranscriptBuffer {
   take(): Turn | null {
     const turn = this.open;
     this.open = null;
-    const text = turn?.text.trim();
-    return turn && text ? { role: turn.role, text } : null;
+    const text = tidy(turn?.text ?? '');
+    // Noise can arrive as a lone full stop.
+    return turn && /[\p{L}\p{N}]/u.test(text)
+      ? { role: turn.role, text }
+      : null;
   }
 }
+
+/** Captions arrive with loose spaces: "Nagar , Nanded" and "noting that.If". */
+const tidy = (text: string) =>
+  text
+    .replace(/\s+([,.?!।])/g, '$1')
+    .replace(/([?!।]|[^.]{3}\.)(?=\p{L})/gu, '$1 ')
+    .trim();
 
 /** Splits at sentence ends, so each part can be spoken on its own. */
 export function splitForSpeech(text: string, maxLength: number): string[] {

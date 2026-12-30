@@ -32,10 +32,11 @@ export class OpenAiLiveProvider extends LiveVoiceProvider {
       abortSignal: AbortSignal.timeout(CONNECT_TIMEOUT_MS),
       sessionConfig: {
         instructions,
+        // The provider option of the same name only takes voices we made ourselves.
+        voice: this.env.LIVE_VOICE,
         providerOptions: {
           openai: {
             store: false,
-            voice: { id: this.env.LIVE_VOICE },
             delegation: { type: 'client' },
             input: history.map(({ role, text }) =>
               role === 'user'

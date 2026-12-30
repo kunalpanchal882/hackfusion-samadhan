@@ -143,6 +143,7 @@ export class IntakeAgentService {
             taluka: draft.taluka,
             locality: draft.locality,
             answers: draft.answers,
+            files: draft.attachments.length,
             missing: draft.missingBasics,
             openQuestions: draft.openQuestions.map((q) => q.fieldId),
           })

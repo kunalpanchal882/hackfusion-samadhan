@@ -53,6 +53,7 @@ export function ReportWorkspace({
           draft={draft}
           saved={current.messages}
           starter={starter}
+          signedIn={signedIn}
           onDraft={setDraft}
         />
       </div>

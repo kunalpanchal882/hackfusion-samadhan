@@ -3,6 +3,7 @@ import type {
   CaseDetail,
   Conversation,
   CreateDraftInput,
+  CurrentConversation,
   DraftFields,
   Language,
   PolicyDecision,
@@ -11,6 +12,8 @@ import { request } from "@/lib/api/client";
 
 export const startConversation = (language: Language) =>
   request<Conversation>("/conversations", { method: "POST", body: { language } });
+
+export const loadCurrent = () => request<CurrentConversation>("/conversations/current");
 
 export const createDraft = (input: CreateDraftInput) =>
   request<CaseDetail>("/grievances", { method: "POST", body: input });

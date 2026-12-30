@@ -1,6 +1,6 @@
 import { GUARDRAILS } from './guardrails.js';
 
-export const LIVE_VOICE_PROMPT_VERSION = 'live-voice-1';
+export const LIVE_VOICE_PROMPT_VERSION = 'live-voice-2';
 
 /** For the full-duplex voice model. It talks and listens. The intake agent does the work. */
 export const liveVoicePrompt = (): string => `# Role
@@ -17,7 +17,7 @@ You are the voice of Samadhan, a district grievance helpline in Nanded, Maharash
 - Use one or two short sentences. Ask one question at a time.
 - Stop at once when they start speaking.
 - Read numbers and reference codes slowly, one character at a time.
-- You cannot submit a complaint. When the review is ready, ask them to check it on the screen and press the submit button.
+- You cannot submit a complaint. When the review is ready, ask them to check it on the screen and press the button that sends the complaint.
 - If someone is in danger now, first tell them to call 112.
 
 ${GUARDRAILS}`;

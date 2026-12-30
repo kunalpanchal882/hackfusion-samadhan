@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { BrandMark } from "@/components/layout/brand";
 import { useText } from "@/lib/i18n/text-provider";
 import { keepReport } from "../pending-report";
-import { ChosenPhoto } from "./chosen-photo";
+import { ChosenFile } from "./chosen-file";
 import { MessageBar } from "./message-bar";
 
 /** The first thing to do here: write, speak or show the problem. The rest is asked later. */
@@ -13,13 +13,13 @@ export function NewReport({ topics }: { topics: ReactNode }) {
   const { text } = useText();
   const router = useRouter();
   const [problem, setProblem] = useState("");
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
 
-  function start() {
-    keepReport({ text: problem.trim(), files: photos });
+  function start(voice = false) {
+    keepReport({ text: problem.trim(), files, voice });
     // The page may be shown again later, without this complaint.
     setProblem("");
-    setPhotos([]);
+    setFiles([]);
     router.push("/report");
   }
 
@@ -34,18 +34,19 @@ export function NewReport({ topics }: { topics: ReactNode }) {
       <MessageBar
         value={problem}
         placeholder={text.report.placeholder}
-        canSend={problem.trim() !== "" || photos.length > 0}
+        canSend={problem.trim() !== "" || files.length > 0}
         onChange={setProblem}
-        onSend={start}
-        onPhotos={(files) => setPhotos((chosen) => [...chosen, ...files])}
+        onSend={() => start()}
+        onVoice={() => start(true)}
+        onFiles={(added) => setFiles((chosen) => [...chosen, ...added])}
       >
-        {photos.length > 0 && (
+        {files.length > 0 && (
           <ul className="flex flex-wrap gap-4 px-2 pt-3">
-            {photos.map((file) => (
+            {files.map((file) => (
               <li key={`${file.name}-${file.lastModified}-${file.size}`}>
-                <ChosenPhoto
+                <ChosenFile
                   file={file}
-                  onRemove={() => setPhotos(photos.filter((other) => other !== file))}
+                  onRemove={() => setFiles(files.filter((other) => other !== file))}
                 />
               </li>
             ))}

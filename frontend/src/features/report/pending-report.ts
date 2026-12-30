@@ -2,6 +2,8 @@
 export interface PendingReport {
   text: string;
   files: File[];
+  /** Wants to talk instead of type. */
+  voice?: boolean;
 }
 
 // Kept in memory only: complaint text must not end up in an address or a log.

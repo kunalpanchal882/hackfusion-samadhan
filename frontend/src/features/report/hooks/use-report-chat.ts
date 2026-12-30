@@ -32,7 +32,9 @@ export function useReportChat({
     },
     onFinish: () => setActivity(null),
   });
-  return { ...chat, activity };
+  /** After the server added messages by itself, as a voice call does. */
+  const showSaved = (messages: ChatMessage[]) => chat.setMessages(messages.map(toUiMessage));
+  return { ...chat, activity, showSaved };
 }
 
 function createTransport(session: ReportSession) {

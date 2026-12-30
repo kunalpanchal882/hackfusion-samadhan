@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FileDrop } from "@/components/forms/file-drop";
 import { FormError } from "@/components/forms/form-error";
 import { useAction } from "@/hooks/use-action";
-import { MAX_UPLOAD_BYTES } from "@/lib/api/limits";
+import { MAX_UPLOAD_BYTES, PHOTO_TYPES } from "@/lib/api/limits";
 import { useText } from "@/lib/i18n/text-provider";
 import { uploadRepairPhoto } from "../actions";
 
@@ -26,7 +26,7 @@ export function UploadPhoto({
     <div className="grid content-start gap-2">
       <FileDrop
         label={label}
-        accept="image/jpeg,image/png,image/webp,image/heic"
+        accept={PHOTO_TYPES}
         pending={pending}
         onFiles={([file]) => {
           if (!file) return;

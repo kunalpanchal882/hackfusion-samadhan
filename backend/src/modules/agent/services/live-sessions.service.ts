@@ -82,7 +82,10 @@ export class LiveSessionsService implements OnModuleDestroy {
       return { sdp: session.sdp, sessionId: session.sessionId };
     } catch (error) {
       this.calls.delete(actor.userId);
-      this.logger.error(`Voice call not started: ${(error as Error).name}`);
+      const { name, statusCode } = error as Error & { statusCode?: number };
+      this.logger.error(
+        `Voice call not started: ${name} ${statusCode ?? ''}`.trimEnd(),
+      );
       throw new ServiceUnavailableException(
         'The voice call could not start. Try again, or use the chat.',
       );

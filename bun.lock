@@ -68,6 +68,7 @@
       "name": "@hackfusion/frontend",
       "version": "0.1.0",
       "dependencies": {
+        "@ai-sdk/openai": "^4.0.145",
         "@ai-sdk/react": "^4.0.218",
         "@base-ui/react": "^1.10.0",
         "@hackfusion/shared": "workspace:*",

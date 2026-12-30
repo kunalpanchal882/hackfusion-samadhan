@@ -45,9 +45,10 @@ Try each in English, Hindi, Marathi and mixed language.
 
 ## 4. Live voice
 
-Needs the browser page, a microphone and HTTPS or localhost.
+Needs the report page, a signed-in citizen, a microphone and HTTPS or localhost. The button with sound waves starts the conversation. The microphone button only turns speech into text.
 
 - [ ] The call connects and both sides hear each other
+- [ ] A blocked microphone gives a clear message, for the conversation and for speech to text
 - [ ] The assistant stops when interrupted
 - [ ] Hindi works. Marathi works, or note how it fails.
 - [ ] Details spoken in the call appear in the draft on screen

@@ -8,12 +8,14 @@ export function Composer({
   starter,
   busy,
   onSend,
-  onPhotos,
+  onFiles,
+  onVoice,
 }: {
   starter: string;
   busy: boolean;
   onSend: (text: string) => void;
-  onPhotos: (files: File[]) => void;
+  onFiles: (files: File[]) => void;
+  onVoice: () => void;
 }) {
   const { text } = useText();
   const [value, setValue] = useState(starter);
@@ -26,7 +28,8 @@ export function Composer({
         busy={busy}
         canSend={message !== ""}
         onChange={setValue}
-        onPhotos={onPhotos}
+        onFiles={onFiles}
+        onVoice={onVoice}
         onSend={() => {
           onSend(message);
           setValue("");

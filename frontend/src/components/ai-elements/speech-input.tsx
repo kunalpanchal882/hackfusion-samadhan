@@ -68,6 +68,8 @@ export type SpeechInputProps = ComponentProps<typeof Button> & {
    * Return the transcribed text, which will be passed to onTranscriptionChange.
    */
   onAudioRecorded?: (audioBlob: Blob) => Promise<string>;
+  /** Ours: the original hid every failure. Gets the error code of the browser. */
+  onProblem?: (code: string) => void;
   lang?: string;
   /** For screen readers. */
   label?: string;
@@ -94,6 +96,7 @@ export const SpeechInput = ({
   className,
   onTranscriptionChange,
   onAudioRecorded,
+  onProblem,
   lang = "en-US",
   label,
   stopLabel,
@@ -113,7 +116,10 @@ export const SpeechInput = ({
   const onAudioRecordedRef =
     useRef<SpeechInputProps["onAudioRecorded"]>(onAudioRecorded);
 
+  const onProblemRef = useRef(onProblem);
+
   // Keep refs in sync
+  onProblemRef.current = onProblem;
   onTranscriptionChangeRef.current = onTranscriptionChange;
   onAudioRecordedRef.current = onAudioRecorded;
 
@@ -159,8 +165,9 @@ export const SpeechInput = ({
       }
     };
 
-    const handleError = () => {
+    const handleError = (event: Event) => {
       setIsListening(false);
+      onProblemRef.current?.((event as SpeechRecognitionErrorEvent).error);
     };
 
     speechRecognition.addEventListener("start", handleStart);

@@ -41,6 +41,19 @@ describe('TranscriptBuffer', () => {
     expect(buffer.take()).toEqual({ role: 'assistant', text: 'One moment' });
     expect(buffer.take()).toBeNull();
   });
+
+  it('repairs loose spaces and drops a turn without words', () => {
+    const buffer = new TranscriptBuffer();
+    buffer.add('user', 'Shivaji Nagar , Nanded .');
+    expect(buffer.add('assistant', 'I am noting that.')?.text).toBe(
+      'Shivaji Nagar, Nanded.',
+    );
+    buffer.add('assistant', 'If someone is hurt, call 112.');
+    expect(buffer.add('user', ' . ')?.text).toBe(
+      'I am noting that. If someone is hurt, call 112.',
+    );
+    expect(buffer.take()).toBeNull();
+  });
 });
 
 describe('splitForSpeech', () => {

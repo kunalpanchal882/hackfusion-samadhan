@@ -3,6 +3,7 @@
 import type { CaseDetail } from "@hackfusion/shared";
 import { AttachmentList } from "@/components/attachment-list";
 import { FileDrop } from "@/components/forms/file-drop";
+import { COMPLAINT_FILE_TYPES } from "@/lib/api/limits";
 import { useText } from "@/lib/i18n/text-provider";
 import { useUpload } from "../hooks/use-upload";
 import { UploadProblem } from "./upload-problem";
@@ -22,7 +23,7 @@ export function DraftFiles({
       <AttachmentList attachments={draft.attachments} />
       <FileDrop
         label={text.draft.addPhoto}
-        accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,audio/*,video/mp4,video/webm"
+        accept={COMPLAINT_FILE_TYPES}
         multiple
         pending={upload.pending}
         onFiles={(files) => void upload.upload(files)}

@@ -5,8 +5,22 @@ import { LANGUAGES } from "@/lib/i18n/language";
 import { useText } from "@/lib/i18n/text-provider";
 
 /** Turns speech into text in the chosen language. Absent in browsers that cannot do it. */
-export function VoiceButton({ onText }: { onText: (spoken: string) => void }) {
+export function VoiceButton({
+  onText,
+  onProblem,
+}: {
+  onText: (spoken: string) => void;
+  /** A sentence for the citizen, or null when a new try starts. */
+  onProblem: (message: string | null) => void;
+}) {
   const { text, language } = useText();
+  const problems: Record<string, string | undefined> = {
+    // The browser reports this when the citizen stops it.
+    aborted: undefined,
+    "no-speech": text.voice.nothingHeard,
+    "not-allowed": text.voice.problems.blocked,
+    "audio-capture": text.voice.problems.noMicrophone,
+  };
   return (
     <SpeechInput
       type="button"
@@ -15,7 +29,11 @@ export function VoiceButton({ onText }: { onText: (spoken: string) => void }) {
       lang={LANGUAGES[language].locale}
       label={text.common.speak}
       stopLabel={text.common.stopSpeaking}
+      onClickCapture={() => onProblem(null)}
       onTranscriptionChange={(spoken) => onText(spoken.trim())}
+      onProblem={(code) =>
+        onProblem((code in problems ? problems[code] : text.voice.noDictation) ?? null)
+      }
     />
   );
 }
