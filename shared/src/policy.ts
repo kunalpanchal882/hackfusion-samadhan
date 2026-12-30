@@ -20,6 +20,16 @@ export const SUPPLIED_VERSIONS = ["V2", "V3", "V4"] as const;
 export const suppliedVersionSchema = z.enum(SUPPLIED_VERSIONS);
 export type SuppliedVersion = z.infer<typeof suppliedVersionSchema>;
 
+/** Supplied V3 files with one mistake each, to show that a bad update changes nothing. */
+export const BROKEN_V3 = [
+  "duplicate_id",
+  "unknown_department",
+  "unknown_field",
+  "unsafe_closure",
+] as const;
+export const brokenPolicySchema = z.enum(BROKEN_V3);
+export type BrokenPolicy = z.infer<typeof brokenPolicySchema>;
+
 export interface PolicyProblem {
   file: PolicyFileName | null;
   /** Line in the file, counting the header as line 1. */

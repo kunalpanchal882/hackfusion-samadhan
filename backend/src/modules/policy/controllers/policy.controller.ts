@@ -1,4 +1,6 @@
 import {
+  type BrokenPolicy,
+  brokenPolicySchema,
   type EvaluatePolicyQuery,
   evaluatePolicySchema,
   importPolicySchema,
@@ -58,6 +60,16 @@ export class PolicyController {
     version: SuppliedVersion,
   ) {
     return this.supplied.activate(version, actor.userId);
+  }
+
+  @Roles('ADMIN')
+  @HttpCode(200)
+  @Post('admin/policies/broken-v3/:mistake')
+  tryBroken(
+    @CurrentActor() actor: Actor,
+    @Param('mistake', { schema: brokenPolicySchema }) mistake: BrokenPolicy,
+  ) {
+    return this.supplied.tryBroken(mistake, actor.userId);
   }
 
   /** The current rule for a category and taluka. Guests need the questions for the form. */

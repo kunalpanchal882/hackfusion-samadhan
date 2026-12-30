@@ -1,4 +1,5 @@
 import type {
+  BrokenPolicy,
   CategorySettings,
   ClockState,
   CreateStaffInput,
@@ -24,6 +25,10 @@ export const importPolicy = (input: ImportPolicyInput) =>
 /** Uses the files that come with the project. */
 export const activatePolicy = (version: SuppliedVersion) =>
   request<PolicyImportResult>(`/admin/policies/${version}/activate`, { method: "POST" });
+
+/** Always refused, because each of these files has a mistake. */
+export const tryBrokenPolicy = (mistake: BrokenPolicy) =>
+  request<PolicyImportResult>(`/admin/policies/broken-v3/${mistake}`, { method: "POST" });
 
 export const setThreshold = (id: string, confidenceThreshold: number | null) =>
   request<CategorySettings>(`/admin/categories/${id}`, {

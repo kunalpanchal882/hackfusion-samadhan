@@ -107,7 +107,9 @@ Do them last. They change all open cases, and **a new policy cannot be undone**:
 **New policy**
 
 1. Citizen: send a new pothole complaint in Nanded, as in part 1. Do not start work on it.
-2. Admin, Policy: press **Change to V2** and confirm. V3 and V4 work the same way, in order.
+2. Admin, Policy: press **Change to V2** and confirm.
+   - To show an error, press a button under **Try a broken V3**. It names the line and the mistake, and V2 stays active.
+   - Then press **Change to V3** and **Change to V4**, in this order.
 3. Citizen, Complaints: the same number now has the Road Inspection Cell, 4 days instead of 5, and a new question.
 4. The new department has no accounts yet. Run `bun run db:seed:demo` in `backend`, then sign in as `supervisor.021@samadhan.invalid`.
 

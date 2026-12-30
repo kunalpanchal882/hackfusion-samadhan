@@ -1,6 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PolicyImportResult, SuppliedVersion } from '@hackfusion/shared';
+import type {
+  BrokenPolicy,
+  PolicyFiles,
+  PolicyImportResult,
+  SuppliedVersion,
+} from '@hackfusion/shared';
 import { Injectable } from '@nestjs/common';
 import { PolicyImportService } from './policy-import.service.js';
 
@@ -8,6 +13,7 @@ const FOLDER = join(
   import.meta.dirname,
   '../../../../prisma/data/policy-updates',
 );
+const read = (...path: string[]) => readFile(join(FOLDER, ...path), 'utf8');
 
 /** The versions that come with the project, so an admin can activate one without choosing files. */
 @Injectable()
@@ -19,23 +25,36 @@ export class SuppliedPoliciesService {
     version: SuppliedVersion,
     adminId: string,
   ): Promise<PolicyImportResult> {
-    const read = (name: string) =>
-      readFile(join(FOLDER, version, name), 'utf8');
-    const [departments, categories, localRules, fields] = await Promise.all([
-      read('department_directory.csv'),
-      read('grievance_category_master.csv'),
-      read('local_rules.csv'),
-      read('fields.csv'),
-    ]);
-    return this.imports.import(
-      version,
-      {
-        'department_directory.csv': departments,
-        'grievance_category_master.csv': categories,
-        'local_rules.csv': localRules,
-        'fields.csv': fields,
-      },
-      adminId,
-    );
+    return this.imports.import(version, await filesOf(version), adminId);
   }
+
+  /** V3 with the category file that has this mistake. The normal checks must refuse it. */
+  async tryBroken(
+    mistake: BrokenPolicy,
+    adminId: string,
+  ): Promise<PolicyImportResult> {
+    const files = {
+      ...(await filesOf('V3')),
+      'grievance_category_master.csv': await read(
+        'invalid_V3',
+        `${mistake}.csv`,
+      ),
+    };
+    return this.imports.import('V3', files, adminId);
+  }
+}
+
+async function filesOf(version: SuppliedVersion): Promise<PolicyFiles> {
+  const [departments, categories, localRules, fields] = await Promise.all([
+    read(version, 'department_directory.csv'),
+    read(version, 'grievance_category_master.csv'),
+    read(version, 'local_rules.csv'),
+    read(version, 'fields.csv'),
+  ]);
+  return {
+    'department_directory.csv': departments,
+    'grievance_category_master.csv': categories,
+    'local_rules.csv': localRules,
+    'fields.csv': fields,
+  };
 }

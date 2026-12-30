@@ -1,8 +1,12 @@
-import type { PolicyDecision, PolicyImportResult } from '@hackfusion/shared';
+import {
+  BROKEN_V3,
+  type PolicyDecision,
+  type PolicyImportResult,
+} from '@hackfusion/shared';
 import request from 'supertest';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
-import { badMasters, policyFiles, v1 } from './policy-fixtures.js';
+import { policyFiles, v1 } from './policy-fixtures.js';
 import { resetDatabase } from './reset-database.js';
 import { signedIn } from './staff-session.js';
 import { submitCase } from './submitted-case.js';
@@ -146,13 +150,13 @@ describe('Live policy updates (e2e)', () => {
     ).expect(400);
   });
 
-  it.each(Object.keys(badMasters) as (keyof typeof badMasters)[])(
+  it.each(BROKEN_V3)(
     'rejects the bad V3 file %s and keeps V2 whole',
     async (name) => {
-      const response = await apply(
-        'V3',
-        policyFiles('V3', badMasters[name]),
-      ).expect(400);
+      const response = await http()
+        .post(`${API}/admin/policies/broken-v3/${name}`)
+        .set('Cookie', admin)
+        .expect(400);
       expect(response.body).toMatchObject({ activeVersion: 'V2' });
       expect((response.body as { problems: unknown[] }).problems).toHaveLength(
         1,

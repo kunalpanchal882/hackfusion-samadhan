@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
+import { BrokenPolicyTest } from "@/features/admin/components/broken-policy";
 import { CategoryTable } from "@/features/admin/components/category-table";
 import { ImportPolicy } from "@/features/admin/components/import-policy";
 import { PolicyHistory } from "@/features/admin/components/policy-history";
@@ -44,6 +45,7 @@ async function Policies() {
         {active && <PolicyVersions active={active.id} />}
       </div>
       <div className="grid grid-cols-1 gap-10 lg:order-last lg:col-span-2">
+        {active && <BrokenPolicyTest active={active.id} />}
         <ImportPolicy />
         <PolicyHistory imports={imports} />
       </div>

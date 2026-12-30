@@ -226,6 +226,7 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 |---|---|---|
 | `POST /admin/policies` | Admin | Apply V2, V3 or V4. Body: `version` and the text of the four CSV files. |
 | `POST /admin/policies/:version/activate` | Admin | Apply V2, V3 or V4 from the files in `prisma/data/policy-updates`. Same checks and order. |
+| `POST /admin/policies/broken-v3/:mistake` | Admin | Try one of the four supplied bad V3 files. Always refused with the reason. |
 | `GET /admin/policies` | Admin | Versions and every import attempt with its reasons |
 | `GET /policies/evaluate` | Public | Department, due date, questions and review rule for a category and taluka |
 | `GET /admin/clock`, `PUT /admin/clock` | Admin | Demo clock for case deadlines, when `DEMO_CLOCK=true` |
