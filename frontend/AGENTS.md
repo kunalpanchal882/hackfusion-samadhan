@@ -57,6 +57,7 @@ src/
 - Airbnb is our reference for how a screen helps people, **not** for how it looks. Keep: one clear action per screen, plain words, a little at a time, saved as you go, and at every doubt who has it, by when, and what happens next. Leave out: search pills, photo grids, and empty space for its own sake.
 - One frame for everyone (`AppShell`): the menu in a white pill on top, a blue panel with a side menu for the role, and the page on pale sheets that scroll by themselves. A phone has a bottom bar instead of the side menu.
 - Pages use `PageFrame` (one sheet, plus an optional `aside`), or `PlainFrame` with `SplitView` for a list beside its open item. They never set their own width, background or title style. A page scrolls as one area. Never put a scrolling box inside it.
+- Scrollbars are hidden everywhere (`globals.css`). So let content run visibly past the edge, and never end a sheet exactly where something looks complete.
 - Layers from back to front: `bg-frame`, `bg-panel`, `bg-sheet`, cards (`bg-card shadow-soft`, no border). `bg-glow` only where someone writes.
 - One accent, blue: `primary` for the main action, `brand` and `brand-tint` for progress and highlights. `ink` marks the open place in the top menu. Buttons are fully round.
 - Red (`destructive`) only means late, wrong or cannot be undone. Unread counts and selected items are blue.

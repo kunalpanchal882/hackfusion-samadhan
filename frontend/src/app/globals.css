@@ -286,3 +286,15 @@
 .dark .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+
+/* No scrollbars anywhere. Everything still scrolls by wheel, touch and keyboard. Outside a layer,
+   so that the scrollbar classes of library components do not bring one back. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+[data-slot="scroll-area-scrollbar"] {
+  display: none;
+}
