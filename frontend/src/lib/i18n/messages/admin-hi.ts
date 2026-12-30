@@ -91,6 +91,7 @@ export const adminHi: AdminText = {
   line: "पंक्ति {row}",
   since: "{date} से",
   clockOff: "इस सर्वर पर डेमो घड़ी बंद है।",
+  newDate: "नई तारीख़",
   newTime: "नया समय (भारत)",
   runStatuses: {
     QUEUED: "प्रतीक्षा में",

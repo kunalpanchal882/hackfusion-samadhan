@@ -90,6 +90,7 @@ export const adminEn = {
   line: "line {row}",
   since: "Since {date}",
   clockOff: "The demo clock is turned off on this server.",
+  newDate: "New date",
   newTime: "New time (India)",
   runStatuses: {
     QUEUED: "Waiting",

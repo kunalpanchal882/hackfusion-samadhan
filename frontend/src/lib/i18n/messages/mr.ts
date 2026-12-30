@@ -112,6 +112,12 @@ export const mr: Text = {
     },
     failed: "उत्तर आले नाही. तुमचा संदेश सुरक्षित आहे.",
   },
+  date: {
+    choose: "तारीख निवडा",
+    clear: "तारीख काढा",
+    previousMonth: "मागील महिना",
+    nextMonth: "पुढील महिना",
+  },
   voice: {
     start: "सहाय्यकाशी बोला",
     title: "बोलून संवाद",

@@ -111,6 +111,12 @@ export const en = {
     },
     failed: "No reply arrived. Your message is safe.",
   },
+  date: {
+    choose: "Choose a date",
+    clear: "Clear date",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+  },
   voice: {
     start: "Talk with the assistant",
     title: "Voice conversation",

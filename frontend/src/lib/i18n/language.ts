@@ -48,3 +48,10 @@ export function formatDate(
     ...(withTime && { timeStyle: "short" }),
   }).format(new Date(value));
 }
+
+/** How forms, addresses and the API write a calendar date. */
+export const DATE_FORMAT = "yyyy-MM-dd";
+
+/** Today's date in India. Only for code that runs after the page has loaded. */
+export const todayInIndia = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());

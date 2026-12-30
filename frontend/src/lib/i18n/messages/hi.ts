@@ -112,6 +112,12 @@ export const hi: Text = {
     },
     failed: "जवाब नहीं आया। आपका संदेश सुरक्षित है।",
   },
+  date: {
+    choose: "तारीख़ चुनें",
+    clear: "तारीख़ हटाएँ",
+    previousMonth: "पिछला महीना",
+    nextMonth: "अगला महीना",
+  },
   voice: {
     start: "सहायक से बात करें",
     title: "बोलकर बातचीत",

@@ -91,6 +91,7 @@ export const adminMr: AdminText = {
   line: "ओळ {row}",
   since: "{date} पासून",
   clockOff: "या सर्व्हरवर डेमो घड्याळ बंद आहे.",
+  newDate: "नवीन तारीख",
   newTime: "नवीन वेळ (भारत)",
   runStatuses: {
     QUEUED: "प्रतीक्षेत",

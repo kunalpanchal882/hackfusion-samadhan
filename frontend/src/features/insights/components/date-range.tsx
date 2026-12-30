@@ -1,21 +1,15 @@
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/forms/date-field";
 import { getText } from "@/lib/i18n/server";
 
 /** Two date fields for a filter form. */
 export async function DateRange({ from, to }: { from?: string; to?: string }) {
   const { text } = await getText();
   const { reports } = text.staff;
+  // The page stays while the address changes. The keys make each field follow the address.
   return (
     <>
-      <Field>
-        <FieldLabel htmlFor="from">{reports.from}</FieldLabel>
-        <Input id="from" name="from" type="date" defaultValue={from} />
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="to">{reports.to}</FieldLabel>
-        <Input id="to" name="to" type="date" defaultValue={to} />
-      </Field>
+      <DateField key={`from-${from}`} label={reports.from} name="from" defaultValue={from} clearable />
+      <DateField key={`to-${to}`} label={reports.to} name="to" defaultValue={to} clearable />
     </>
   );
 }
