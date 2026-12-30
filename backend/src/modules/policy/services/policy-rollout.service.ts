@@ -11,6 +11,7 @@ import {
   hasNewTargetDate,
   notifyCitizen,
 } from '../../case-core/citizen-updates.js';
+import { recordDepartment } from '../../case-core/department-updates.js';
 import { FINISHED_CASE, OPEN_TASK } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
@@ -148,16 +149,18 @@ export class PolicyRolloutService {
     const gainedReview = !item.reviewRequired && policy.reviewRequired;
     if (changes.length === 0 && !gainedReview) return;
     rollout.counts.casesChanged++;
+    const newDate = hasNewTargetDate(item, updated);
     const entry = await recordHistory(
       tx,
       updated,
       now,
+      moved ? 'MOVED' : newDate ? 'DEADLINE_CHANGED' : 'RULES_CHANGED',
       [`Policy ${next.versionId} applied.`, ...changes].join(' '),
     );
     // The message about a move names the new date too.
     if (moved) {
       await notifyCitizen(tx, item.id, 'case.moved', entry.id);
-    } else if (hasNewTargetDate(item, updated)) {
+    } else if (newDate) {
       await notifyCitizen(tx, item.id, 'case.deadline', entry.id);
     }
   }
@@ -222,6 +225,16 @@ export class PolicyRolloutService {
         grievanceId: item.id,
         variables: { taskId: task.id },
       });
+    }
+    // A new lead department is announced with the case itself.
+    if (!task.primary) {
+      await recordDepartment(
+        tx,
+        item.id,
+        departmentId,
+        'DEPARTMENT_ADDED',
+        now,
+      );
     }
   }
 

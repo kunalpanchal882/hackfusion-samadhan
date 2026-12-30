@@ -1,6 +1,10 @@
 import type { CaseDetail } from '@hackfusion/shared';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { SILENT_REASON, VERY_URGENT } from '../../../constants/cases.js';
+import type {
+  CommunicationChannel,
+  Prisma,
+} from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { pickDutyOfficer } from '../../case-core/assignment.js';
 import {
@@ -39,6 +43,7 @@ export class SubmissionService {
     actor: Actor,
     id: string,
     draftVersion: number,
+    source: CommunicationChannel = 'WEB',
   ): Promise<CaseDetail> {
     const viewer = { actor };
     await this.changes.asOwner(viewer, id, async (tx, rules, item) => {
@@ -79,6 +84,7 @@ export class SubmissionService {
         where: { id },
         data: {
           reference,
+          source,
           status: policy.reviewRequired ? 'HUMAN_REVIEW' : 'ASSIGNED',
           confirmedAt: now,
           submittedAt: now,
@@ -97,25 +103,40 @@ export class SubmissionService {
       });
       await this.planning.openPrimaryTask(tx, id);
       await queueTriage(tx, id);
-      await recordHistory(tx, submitted, now, 'Submitted by the citizen.');
-      await notify(tx, [actor.userId], {
-        topic: 'case.registered',
-        key: id,
-        grievanceId: id,
-      });
-      if (missingDetails.length > 0) {
-        await notify(tx, [actor.userId], {
-          topic: 'details.requested',
-          key: `submission:${id}`,
-          grievanceId: id,
-          variables: { fields: missingDetails },
-        });
-      }
+      await recordHistory(
+        tx,
+        submitted,
+        now,
+        'REGISTERED',
+        'Submitted by the citizen.',
+      );
+      await this.tellCitizen(tx, actor, id, missingDetails);
       await this.changes.audit(tx, actor, 'CASE_SUBMITTED', id, {
         draftVersion,
       });
     });
     return this.queries.get(viewer, id);
+  }
+
+  private async tellCitizen(
+    tx: Prisma.TransactionClient,
+    actor: Actor,
+    id: string,
+    missingDetails: string[],
+  ) {
+    await notify(tx, [actor.userId], {
+      topic: 'case.registered',
+      key: id,
+      grievanceId: id,
+    });
+    if (missingDetails.length > 0) {
+      await notify(tx, [actor.userId], {
+        topic: 'details.requested',
+        key: `submission:${id}`,
+        grievanceId: id,
+        variables: { fields: missingDetails },
+      });
+    }
   }
 
   /** Adds requested details to a submitted case without restarting it. */
@@ -147,7 +168,13 @@ export class SubmissionService {
             }),
         },
       });
-      await recordHistory(tx, item, now, 'The citizen added details.');
+      await recordHistory(
+        tx,
+        item,
+        now,
+        'DETAILS_ADDED',
+        'The citizen added details.',
+      );
       if (item.assigneeId) {
         await notify(tx, [item.assigneeId], {
           topic: 'details.received',

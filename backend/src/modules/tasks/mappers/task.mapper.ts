@@ -1,13 +1,26 @@
 import type { DepartmentTask } from '@hackfusion/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
+import { excerptOf } from '../../case-core/excerpt.js';
 import { dueState } from '../../case-core/due-state.js';
 import { waitingOn } from '../domain/task-rules.js';
 
 const person = { select: { id: true, name: true, role: true } } as const;
 
 export const taskInclude = {
-  grievance: { select: { reference: true } },
+  grievance: {
+    select: {
+      reference: true,
+      description: true,
+      sensitive: true,
+      identityHiding: true,
+      taluka: true,
+      locality: true,
+      priority: true,
+      source: true,
+      submittedAt: true,
+    },
+  },
   department: { select: { id: true, name: true } },
   assignee: person,
   holder: person,
@@ -33,6 +46,14 @@ export function toTaskView(
     id: task.id,
     grievanceId: task.grievanceId,
     reference: task.grievance.reference,
+    case: {
+      excerpt: excerptOf(task.grievance),
+      taluka: task.grievance.taluka,
+      locality: task.grievance.locality,
+      priority: task.grievance.priority,
+      source: task.grievance.source,
+      submittedAt: task.grievance.submittedAt?.toISOString() ?? null,
+    },
     title: task.title,
     categoryId: task.categoryId,
     department: task.department,

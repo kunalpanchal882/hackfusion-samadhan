@@ -13,6 +13,7 @@ import { pickDutyOfficer } from '../../case-core/assignment.js';
 import { assertCaseVisible, caseScope } from '../../case-core/case-access.js';
 import { notify, queueWorkOrder } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
+import { recordDepartment } from '../../case-core/department-updates.js';
 import { isFinished } from '../../case-core/case-status.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { dueAt, type PolicyRules } from '../../policy/domain/policy-rules.js';
@@ -73,7 +74,9 @@ export class TaskPlanningService {
       await lockCase(tx, grievanceId);
       const item = await tx.grievance.findUniqueOrThrow({
         where: { id: grievanceId },
-        include: { tasks: { select: { id: true, status: true } } },
+        include: {
+          tasks: { select: { id: true, status: true, departmentId: true } },
+        },
       });
       assertLeads(actor, item.departmentId);
       if (!item.submittedAt || isFinished(item.status)) {
@@ -99,7 +102,22 @@ export class TaskPlanningService {
         throw new BadRequestException('Tasks cannot wait for each other');
       }
 
-      await this.createForPolicy(tx, rules, item, created);
+      const departments = await this.createForPolicy(tx, rules, item, created);
+      const involved = new Set(
+        item.tasks
+          .filter(({ status }) => status !== 'CANCELLED')
+          .map(({ departmentId }) => departmentId),
+      );
+      for (const added of departments) {
+        if (involved.has(added)) continue;
+        await recordDepartment(
+          tx,
+          grievanceId,
+          added,
+          'DEPARTMENT_ADDED',
+          this.clock.now(),
+        );
+      }
       await tx.taskDependency.createMany({
         data: links.flatMap(({ id, dependsOn }) =>
           dependsOn.map((dependsOnId) => ({
@@ -123,7 +141,10 @@ export class TaskPlanningService {
     return this.queries.listForCase(actor, grievanceId);
   }
 
-  /** Creates each task under the policy of its own category, and adds any protection it brings. */
+  /**
+   * Creates each task under the policy of its own category, and adds any protection it brings.
+   * Returns the departments that got work.
+   */
   private async createForPolicy(
     tx: Tx,
     rules: PolicyRules,
@@ -131,7 +152,8 @@ export class TaskPlanningService {
     tasks: (z.output<typeof addTasksSchema>['tasks'][number] & {
       id: string;
     })[],
-  ) {
+  ): Promise<Set<string>> {
+    const departments = new Set<string>();
     let { sensitive, identityHiding, reviewRequired } = item;
     for (const task of tasks) {
       const policy = rules.find(task.categoryId, item.taluka);
@@ -143,6 +165,7 @@ export class TaskPlanningService {
       sensitive ||= policy.category.sensitive;
       identityHiding ||= policy.category.identityHiding;
       reviewRequired ||= policy.identityProtected;
+      departments.add(policy.departmentId);
       await this.createTask(tx, {
         id: task.id,
         grievanceId: item.id,
@@ -159,6 +182,7 @@ export class TaskPlanningService {
       where: { id: item.id },
       data: { sensitive, identityHiding, reviewRequired },
     });
+    return departments;
   }
 
   setDependencies(actor: Actor, taskId: string, dependsOn: string[]) {

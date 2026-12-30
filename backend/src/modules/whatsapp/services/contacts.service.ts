@@ -2,7 +2,7 @@ import type { Language } from '@hackfusion/shared';
 import { Injectable } from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
 import { guessLanguage } from '../../../common/language.js';
-import type { User } from '../../../generated/prisma/client.js';
+import { Prisma, type User } from '../../../generated/prisma/client.js';
 import type { InboundWhatsApp } from '../../../integrations/whatsapp/whatsapp.sender.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
@@ -12,6 +12,10 @@ import { HANDOFF_PROVIDER } from './handoff.service.js';
 
 const PROVIDER = 'whatsapp';
 const HANDOFF_VALID_MS = 24 * 3_600_000;
+
+const identityOf = (chatId: string) => ({
+  provider_externalId: { provider: PROVIDER, externalId: chatId },
+});
 
 /** Who is writing, and the conversation their message belongs to. */
 export interface Contact {
@@ -31,19 +35,20 @@ export class ContactsService {
 
   /**
    * WhatsApp has checked the sender's number. It opens an account only if the citizen has also
-   * verified that number with us. Everyone else gets a guest conversation of their own. Null for
-   * a disabled account.
+   * verified that number with us, on the website, by phone or in this chat. Everyone else is a
+   * guest who is asked to verify first. Null for a disabled account.
    */
   async find(message: InboundWhatsApp): Promise<Contact | null> {
     const { chatId, phone } = message;
-    const user = await this.userOf(phone);
-    if (user?.disabledAt) return null;
     const earlier = await this.prisma.channelIdentity.findUnique({
-      where: {
-        provider_externalId: { provider: PROVIDER, externalId: chatId },
-      },
-      select: { conversationId: true },
+      where: identityOf(chatId),
+      include: { user: true },
     });
+    // Without a number, the code they typed in this chat says who they are.
+    const user = phone
+      ? await this.userOf(phone)
+      : ((earlier?.verifiedAt && earlier.user) ?? null);
+    if (user?.disabledAt) return null;
     const handedOver = phone && (await this.takeHandoff(phone));
     const known = handedOver || earlier?.conversationId || null;
     const contact = user
@@ -66,8 +71,44 @@ export class ContactsService {
     }
   }
 
-  private async userOf(phone: string | null) {
-    if (!phone) return null;
+  /** Where this chat is in verifying its number. */
+  async verification(chatId: string): Promise<unknown> {
+    const found = await this.prisma.channelIdentity.findUnique({
+      where: identityOf(chatId),
+      select: { verification: true },
+    });
+    return found?.verification ?? null;
+  }
+
+  async setVerification(
+    chatId: string,
+    verification: Prisma.InputJsonObject,
+  ): Promise<void> {
+    await this.prisma.channelIdentity.update({
+      where: identityOf(chatId),
+      data: { verification },
+    });
+  }
+
+  /** The chat belongs to this citizen from now on. */
+  async verified(chatId: string, user: User, name: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.channelIdentity.update({
+        where: identityOf(chatId),
+        data: {
+          userId: user.id,
+          verifiedAt: new Date(),
+          verification: Prisma.DbNull,
+        },
+      }),
+      this.prisma.user.updateMany({
+        where: { id: user.id, name: null },
+        data: { name },
+      }),
+    ]);
+  }
+
+  private async userOf(phone: string) {
     const user = await this.prisma.user.findUnique({ where: { phone } });
     // A phone number must never open a staff account.
     return user?.role === 'CITIZEN' && user.phoneVerifiedAt ? user : null;
@@ -144,9 +185,7 @@ export class ContactsService {
       conversationId,
     };
     await this.prisma.channelIdentity.upsert({
-      where: {
-        provider_externalId: { provider: PROVIDER, externalId: chatId },
-      },
+      where: identityOf(chatId),
       create: { provider: PROVIDER, externalId: chatId, ...link },
       update: link,
     });

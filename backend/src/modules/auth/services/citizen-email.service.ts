@@ -44,6 +44,10 @@ export class CitizenEmailService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
+    const { language } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { language: true },
+    });
     const token = this.crypto.randomToken();
     await this.prisma.authToken.create({
       data: {
@@ -58,7 +62,10 @@ export class CitizenEmailService {
     // A fragment stays in the browser, so neither value reaches server logs.
     link.hash = new URLSearchParams({ token, email }).toString();
     try {
-      await this.sender.send({ to: email, ...confirmEmail(link.href) });
+      await this.sender.send({
+        to: email,
+        ...confirmEmail(language, link.href),
+      });
     } catch {
       throw new ServiceUnavailableException(
         'The email could not be sent. Try again shortly.',

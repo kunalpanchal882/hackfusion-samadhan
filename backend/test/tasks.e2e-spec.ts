@@ -3,6 +3,7 @@ import type {
   CaseTasks,
   DepartmentTask,
   SeniorOfficerOverview,
+  TimelineEntry,
 } from '@hackfusion/shared';
 import request from 'supertest';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
@@ -107,6 +108,66 @@ describe('One case across departments (e2e)', () => {
     senior = await signedIn(app, 'SENIOR_OFFICER');
   });
   afterAll(() => ctx.app.close());
+
+  it('lets the citizen follow every department by name', async () => {
+    const { id, pipe, lightTask } = await split();
+    const seen = async () => {
+      const [detail, timeline] = await Promise.all(
+        ['', '/timeline'].map((path) =>
+          http()
+            .get(`${API}/grievances/${id}${path}`)
+            .set('Cookie', citizen.cookie)
+            .expect(200),
+        ),
+      );
+      return {
+        progress: Object.fromEntries(
+          (detail.body as CaseDetail).departments.map((d) => [
+            d.id,
+            `${d.progress}${d.lead ? ' lead' : ''}`,
+          ]),
+        ),
+        events: (timeline.body as TimelineEntry[]).map(
+          ({ event, department }) => `${event} ${department?.id}`,
+        ),
+      };
+    };
+    expect((await seen()).progress).toEqual({
+      D022: 'NOT_STARTED lead',
+      D021: 'WAITING',
+      D005: 'NOT_STARTED',
+    });
+    expect(await told('case.department-added', id)).toBe(2);
+
+    await post(light, `/tasks/${lightTask.id}/start`).expect(200);
+    await post(light, `/tasks/${lightTask.id}/complete`, {
+      note: 'The light works again',
+    }).expect(200);
+    await post(water, `/tasks/${pipe.id}/start`).expect(200);
+    const { progress, events } = await seen();
+    expect(progress).toEqual({
+      D022: 'IN_PROGRESS lead',
+      D021: 'WAITING',
+      D005: 'DONE',
+    });
+    expect(events).toEqual([
+      'DEPARTMENT_ADDED D021',
+      'DEPARTMENT_ADDED D005',
+      'DEPARTMENT_STARTED D005',
+      'DEPARTMENT_FINISHED D005',
+      'DEPARTMENT_STARTED D022',
+    ]);
+    expect(await told('case.started', id)).toBe(2);
+    expect(await told('case.department-finished', id)).toBe(1);
+    const inbox = await http()
+      .get(`${API}/notifications`)
+      .set('Cookie', citizen.cookie)
+      .expect(200);
+    const { name } = await ctx.prisma.department.findUniqueOrThrow({
+      where: { id: 'D005' },
+    });
+    expect(JSON.stringify(inbox.body)).toContain(`${name} finished its part`);
+  });
 
   it('gives each department its own owner, deadline and status', async () => {
     const { id, pipe, roadTask, lightTask } = await split();

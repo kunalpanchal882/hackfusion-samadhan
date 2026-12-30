@@ -1,5 +1,5 @@
 import type { MapArea } from '@hackfusion/shared';
-import { normalizePlace } from '../../../common/place.js';
+import { isSamePlace } from '../../../common/place.js';
 import { TALUKA_CENTERS } from '../../../constants/talukas.js';
 
 export interface AreaCase {
@@ -24,15 +24,17 @@ export function summarizeAreas(
   cases: AreaCase[],
   { isPublic }: { isPublic: boolean },
 ): MapArea[] {
-  const groups = new Map<string, AreaCase[]>();
+  const groups: AreaCase[][] = [];
   for (const item of cases) {
-    const key = [
-      item.taluka ?? '',
-      isPublic ? '' : normalizePlace(item.locality ?? ''),
-    ].join('|');
-    groups.set(key, [...(groups.get(key) ?? []), item]);
+    const group = groups.find(
+      ([first]) =>
+        first.taluka === item.taluka &&
+        (isPublic || isSamePlace(first.locality ?? '', item.locality ?? '')),
+    );
+    if (group) group.push(item);
+    else groups.push([item]);
   }
-  return [...groups.values()]
+  return groups
     .map((group) => toArea(group, isPublic))
     .filter((area) => !isPublic || area.incidents >= MIN_PUBLIC_INCIDENTS)
     .sort((a, b) => b.incidents - a.incidents);

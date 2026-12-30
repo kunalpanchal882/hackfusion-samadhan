@@ -1,5 +1,5 @@
 import { parseEnv } from '../config/env.js';
-import { EmailJsSender } from './email/email.sender.js';
+import { type EmailMessage, EmailJsSender } from './email/email.sender.js';
 import { TwilioSmsSender } from './sms/sms.sender.js';
 
 const env = parseEnv({
@@ -59,7 +59,17 @@ describe('provider requests', () => {
       );
     });
     const sender = new EmailJsSender(env);
-    const email = { to: 'a@b.c', subject: 'S', message: 'M' };
+    const email: EmailMessage = {
+      to: 'a@b.c',
+      language: 'EN',
+      tone: 'good',
+      subject: 'Fixed',
+      body: 'It is done.',
+      next: { label: 'Next', text: 'Look at it.' },
+      facts: [{ label: 'Number', value: 'SAM-1' }],
+      button: { text: 'Open', url: 'https://x.test/1' },
+      footer: 'Why you get this.',
+    };
     const [first, second] = await Promise.allSettled([
       sender.send(email),
       sender.send(email),
@@ -71,7 +81,22 @@ describe('provider requests', () => {
       template_id: 't',
       user_id: 'pub',
       accessToken: 'priv',
-      template_params: { to_email: 'a@b.c', subject: 'S', message: 'M' },
+      template_params: {
+        to_email: 'a@b.c',
+        subject: 'Fixed',
+        message:
+          'It is done.\n\nNumber: SAM-1\n\nNext: Look at it.\n\nOpen:\nhttps://x.test/1\n\nWhy you get this.',
+        language: 'en',
+        accent: '#18794e',
+        body: 'It is done.',
+        has_facts: true,
+        facts: [{ label: 'Number', value: 'SAM-1' }],
+        next_label: 'Next',
+        next_step: 'Look at it.',
+        button_text: 'Open',
+        button_url: 'https://x.test/1',
+        footer: 'Why you get this.',
+      },
     });
   });
 });

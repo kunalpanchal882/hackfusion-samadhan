@@ -84,8 +84,8 @@ export const listCasesSchema = z.object({
   filter: z.enum(["all", "drafts", "open", "resolved", "closed"]).default("all"),
   taluka: z.string().optional(),
   locality: z.string().optional(),
-  /** Part of a complaint number. */
-  search: z.string().trim().max(40).optional(),
+  /** Part of a complaint number, a place, a category or the text of the complaint. */
+  search: z.string().trim().max(80).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -110,10 +110,17 @@ export interface CurrentConversation {
   draft: CaseDetail | null;
 }
 
+/** How a complaint reached us, or how a message travels. */
+export type CommunicationChannel = "WEB" | "PHONE_CALL" | "WHATSAPP" | "SMS" | "EMAIL";
+
 export interface CaseSummary {
   id: string;
   reference: string | null;
   status: CaseStatus;
+  /** Where the citizen sent it from. */
+  source: CommunicationChannel;
+  /** The start of the complaint, to tell cases apart. Null for protected cases. */
+  excerpt: string | null;
   category: { id: string; category: string; subcategory: string } | null;
   taluka: string | null;
   locality: string | null;
@@ -137,6 +144,16 @@ export interface CaseAttachment {
   createdAt: string;
 }
 
+/** What one department still does for a case. A case can need several. */
+export interface CaseDepartment {
+  id: string;
+  name: string;
+  /** Leads the case and reports the fix. */
+  lead: boolean;
+  progress: "WAITING" | "NOT_STARTED" | "IN_PROGRESS" | "DONE";
+  dueAt: string;
+}
+
 export type EscalationLevel = "OFFICER" | "SUPERVISOR" | "SENIOR_OFFICER";
 
 export interface CaseDetail extends CaseSummary {
@@ -154,6 +171,8 @@ export interface CaseDetail extends CaseSummary {
   escalationLevel: EscalationLevel;
   /** Deadline of the current escalation level, once escalated. */
   escalationDueAt: string | null;
+  /** Everyone who works on it, the lead first. Empty for a draft. */
+  departments: CaseDepartment[];
   resolution: {
     id: string;
     description: string;
@@ -172,9 +191,33 @@ export interface CaseDetail extends CaseSummary {
   } | null;
 }
 
+export type HistoryEvent =
+  | "REGISTERED"
+  | "CHECKED"
+  | "IN_REVIEW"
+  | "REVIEWED"
+  | "MOVED"
+  | "DEPARTMENT_ADDED"
+  | "DEPARTMENT_STARTED"
+  | "DEPARTMENT_FINISHED"
+  | "OFFICER_CHANGED"
+  | "PUBLIC_UPDATE"
+  | "DETAILS_ADDED"
+  | "DEADLINE_CHANGED"
+  | "RULES_CHANGED"
+  | "ESCALATED"
+  | "FLAGGED"
+  | "GROUPED"
+  | "UNGROUPED"
+  | "RESOLVED"
+  | "CLOSED"
+  | "REOPENED";
+
 export interface TimelineEntry {
   at: string;
+  event: HistoryEvent;
   status: CaseStatus;
+  /** The department the entry is about. */
   department: { id: string; name: string } | null;
   dueAt: string | null;
   escalationLevel: EscalationLevel | null;

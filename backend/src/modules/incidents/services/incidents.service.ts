@@ -82,6 +82,7 @@ export class IncidentsService {
           tx,
           updated,
           now,
+          'GROUPED',
           'Grouped with related reports.',
         );
         // Someone whose group is merged already knows that others reported it.
@@ -119,6 +120,7 @@ export class IncidentsService {
         tx,
         item,
         now,
+        'UNGROUPED',
         'Removed from related reports.',
       );
       await notifyCitizen(tx, grievanceId, 'case.ungrouped', entry.id);

@@ -54,6 +54,48 @@ export const CITIZEN_MESSAGES = {
     ['काम शुरू हुआ', '{{department}} ने शिकायत {{ref}} पर काम शुरू कर दिया है।'],
     ['काम सुरू झाले', '{{department}} ने तक्रार {{ref}} वर काम सुरू केले आहे.'],
   ),
+  'case.department-added': text(
+    [
+      'Another department is helping',
+      '{{department}} now also works on complaint {{ref}}. Your reference stays the same.',
+    ],
+    [
+      'एक और विभाग मदद कर रहा है',
+      'अब {{department}} भी शिकायत {{ref}} पर काम कर रहा है। आपका संदर्भ क्रमांक वही रहेगा।',
+    ],
+    [
+      'आणखी एक विभाग मदत करत आहे',
+      'आता {{department}} देखील तक्रार {{ref}} वर काम करत आहे. तुमचा संदर्भ क्रमांक तोच राहील.',
+    ],
+  ),
+  'case.department-finished': text(
+    [
+      'One department finished its part',
+      '{{department}} finished its part of complaint {{ref}}.',
+    ],
+    [
+      'एक विभाग ने अपना काम पूरा किया',
+      '{{department}} ने शिकायत {{ref}} में अपना काम पूरा कर लिया है।',
+    ],
+    [
+      'एका विभागाने आपले काम पूर्ण केले',
+      '{{department}} ने तक्रार {{ref}} मधील आपले काम पूर्ण केले आहे.',
+    ],
+  ),
+  'case.officer-changed': text(
+    [
+      'A new officer has your complaint',
+      'A new officer is now working on complaint {{ref}}.',
+    ],
+    [
+      'नए अधिकारी को सौंपी गई',
+      'अब एक नए अधिकारी शिकायत {{ref}} पर काम कर रहे हैं।',
+    ],
+    [
+      'नवीन अधिकाऱ्याकडे दिली',
+      'आता एक नवीन अधिकारी तक्रार {{ref}} वर काम करत आहेत.',
+    ],
+  ),
   'case.moved': text(
     [
       'Sent to another department',
@@ -213,8 +255,8 @@ export const CITIZEN_MESSAGES = {
 export const PRIVATE_MESSAGE = text(
   [
     'Private update',
-    'You have a private update from Samadhan. Sign in to read it.',
+    'You have a private update. Sign in to read it.',
   ],
-  ['निजी सूचना', 'समाधान से आपके लिए एक निजी सूचना है। पढ़ने के लिए साइन इन करें।'],
-  ['खाजगी सूचना', 'समाधानकडून तुमच्यासाठी खाजगी सूचना आहे. वाचण्यासाठी साइन इन करा.'],
+  ['निजी सूचना', 'आपके लिए एक निजी सूचना है। पढ़ने के लिए साइन इन करें।'],
+  ['खाजगी सूचना', 'तुमच्यासाठी खाजगी सूचना आहे. वाचण्यासाठी साइन इन करा.'],
 );

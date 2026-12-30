@@ -62,6 +62,7 @@ export class CaseReviewService {
         tx,
         updated,
         now,
+        updated.departmentId === item.departmentId ? 'REVIEWED' : 'MOVED',
         corrected
           ? `Category ${item.categoryId} corrected to ${corrected}. ${note}`
           : `Reviewed. ${note}`,
@@ -174,9 +175,14 @@ export class CaseReviewService {
   ): Promise<CaseDetail> {
     await this.changes.asLead(actor, id, async (tx, _rules, item) => {
       const now = this.clock.now();
-      const entry = await recordHistory(tx, item, now, 'Public update.', {
-        publicUpdate: update,
-      });
+      const entry = await recordHistory(
+        tx,
+        item,
+        now,
+        'PUBLIC_UPDATE',
+        'Public update.',
+        { publicUpdate: update },
+      );
       await notifyCitizen(tx, id, 'case.progress', entry.id);
       await this.changes.audit(tx, actor, 'PUBLIC_UPDATE', id);
     });

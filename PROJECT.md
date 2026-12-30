@@ -77,7 +77,7 @@ The general agent reasoning model is configurable. Gemini is the embedding choic
 | Senior officer | Staff email + password | Stopped transfer loops, second-level escalations and cases needing intervention | Email for every new responsibility and missed deadline |
 | Admin | Staff email + password | Import failures, integration health and access changes | Email for security and operational alerts |
 
-**Citizen sign-in.** Normalize the phone number, send a short-lived code by SMS and verify it before creating a session or linking existing cases. An unverified caller can describe a new issue. For a phone-only journey collect the code through a private keypad step outside the AI transcript. Never ask for it in WhatsApp, send it to an agent or log it in Langfuse. Limit sends and guesses, expire old challenges on resend and consume a valid code once. OTP verifies phone access. Draft submission still needs a separate confirmation.
+**Citizen sign-in.** Normalize the phone number, send a short-lived code by SMS and verify it before creating a session or linking existing cases. An unverified caller can describe a new issue. For a phone-only journey collect the code through a private keypad step outside the AI transcript. In WhatsApp a new citizen writes their name and the SMS code in the chat, and the backend compares it before anything reaches the assistant. Never send the code to an agent, save it or log it in Langfuse. Limit sends and guesses, expire old challenges on resend and consume a valid code once. OTP verifies phone access. Draft submission still needs a separate confirmation.
 
 **Staff sign-in.** Provision staff accounts with a role and appropriate department scope. Verify the password against its stored hash. Never grant staff privileges through citizen OTP signup. Reserve email recovery for staff.
 
@@ -92,7 +92,7 @@ Use a dedicated demo account and private one-to-one chats. Ask permission before
 | Trigger | Example outgoing WhatsApp text | Expected response or action |
 |---|---|---|
 | Call handoff | “Samadhan here. You asked to continue your call on WhatsApp. Reply 1 to continue or 2 to stop.” | Resume the linked draft or stop WhatsApp follow-up. |
-| New chat | “How can we help? 1 New complaint · 2 Track a complaint · 3 Speak to an officer. You can also send a voice note.” | Start intake, verify ownership for tracking, or request human help. |
+| New chat | “Welcome to Samadhan. Before I take a complaint, I check your mobile number. Please write your full name. I will then send you a code by SMS.” | Verify name and code once. Then accept text, voice notes and files, and answer what they wrote first. |
 | Missing location | “Where did the problem occur? Send the locality and a landmark, or share the location of the issue.” | Accept text or a pin. Ask the citizen to verify the affected area. |
 | Optional evidence | “You can send a photo, video, document or voice note for draft {{draft}}. Reply SKIP to continue without files.” | Validate the file and attach it to the selected draft. |
 | Upload result | “Added {{count}} file(s) to draft {{draft}}.” / “That file could not be saved. Please retry or reply SKIP.” | Acknowledge only after storage succeeds. |

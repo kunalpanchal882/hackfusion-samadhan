@@ -404,6 +404,8 @@ model Grievance {
   transferRequests      TransferRequest[]
   /// Sent by the client so a retried submission returns the same ticket.
   clientSubmissionId    String?                      @unique
+  /// Where the citizen confirmed and sent it. A draft may have started somewhere else.
+  source                CommunicationChannel         @default(WEB)
   /// Rules last applied. Open tickets move to each newly activated version.
   policyVersionId       String?
   /// Intake answers by field ID. missingDetails lists absent or invalid required fields.
@@ -487,10 +489,36 @@ enum Actor {
 
 /// Append a snapshot on submission, transfer, reassignment, review or status change.
 /// Preserve the historical officer ID even when the officer moves departments.
+/// What one history entry is about, so every reader can be told in their own words.
+enum HistoryEvent {
+  REGISTERED
+  CHECKED
+  IN_REVIEW
+  REVIEWED
+  MOVED
+  DEPARTMENT_ADDED
+  DEPARTMENT_STARTED
+  DEPARTMENT_FINISHED
+  OFFICER_CHANGED
+  PUBLIC_UPDATE
+  DETAILS_ADDED
+  DEADLINE_CHANGED
+  RULES_CHANGED
+  ESCALATED
+  FLAGGED
+  GROUPED
+  UNGROUPED
+  RESOLVED
+  CLOSED
+  REOPENED
+}
+
 model GrievanceHistory {
   id              String           @id @default(cuid())
   grievanceId     String
+  event           HistoryEvent
   status          GrievanceStatus
+  /// The department that the event is about. Usually the one that leads the case.
   departmentId    String?
   assigneeId      String?
   dueAt           DateTime?        @db.Timestamptz(3)
@@ -948,6 +976,7 @@ model NotificationDelivery {
 enum OtpPurpose {
   SIGN_IN
   CALL_VERIFICATION
+  WHATSAPP_VERIFICATION
 }
 
 /// One SMS code for a phone that may not have an account yet. Key codeHash with a server secret
@@ -978,6 +1007,8 @@ model ChannelIdentity {
   userId         String?
   conversationId String?
   verifiedAt     DateTime?     @db.Timestamptz(3)
+  /// Where someone is in verifying their number by chat. Null before and after.
+  verification   Json?
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
   user           User?         @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -5,7 +5,6 @@ import { REVIEW_TTL_MS } from '../../../constants/whatsapp.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { CaseQueriesService } from '../../cases/services/case-queries.service.js';
-import { ConversationsService } from '../../cases/services/conversations.service.js';
 import { DraftsService } from '../../cases/services/drafts.service.js';
 import { SubmissionService } from '../../cases/services/submission.service.js';
 import { summarize } from '../domain/summary.js';
@@ -22,7 +21,6 @@ export class ReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
-    private readonly conversations: ConversationsService,
     private readonly queries: CaseQueriesService,
     private readonly drafts: DraftsService,
     private readonly submission: SubmissionService,
@@ -36,7 +34,7 @@ export class ReviewsService {
 
   async send(contact: Contact, draftId: string): Promise<void> {
     const { actor } = contact.viewer;
-    if (!actor) return this.sendVerifyLink(contact);
+    if (!actor) return;
     const draft = await this.queries.get(contact.viewer, draftId);
     if (draft.status !== 'DRAFT' || !draft.readyToSubmit) return;
     if (draft.identityProtected) {
@@ -126,6 +124,7 @@ export class ReviewsService {
         actor,
         review.grievanceId,
         review.draftVersion,
+        'WHATSAPP',
       );
     } catch (error) {
       if (!(error instanceof ConflictException)) throw error;
@@ -145,17 +144,9 @@ export class ReviewsService {
     await this.replies.answer(
       contact,
       messageId,
-      updates ? text : `${text} ${this.replies.text(contact, 'offerUpdates')}`,
-    );
-  }
-
-  private async sendVerifyLink(contact: Contact) {
-    const token = await this.conversations.handOver(contact.conversationId);
-    if (!token) return;
-    const link = this.replies.link('/api/v1/whatsapp/continue', { token });
-    await this.replies.send(
-      contact,
-      this.replies.text(contact, 'verify', { link }),
+      updates
+        ? text
+        : `${text}\n\n${this.replies.text(contact, 'offerUpdates')}`,
     );
   }
 

@@ -1,4 +1,4 @@
-import type { ExternalChannel, Language } from '@hackfusion/shared';
+import type { ExternalChannel } from '@hackfusion/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
 import { ENV } from '../../../config/config.module.js';
@@ -8,11 +8,7 @@ import {
   DELIVERY_LEASE_MS,
   RETRY_AFTER_MS,
 } from '../../../constants/notifications/delivery.js';
-import {
-  RESOLUTION_TOPICS,
-  STAFF_EMAIL_TOPICS,
-} from '../../../constants/notifications/topics.js';
-import { WHATSAPP_TEXT } from '../../../constants/whatsapp-messages.js';
+import { STAFF_EMAIL_TOPICS } from '../../../constants/notifications/topics.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { EmailSender } from '../../../integrations/email/email.sender.js';
 import { SmsSender } from '../../../integrations/sms/sms.sender.js';
@@ -21,19 +17,15 @@ import { PrismaService } from '../../../prisma/prisma.service.js';
 import { activeStaff } from '../../case-core/assignment.js';
 import { notify } from '../../case-core/case-events.js';
 import { channelsFor } from '../domain/channels.js';
-import { render } from '../domain/render.js';
 import { nextAttempt } from '../domain/retry.js';
-import { valuesOf, withCase } from '../mappers/notification.mapper.js';
+import { toEmail, toSms, toWhatsApp } from '../domain/update-content.js';
+import {
+  type Delivery,
+  updateInclude,
+  updateOf,
+} from '../mappers/update.mapper.js';
 import { replyChannelOf } from './dispatch.service.js';
 import { RecipientsService } from './recipients.service.js';
-
-const include = {
-  template: true,
-  notification: { include: withCase },
-} satisfies Prisma.NotificationDeliveryInclude;
-type Delivery = Prisma.NotificationDeliveryGetPayload<{
-  include: typeof include;
-}>;
 
 interface Sent {
   provider: string;
@@ -81,7 +73,7 @@ export class DeliveryService {
       RETURNING id`;
     return this.prisma.notificationDelivery.findMany({
       where: { id: { in: claimed.map(({ id }) => id) } },
-      include,
+      include: updateInclude,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -127,28 +119,22 @@ export class DeliveryService {
   private async send(
     channel: ExternalChannel,
     to: string,
-    { template, notification }: Delivery,
+    delivery: Delivery,
   ): Promise<Sent> {
-    const link = new URL('/updates', this.env.FRONTEND_URL).href;
-    const message = `${render(template.body, valuesOf(notification))}\n${link}`;
+    const update = updateOf(delivery, this.env.FRONTEND_URL);
     switch (channel) {
       case 'SMS':
         return {
           provider: 'sms',
-          ...(await this.sms.send({ to, body: message })),
+          ...(await this.sms.send({ to, body: toSms(update) })),
         };
       case 'WHATSAPP':
         return {
           provider: 'whatsapp',
-          ...(await this.whatsapp.send({
-            to,
-            body: [message, ...replyHint(template.language, notification)].join(
-              '\n\n',
-            ),
-          })),
+          ...(await this.whatsapp.send({ to, body: toWhatsApp(update) })),
         };
       case 'EMAIL':
-        await this.email.send({ to, subject: template.subject!, message });
+        await this.email.send({ to, ...toEmail(update) });
         return { provider: 'email' };
     }
   }
@@ -195,14 +181,3 @@ export class DeliveryService {
     });
   }
 }
-
-/** A protected complaint is only answered on the website, after signing in. */
-const replyHint = (
-  language: Language,
-  { topic, grievance }: Delivery['notification'],
-): string[] =>
-  RESOLUTION_TOPICS.includes(topic) &&
-  !grievance?.sensitive &&
-  !grievance?.identityHiding
-    ? [WHATSAPP_TEXT[language].resolutionChoices]
-    : [];

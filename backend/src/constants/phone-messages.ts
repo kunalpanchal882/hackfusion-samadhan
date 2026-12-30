@@ -18,6 +18,11 @@ const EN = {
   changed: 'The complaint has changed. Please listen to it again.',
   codeSent:
     'First I must check your phone. I sent a six digit code by SMS to the number ending in {{end}}. Type it on the keypad. Do not say it aloud. To stop, press 0.',
+  askNumber:
+    'I cannot see your number. Type your ten digit mobile number on the keypad, so I can send you a code by SMS. To stop, press 0.',
+  numberOnKeypad: 'Please type your ten digit mobile number on the keypad.',
+  numberUnclear:
+    'That is not a mobile number I can use. Please type all ten digits again.',
   codeOnKeypad:
     'Please type the six digit code on the keypad. Do not say it. To stop, press 0.',
   codeMore: 'Please type the remaining digits.',
@@ -58,6 +63,10 @@ const HI: PhoneText = {
   changed: 'शिकायत बदल गई है। कृपया इसे फिर से सुन लीजिए।',
   codeSent:
     'पहले मुझे आपके फ़ोन की पुष्टि करनी है। {{end}} पर समाप्त होने वाले नंबर पर SMS से छह अंकों का कोड भेजा है। इसे कीपैड पर दबाइए। बोलिए मत। रोकने के लिए 0 दबाइए।',
+  askNumber:
+    'मुझे आपका नंबर दिखाई नहीं दे रहा। अपना दस अंकों का मोबाइल नंबर कीपैड पर दबाइए, ताकि मैं SMS से कोड भेज सकूँ। रोकने के लिए 0 दबाइए।',
+  numberOnKeypad: 'कृपया अपना दस अंकों का मोबाइल नंबर कीपैड पर दबाइए।',
+  numberUnclear: 'यह मोबाइल नंबर सही नहीं लगता। कृपया दसों अंक फिर से दबाइए।',
   codeOnKeypad:
     'कृपया छह अंकों का कोड कीपैड पर दबाइए। बोलिए मत। रोकने के लिए 0 दबाइए।',
   codeMore: 'कृपया बाकी अंक दबाइए।',
@@ -94,6 +103,10 @@ const MR: PhoneText = {
   changed: 'तक्रार बदलली आहे. कृपया ती पुन्हा ऐका.',
   codeSent:
     'आधी मला तुमच्या फोनची पडताळणी करायची आहे. {{end}} ने संपणाऱ्या नंबरवर SMS ने सहा अंकी कोड पाठवला आहे. तो कीपॅडवर दाबा. बोलू नका. थांबवण्यासाठी 0 दाबा.',
+  askNumber:
+    'मला तुमचा नंबर दिसत नाही. तुमचा दहा अंकी मोबाइल नंबर कीपॅडवर दाबा, म्हणजे मी SMS ने कोड पाठवू शकेन. थांबवण्यासाठी 0 दाबा.',
+  numberOnKeypad: 'कृपया तुमचा दहा अंकी मोबाइल नंबर कीपॅडवर दाबा.',
+  numberUnclear: 'हा मोबाइल नंबर बरोबर वाटत नाही. कृपया सर्व दहा अंक पुन्हा दाबा.',
   codeOnKeypad: 'कृपया सहा अंकी कोड कीपॅडवर दाबा. बोलू नका. थांबवण्यासाठी 0 दाबा.',
   codeMore: 'कृपया उरलेले अंक दाबा.',
   codeWrong: 'हा कोड बरोबर नाही. कृपया पुन्हा दाबा.',

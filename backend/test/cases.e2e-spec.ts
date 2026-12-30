@@ -561,7 +561,7 @@ describe('Complaint from draft to closure (e2e)', () => {
       const timeline = response.body as TimelineEntry[];
       expect(timeline.map((entry) => entry.reason)).toEqual([
         'Submitted by the citizen.',
-        'Work started.',
+        'Road Inspection Cell started work.',
         'The department reported a fix.',
         'The citizen disputed the fix.',
         'The citizen disputed the resolution.',

@@ -229,6 +229,9 @@ describe('Phone calls (e2e)', () => {
 
     script({ say: ['Send me a photo.'] });
     await ctx.whatsapp.receive(made.phone!, 'I have a photo');
+    await ctx.whatsapp.receive(made.phone!, 'Sunita Patil');
+    await ctx.whatsapp.receive(made.phone!, codeFor(made));
+    expect(ctx.whatsapps.at(-1)?.body).toBe('Send me a photo.');
     const { conversation } = await sessionOf(made);
     expect(conversation.messages.map(({ channel }) => channel)).toContain(
       'WHATSAPP',
@@ -309,11 +312,26 @@ describe('Phone calls (e2e)', () => {
     }
   });
 
-  it('cannot send a complaint or move it for a hidden number', async () => {
+  it('asks a caller with a hidden number to type one', async () => {
     const made = await reviewed(null);
     expect(made.messages.at(-1)?.content).not.toContain(EN.reviewWhatsApp);
     expect(await made.press('4')).toBe(EN.keysUnclear);
-    expect(await made.press('1')).toBe(EN.codeNotSent);
+    const typed = newPhone();
+    expect(await made.press('1')).toBe(EN.askNumber);
+    expect(await made.say('nine eight')).toBe(EN.numberOnKeypad);
+    expect(await made.press('12345')).toBe(EN.codeMore);
+    expect(await made.press('12345')).toBe(EN.numberUnclear);
+    expect(await made.press(typed.slice(3))).toContain('six digit code');
+    const code = /\d{6}/.exec(ctx.sms.findLast(({ to }) => to === typed)!.body);
+    expect(await made.press(code![0])).toContain('registered');
+    const { id } = await ctx.prisma.user.findUniqueOrThrow({
+      where: { phone: typed },
+    });
+    expect(
+      await ctx.prisma.grievance.findMany({
+        where: { identity: { conversation: { citizenId: id } } },
+      }),
+    ).toMatchObject([{ source: 'PHONE_CALL' }]);
   });
 
   it('tells about earlier complaints only after the phone is checked', async () => {

@@ -15,6 +15,8 @@ import { assertCaseVisible } from '../../case-core/case-access.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
 import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
+import { isSamePlace } from '../../../common/place.js';
+import { matching } from '../domain/case-search.js';
 import { ConversationsService } from './conversations.service.js';
 import {
   detailInclude,
@@ -33,6 +35,9 @@ const FILTERS: Record<
   resolved: { status: 'RESOLVED' },
   closed: { status: 'CLOSED' },
 };
+
+/** Changes that mean nothing to the citizen. What follows from them has its own entry. */
+const INTERNAL_EVENTS = ['CHECKED', 'RULES_CHANGED', 'FLAGGED'] as const;
 
 @Injectable()
 export class CaseQueriesService {
@@ -60,12 +65,8 @@ export class CaseQueriesService {
           visibleCases({ actor }),
           FILTERS[filter],
           { taluka },
-          search
-            ? { reference: { contains: search, mode: 'insensitive' } }
-            : {},
-          locality
-            ? { locality: { equals: locality, mode: 'insensitive' } }
-            : {},
+          search ? matching(search) : {},
+          locality ? { locality: { in: await this.spellings(locality) } } : {},
         ],
       },
       include: summaryInclude,
@@ -82,6 +83,20 @@ export class CaseQueriesService {
       items: page.map((item) => toSummary(item, this.clock.now())),
       nextCursor: items.length > limit ? page[page.length - 1].id : null,
     };
+  }
+
+  /** People write one place in different ways and scripts. */
+  private async spellings(locality: string): Promise<string[]> {
+    const known = await this.prisma.grievance.findMany({
+      where: { locality: { not: null }, submittedAt: { not: null } },
+      distinct: ['locality'],
+      select: { locality: true },
+    });
+    return known.flatMap((item) =>
+      item.locality && isSamePlace(item.locality, locality)
+        ? item.locality
+        : [],
+    );
   }
 
   async get(viewer: Viewer, id: string): Promise<CaseDetail> {
@@ -127,12 +142,16 @@ export class CaseQueriesService {
   async timeline(viewer: Viewer, id: string): Promise<TimelineEntry[]> {
     await assertCaseVisible(this.prisma, id, visibleCases(viewer));
     const entries = await this.prisma.grievanceHistory.findMany({
-      where: { grievanceId: id },
+      where: {
+        grievanceId: id,
+        ...(!isStaff(viewer) && { event: { notIn: [...INTERNAL_EVENTS] } }),
+      },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       include: { department: { select: { id: true, name: true } } },
     });
     return entries.map((entry) => ({
       at: entry.createdAt.toISOString(),
+      event: entry.event,
       status: entry.status,
       department: entry.department,
       dueAt: entry.dueAt?.toISOString() ?? null,

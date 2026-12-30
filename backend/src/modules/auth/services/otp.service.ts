@@ -76,12 +76,13 @@ export class OtpService {
     });
   }
 
-  /** For a caller. Gives them this call's conversation, and no session. */
-  verifyCaller(
+  /** For a caller or a WhatsApp chat. Gives them this conversation, and no session. */
+  verifyConversation(
     input: z.output<typeof otpVerifySchema>,
+    purpose: Exclude<OtpPurpose, 'SIGN_IN'>,
     conversationId: string,
   ): Promise<User> {
-    return this.redeem(input, 'CALL_VERIFICATION', async (tx, user) => {
+    return this.redeem(input, purpose, async (tx, user) => {
       await claim(tx, { id: conversationId }, user);
       return user;
     });

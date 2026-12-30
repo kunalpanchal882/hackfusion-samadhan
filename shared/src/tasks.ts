@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { UserRole } from "./auth.js";
+import type { CommunicationChannel, Priority } from "./cases.js";
 
 const reason = z.string().trim().min(5, "Give a short reason").max(500);
 
@@ -52,6 +53,16 @@ export interface DepartmentTask {
   id: string;
   grievanceId: string;
   reference: string | null;
+  /** Enough of the case to choose what to work on next. */
+  case: {
+    /** Null for protected cases. */
+    excerpt: string | null;
+    taluka: string | null;
+    locality: string | null;
+    priority: Priority | null;
+    source: CommunicationChannel;
+    submittedAt: string | null;
+  };
   title: string;
   categoryId: string;
   department: { id: string; name: string };

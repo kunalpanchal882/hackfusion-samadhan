@@ -17,6 +17,7 @@ import { CommandsService } from './commands.service.js';
 import { type Contact, ContactsService } from './contacts.service.js';
 import { FilesService } from './files.service.js';
 import { RepliesService } from './replies.service.js';
+import { VerificationService } from './verification.service.js';
 
 /** Takes every WhatsApp message once, one at a time per person, and decides who answers it. */
 @Injectable()
@@ -35,6 +36,7 @@ export class InboundService implements OnModuleInit {
     private readonly files: FilesService,
     private readonly assistant: AssistantService,
     private readonly replies: RepliesService,
+    private readonly verification: VerificationService,
   ) {}
 
   onModuleInit() {
@@ -82,7 +84,14 @@ export class InboundService implements OnModuleInit {
     }
   }
 
-  private async respond(contact: Contact, message: InboundWhatsApp) {
+  private async respond(sender: Contact, received: InboundWhatsApp) {
+    const checked = sender.viewer.actor
+      ? { contact: sender, message: received }
+      : await this.verification.take(sender, received);
+    if (checked) await this.serve(checked.contact, checked.message);
+  }
+
+  private async serve(contact: Contact, message: InboundWhatsApp) {
     let { text } = message;
     if (message.file) {
       const file = await this.files.save(contact, message.file);

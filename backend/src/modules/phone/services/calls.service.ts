@@ -92,7 +92,8 @@ export class CallsService {
     try {
       const call = await this.records.load(id, callerNumber(request));
       // A typed code must not leave a trace, not even as a hash.
-      const said = step.name === 'code' ? '' : JSON.stringify(input);
+      const secret = step.name === 'code' || step.name === 'number';
+      const said = secret ? '' : JSON.stringify(input);
       caller = new Caller(call, step, `${number}:${digest(said)}`, speak);
       if (!(await this.chooseLanguage(caller, input))) {
         await this.route(caller, input);
@@ -139,6 +140,7 @@ export class CallsService {
     const { step } = caller;
     const answer = readAnswer(input);
     if (step.name === 'code') return this.verify(caller, input);
+    if (step.name === 'number') return this.check.takeNumber(caller, input);
     if (step.name === 'review' && answer) {
       if (answer === '1') return this.send(caller, step, input);
       if (answer === '2') return this.review.edit(caller);

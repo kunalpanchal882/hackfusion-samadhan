@@ -3,12 +3,14 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
 import { notifyCitizen } from '../../case-core/citizen-updates.js';
+import { recordDepartment } from '../../case-core/department-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { waitingOn } from '../domain/task-rules.js';
-import { taskInclude } from '../mappers/task.mapper.js';
+import { taskInclude, type TaskRecord } from '../mappers/task.mapper.js';
 import { TaskChangesService } from './task-changes.service.js';
 import { assertWorksOn } from './task-permissions.js';
 
@@ -61,18 +63,30 @@ export class TaskWorkService {
           data: { assigneeId: claimedBy },
         });
       }
-      if (item.status === 'ASSIGNED' || item.status === 'REOPENED') {
-        const started = await tx.grievance.update({
+      const firstWork =
+        item.status === 'ASSIGNED' || item.status === 'REOPENED';
+      if (firstWork) {
+        await tx.grievance.update({
           where: { id: item.id },
           data: { status: 'IN_PROGRESS' },
         });
-        const entry = await recordHistory(
+      }
+      const alreadyWorking = await tx.departmentTask.count({
+        where: {
+          id: { not: taskId },
+          grievanceId: item.id,
+          departmentId: task.departmentId,
+          status: { in: ['IN_PROGRESS', 'COMPLETED'] },
+        },
+      });
+      if (firstWork || alreadyWorking === 0) {
+        await recordDepartment(
           tx,
-          started,
+          item.id,
+          task.departmentId,
+          'DEPARTMENT_STARTED',
           this.clock.now(),
-          'Work started.',
         );
-        await notifyCitizen(tx, item.id, 'case.started', entry.id);
       }
       await this.changes.audit(
         tx,
@@ -114,7 +128,14 @@ export class TaskWorkService {
           where: { id: task.grievanceId },
           data: { assigneeId: officerId },
         });
-        await recordHistory(tx, item, now, 'Assigned to another officer.');
+        const entry = await recordHistory(
+          tx,
+          item,
+          now,
+          'OFFICER_CHANGED',
+          'Assigned to another officer.',
+        );
+        await notifyCitizen(tx, item.id, 'case.officer-changed', entry.id);
       }
       await notify(tx, [officerId], {
         topic: 'task.assigned',
@@ -188,6 +209,7 @@ export class TaskWorkService {
         taskId,
         task.grievanceId,
       );
+      await this.tellIfFinished(tx, task);
 
       const dependents = await tx.departmentTask.findMany({
         where: {
@@ -206,5 +228,29 @@ export class TaskWorkService {
         });
       }
     });
+  }
+
+  /** With one department the report of the fix says the same, so nothing extra is sent. */
+  private async tellIfFinished(
+    tx: Prisma.TransactionClient,
+    { grievanceId, departmentId }: TaskRecord,
+  ) {
+    const tasks = await tx.departmentTask.findMany({
+      where: { grievanceId, status: { not: 'CANCELLED' } },
+      select: { departmentId: true, status: true },
+    });
+    const shared = tasks.some((task) => task.departmentId !== departmentId);
+    const open = tasks.some(
+      (task) =>
+        task.departmentId === departmentId && task.status !== 'COMPLETED',
+    );
+    if (!shared || open) return;
+    await recordDepartment(
+      tx,
+      grievanceId,
+      departmentId,
+      'DEPARTMENT_FINISHED',
+      this.clock.now(),
+    );
   }
 }

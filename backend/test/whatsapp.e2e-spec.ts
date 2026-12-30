@@ -96,14 +96,14 @@ describe('WhatsApp (e2e)', () => {
       const [answer, review] = await say(citizen.phone, 'Pothole');
       expect(answer).toBe('Please check the summary.');
       expect(review).toContain('Large pothole near the bus stand');
-      expect(review).toContain('Reply 1 to send it');
+      expect(review).toContain('Reply *1* to send it');
 
       const [done] = await say(citizen.phone, '1');
       const [item, ...others] = await casesOf(citizen);
       expect(others).toEqual([]);
       expect(item.submittedAt).not.toBeNull();
       expect(done).toContain(item.reference);
-      expect(done).toContain('Reply START');
+      expect(done).toContain('Reply *START*');
       const confirmation =
         await ctx.prisma.confirmationRequest.findFirstOrThrow({
           where: { grievanceId: item.id },
@@ -150,7 +150,7 @@ describe('WhatsApp (e2e)', () => {
       await say(citizen.phone, 'Pothole');
       expect(await say(citizen.phone, '2')).toEqual([EN.edit]);
       const [, review] = await say(citizen.phone, 'Nothing, show it again');
-      expect(review).toContain('Reply 1 to send it');
+      expect(review).toContain('Reply *1* to send it');
       expect(await say(citizen.phone, '3')).toEqual([EN.cancelled]);
       expect((await casesOf(citizen))[0].status).toBe('CANCELLED');
     });
@@ -189,62 +189,95 @@ describe('WhatsApp (e2e)', () => {
     });
   });
 
-  describe('someone without a verified phone', () => {
-    it('finishes on the website through a private link', async () => {
+  describe('someone new', () => {
+    const codeFor = (phone: string) => {
+      const sent = ctx.sms.findLast(({ to }) => to === phone);
+      return /\d{6}/.exec(sent!.body)![0];
+    };
+    const accountOf = (phone: string) =>
+      ctx.prisma.user.findUnique({ where: { phone } });
+    const complaints = async (phone: string) => {
+      const user = await accountOf(phone);
+      return ctx.prisma.grievance.findMany({
+        where: { identity: { conversation: { citizenId: user!.id } } },
+      });
+    };
+
+    it('gives a name and a code first, then the first message is answered', async () => {
       const phone = newPhone();
+      expect(await say(phone, 'Pothole at the bus stand')).toEqual([
+        EN.askName,
+      ]);
+      expect(await say(phone, 'the road is broken near my house')).toEqual([
+        EN.nameUnclear,
+      ]);
+      const [sent] = await say(phone, 'Sunita Patil');
+      expect(sent).toContain(`ending in ${phone.slice(-4)}`);
+      expect(await say(phone, '000')).toEqual([EN.codeWrong]);
+      expect(await accountOf(phone)).toBeNull();
+
       script(...complaint);
-      const [, verify] = await say(phone, 'Pothole');
-      const link = new URL(/http\S+/.exec(verify)![0]);
-      expect(await say(phone, 'STATUS')).toEqual([
-        expect.stringContaining('/sign-in'),
-      ]);
-
-      const opened = await http().get(`${link.pathname}${link.search}`);
-      expect(opened.status).toBe(303);
-      expect(opened.headers.location).toMatch(/\/report$/);
-      const [cookie] = opened.headers['set-cookie'] as unknown as string[];
-      const { draft } = await conversationOnWeb(cookie.split(';')[0]);
-      expect(draft?.locality).toBe('Shivaji Nagar');
-
-      // A wrong link opens the page without anyone's conversation.
-      const wrong = await http().get(
-        `${link.pathname}?token=${'x'.repeat(43)}`,
-      );
-      expect(wrong.headers['set-cookie']).toBeUndefined();
-    });
-
-    it('keeps the draft after verifying the same number', async () => {
-      const phone = newPhone();
-      script(...complaint, ...complaint.slice(1));
-      await say(phone, 'Pothole');
-      const person = await signedIn(ctx.app, 'CITIZEN');
-      await ctx.prisma.user.update({
-        where: { id: person.user.id },
-        data: { phone, phoneVerifiedAt: new Date() },
-      });
-      const [, review] = await say(phone, 'I verified my phone');
-      expect(review).toContain('Reply 1 to send it');
+      const [verified, , review] = await say(phone, codeFor(phone));
+      expect(verified).toContain('Thank you, Sunita Patil');
+      expect(review).toContain('Large pothole near the bus stand');
       await say(phone, '1');
-      expect(await casesOf({ ...person, phone })).toMatchObject([
-        { status: 'ASSIGNED' },
+      expect(await complaints(phone)).toMatchObject([
+        { status: 'ASSIGNED', source: 'WHATSAPP' },
       ]);
+      expect(await accountOf(phone)).toMatchObject({
+        name: 'Sunita Patil',
+        role: 'CITIZEN',
+        phoneVerifiedAt: expect.any(Date) as Date,
+      });
+      // The code and the words before it are stored nowhere.
+      const saved = await ctx.prisma.message.findMany({
+        where: { content: { contains: codeFor(phone) } },
+      });
+      expect(saved).toEqual([]);
     });
 
-    it('gets no account from an unverified, staff or disabled number', async () => {
-      const [unverified, staffPhone] = [newPhone(), newPhone()];
-      const other = await signedIn(ctx.app, 'CITIZEN');
-      await ctx.prisma.user.update({
-        where: { id: other.user.id },
-        data: { phone: unverified },
-      });
+    it('cannot send a file or read complaints before that', async () => {
+      const phone = newPhone();
+      expect(await say(phone, 'status')).toEqual([EN.askName]);
+      const photo = await scene(1).jpeg().toBuffer();
+      const file = {
+        name: 'a.jpg',
+        voiceNote: false,
+        sizeBytes: photo.length,
+        download: () => Promise.resolve(photo),
+      };
+      const before = await ctx.prisma.attachment.count();
+      expect(await say(phone, null, { file })).toEqual([EN.verifyFirst]);
+      expect(await ctx.prisma.attachment.count()).toBe(before);
+      expect(await say(phone, 'मराठी')).toEqual([WHATSAPP_TEXT.MR.language]);
+      expect(await say(phone, 'x1')).toEqual([WHATSAPP_TEXT.MR.nameUnclear]);
+    });
+
+    it('types the number when WhatsApp hides it, and is known afterwards', async () => {
+      const chat = { chatId: `${randomUUID()}@lid`, phone: null };
+      const typed = newPhone();
+      await say(typed, 'hello', chat);
+      expect(await say(typed, 'Ramesh', chat)).toEqual([EN.askNumber]);
+      expect(await say(typed, '12345', chat)).toEqual([EN.numberUnclear]);
+      await say(typed, typed.slice(3), chat);
+      const [verified] = await say(typed, codeFor(typed), chat);
+      expect(verified).toContain('Thank you, Ramesh');
+      expect(await say(typed, 'status', chat)).toEqual([EN.statusNone]);
+      // Another chat gains nothing from it.
+      const other = { chatId: `${randomUUID()}@lid`, phone: null };
+      expect(await say(typed, 'status', other)).toEqual([EN.askName]);
+    });
+
+    it('never opens a staff account, and a disabled citizen gets no answer', async () => {
+      const phone = newPhone();
       const admin = await signedIn(ctx.app, 'ADMIN');
       await ctx.prisma.user.update({
         where: { id: admin.user.id },
-        data: { phone: staffPhone, phoneVerifiedAt: new Date() },
+        data: { phone, phoneVerifiedAt: new Date() },
       });
-      for (const phone of [unverified, staffPhone]) {
-        expect((await say(phone, 'status'))[0]).toContain('/sign-in');
-      }
+      await say(phone, 'status');
+      await say(phone, 'Admin Person');
+      expect(await say(phone, codeFor(phone))).toEqual([EN.codeWrong]);
       await ctx.prisma.user.update({
         where: { id: citizen.user.id },
         data: { disabledAt: new Date() },
@@ -364,7 +397,7 @@ describe('WhatsApp (e2e)', () => {
       const second = await resolvedCase(citizen);
       const questions = await deliver(citizen);
       expect(questions).toHaveLength(2);
-      expect(questions[0].body).toContain('Reply 1 if it is fixed');
+      expect(questions[0].body).toContain('Reply *1* if it is fixed');
 
       expect(await say(citizen.phone, '1')).toEqual([EN.whichOne]);
       const quoting = (reference: string | null) => ({
@@ -404,7 +437,7 @@ describe('WhatsApp (e2e)', () => {
         data: { sensitive: true, identityHiding: true },
       });
       const [list] = await say(citizen.phone, 'status');
-      expect(list).toContain(`${shown.reference}: Reported fixed`);
+      expect(list).toContain(`*${shown.reference}*\nReported fixed`);
       expect(list).toContain('private complaint');
       expect(list).not.toContain(hidden.reference);
       await startUpdates(citizen);

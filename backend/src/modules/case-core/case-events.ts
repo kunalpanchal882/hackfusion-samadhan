@@ -1,5 +1,9 @@
 import type { Topic } from '../../constants/notifications/topics.js';
-import type { Grievance, Prisma } from '../../generated/prisma/client.js';
+import type {
+  Grievance,
+  HistoryEvent,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import type { Actor } from '../auth/decorators/actor.js';
 
 type Tx = Prisma.TransactionClient;
@@ -101,12 +105,14 @@ export const recordHistory = (
   tx: Tx,
   item: Grievance,
   now: Date,
+  event: HistoryEvent,
   reason: string,
-  extra: { dueAt?: Date | null; publicUpdate?: string } = {},
+  extra: { publicUpdate?: string; departmentId?: string } = {},
 ) =>
   tx.grievanceHistory.create({
     data: {
       grievanceId: item.id,
+      event,
       status: item.status,
       departmentId: item.departmentId,
       assigneeId: item.assigneeId,

@@ -83,7 +83,13 @@ export class EscalationService {
         }),
       },
     });
-    await recordHistory(tx, updated, event.now, event.reason);
+    await recordHistory(
+      tx,
+      updated,
+      event.now,
+      next.atTop ? 'FLAGGED' : 'ESCALATED',
+      event.reason,
+    );
     await this.raiseAlerts(tx, item, event, next);
     await this.tellPeople(tx, item.id, event.key, next);
     return true;

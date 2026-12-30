@@ -4,11 +4,11 @@ import {
   type WhatsAppText,
 } from '../../../constants/whatsapp-messages.js';
 import { STATUS_LIST_SIZE } from '../../../constants/whatsapp.js';
+import { shortDate } from '../../../common/short-date.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { CaseQueriesService } from '../../cases/services/case-queries.service.js';
 import { PreferencesService } from '../../notifications/services/preferences.service.js';
 import type { Command } from '../domain/commands.js';
-import { shortDate } from '../domain/summary.js';
 import { type Contact, ContactsService } from './contacts.service.js';
 import { RepliesService } from './replies.service.js';
 
@@ -31,13 +31,8 @@ export class CommandsService {
     }
     if (command.name === 'help') return this.say(contact, 'help');
     const { actor } = contact.viewer;
-    if (!actor) {
-      // Nothing is ever sent to an unknown person on our own initiative, so STOP is already true.
-      return this.say(
-        contact,
-        command.name === 'stop' ? 'stopped' : 'statusVerify',
-      );
-    }
+    // Nothing is ever sent to an unknown person on our own initiative, so STOP is already true.
+    if (!actor) return this.say(contact, 'stopped');
     if (command.name === 'status') {
       await this.replies.send(contact, await this.status(contact, actor));
       return;
@@ -86,6 +81,6 @@ export class CommandsService {
       const link = this.replies.link('/sign-in');
       lines.push(this.replies.text(contact, 'statusPrivate', { link }));
     }
-    return lines.join('\n');
+    return lines.join('\n\n');
   }
 }

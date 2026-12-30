@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>{{subject}}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#eef3fb;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{body}}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3fb;">
+      <tr>
+        <td align="center" style="padding:24px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:'Nirmala UI','Noto Sans Devanagari','Segoe UI',Roboto,Arial,sans-serif;color:#16243d;">
+            <tr>
+              <td style="padding:0 8px 16px;font-size:18px;font-weight:700;color:#1d5fd1;">
+                Samadhan
+                <span style="font-size:13px;font-weight:400;color:#51617c;">&nbsp;Nanded complaint helpline</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="background:#ffffff;border-radius:16px;overflow:hidden;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="height:6px;line-height:6px;font-size:0;background:{{accent}};">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:28px 28px 8px;">
+                      <h1 style="margin:0;font-size:22px;line-height:1.35;font-weight:700;color:#16243d;">{{subject}}</h1>
+                      <p style="margin:12px 0 0;font-size:16px;line-height:1.6;color:#16243d;">{{body}}</p>
+                    </td>
+                  </tr>
+                  {{#has_facts}}
+                  <tr>
+                    <td style="padding:16px 28px 0;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f7fd;border-radius:12px;">
+                        {{#facts}}
+                        <tr>
+                          <td width="42%" valign="top" style="padding:10px 8px 10px 16px;font-size:14px;line-height:1.5;color:#51617c;">{{label}}</td>
+                          <td valign="top" style="padding:10px 16px 10px 8px;font-size:15px;line-height:1.5;font-weight:600;color:#16243d;">{{value}}</td>
+                        </tr>
+                        {{/facts}}
+                      </table>
+                    </td>
+                  </tr>
+                  {{/has_facts}}
+                  {{#next_step}}
+                  <tr>
+                    <td style="padding:20px 28px 0;">
+                      <p style="margin:0;font-size:14px;font-weight:700;color:{{accent}};">{{next_label}}</p>
+                      <p style="margin:4px 0 0;font-size:15px;line-height:1.6;color:#16243d;">{{next_step}}</p>
+                    </td>
+                  </tr>
+                  {{/next_step}}
+                  <tr>
+                    <td style="padding:24px 28px 28px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0">
+                        <tr>
+                          <td style="border-radius:999px;background:#1d5fd1;">
+                            <a href="{{button_url}}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;">{{button_text}}</a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 8px 0;font-size:13px;line-height:1.6;color:#51617c;">{{footer}}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

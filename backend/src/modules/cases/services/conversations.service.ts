@@ -121,19 +121,6 @@ export class ConversationsService {
     return reply?.content ?? null;
   }
 
-  /**
-   * A new secret for an unclaimed conversation, to open it in a browser. The old one stops working.
-   * Null once a citizen owns it.
-   */
-  async handOver(id: string): Promise<string | null> {
-    const token = this.crypto.randomToken();
-    const { count } = await this.prisma.conversation.updateMany({
-      where: { id, citizenId: null },
-      data: { guestTokenHash: this.crypto.hashToken(token) },
-    });
-    return count > 0 ? token : null;
-  }
-
   /** Gives an unclaimed conversation to a verified citizen. Does nothing once someone owns it. */
   async claim(
     which: { id: string } | { guestTokenHash: string },

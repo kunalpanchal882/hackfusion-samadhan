@@ -203,7 +203,7 @@ describe('Sign-in and roles (e2e)', () => {
           .expect(202);
       }
       await vi.waitFor(() => expect(ctx.emails).toHaveLength(1));
-      const token = /#token=(\S+)/.exec(ctx.emails[0].message)![1];
+      const token = /#token=(\S+)/.exec(ctx.emails[0].button.url)![1];
       const body = { token, password: 'a brand new password' };
       await http().post(`${API}/auth/password/reset`).send(body).expect(204);
       await http().post(`${API}/auth/password/reset`).send(body).expect(400);
@@ -235,7 +235,7 @@ describe('Sign-in and roles (e2e)', () => {
       expect(created.body).toMatchObject({ inviteSent: true });
       await create(admin, input).expect(409);
 
-      const token = /#token=(\S+)/.exec(ctx.emails[0].message)![1];
+      const token = /#token=(\S+)/.exec(ctx.emails[0].button.url)![1];
       await http()
         .post(`${API}/auth/password/reset`)
         .send({ token, password: PASSWORD })

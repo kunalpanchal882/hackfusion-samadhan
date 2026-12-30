@@ -2,12 +2,14 @@ import { redact } from '../../../common/redact.js';
 import type { CaseDetail, CaseSummary } from '@hackfusion/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { isFinished } from '../../case-core/case-status.js';
+import { excerptOf } from '../../case-core/excerpt.js';
 import { dueState } from '../../case-core/due-state.js';
 import {
   findUnanswered,
   type PolicyRules,
 } from '../../policy/domain/policy-rules.js';
 import { VERY_URGENT } from '../../../constants/cases.js';
+import { departmentTasks, toDepartments } from './department.mapper.js';
 import { type Answers, missingBasics } from '../domain/case-rules.js';
 
 const person = { select: { id: true, name: true, role: true } } as const;
@@ -30,6 +32,7 @@ export const detailInclude = {
   assignee: person,
   escalationOwner: person,
   attachments: { orderBy: { createdAt: 'asc' } },
+  tasks: departmentTasks,
   resolutions: { orderBy: { resolvedAt: 'desc' }, take: 1 },
   identity: {
     select: {
@@ -56,9 +59,11 @@ function firstPhoto({ attachments }: SummaryRecord): string | null {
   return photo?.id ?? null;
 }
 
-/** Contains no complaint text or identity, so it is safe for lists. */
+/** Never contains an identity, and nothing the citizen wrote in a protected case. */
 export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
   return {
+    source: item.source,
+    excerpt: excerptOf(item),
     id: item.id,
     reference: item.reference,
     status: item.status,
@@ -134,6 +139,7 @@ export function toDetail(
         : identityProtected,
     escalationLevel: item.escalationLevel,
     escalationDueAt: item.escalationDueAt?.toISOString() ?? null,
+    departments: toDepartments(item.tasks),
     resolution: resolution
       ? {
           id: resolution.id,

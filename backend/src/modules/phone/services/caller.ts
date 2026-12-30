@@ -19,8 +19,11 @@ export interface Confirmed extends DraftVersion {
 export type Step =
   | { name: 'talk' }
   | ({ name: 'review' } & DraftVersion)
+  /** The caller ID is hidden, so they type their mobile number. */
+  | { name: 'number'; typed: string; send: Confirmed | null }
   | {
       name: 'code';
+      phone: string;
       challengeId: string;
       typed: string;
       failures: number;

@@ -7,6 +7,7 @@ import {
   recordHistory,
 } from '../../case-core/case-events.js';
 import { notifyCitizen } from '../../case-core/citizen-updates.js';
+import { recordDepartment } from '../../case-core/department-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import type { TaskRecord } from '../mappers/task.mapper.js';
 
@@ -48,9 +49,18 @@ export class TaskMoverService {
         tx,
         item,
         this.clock.now(),
+        'MOVED',
         `Lead task moved from ${task.departmentId} to ${departmentId}.`,
       );
       await notifyCitizen(tx, item.id, 'case.moved', entry.id);
+    } else {
+      await recordDepartment(
+        tx,
+        task.grievanceId,
+        departmentId,
+        'DEPARTMENT_ADDED',
+        this.clock.now(),
+      );
     }
     await queueWorkOrder(tx, {
       key: `transfer:${transferId}`,

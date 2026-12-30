@@ -84,7 +84,7 @@ describe('Notifications (e2e)', () => {
       expect(rest).toEqual([]);
       expect(entry).toMatchObject({
         title: 'Complaint registered',
-        body: `Complaint ${item.reference} is registered with Public Works Department. Target date: 2027-01-02.`,
+        body: `Complaint ${item.reference} is registered with Public Works Department. Target date: 2 Jan 2027.`,
         readAt: null,
       });
       const stranger = await newCitizen();
@@ -215,8 +215,15 @@ describe('Notifications (e2e)', () => {
       await work();
       expect(ctx.sms).toHaveLength(1);
       expect(ctx.sms[0]).toMatchObject({ to: person.phone });
-      expect(ctx.sms[0].body).toMatch(new RegExp(`^शिकायत ${item.reference}`));
+      expect(ctx.sms[0].body).toMatch(new RegExp(`^समाधान: शिकायत ${item.reference}`));
+      expect(ctx.sms[0].body).toContain(`/complaints/${item.id}`);
       expect(ctx.whatsapps).toHaveLength(1);
+      const { body } = ctx.whatsapps[0];
+      expect(body).toMatch(/^✅ \*शिकायत दर्ज हुई\*/);
+      expect(body).toContain('📌 स्थिति: विभाग के पास');
+      expect(body).toContain('आपको कुछ नहीं करना है');
+      // Not repeated below the text that already says it.
+      expect(body.split(item.reference!)).toHaveLength(2);
 
       await choose(person, 'SMS', false).expect(200);
       await tell(person, item.id, 'second');
@@ -254,7 +261,7 @@ describe('Notifications (e2e)', () => {
         .send({ email })
         .expect(202);
       await choose(citizen, 'EMAIL').expect(409);
-      const link = new URL(/https?:\S+/.exec(ctx.emails[0].message)![0]);
+      const link = new URL(ctx.emails[0].button.url);
       const values = Object.fromEntries(
         new URLSearchParams(link.hash.slice(1)),
       );
@@ -293,7 +300,7 @@ describe('Notifications (e2e)', () => {
       await tell(citizen, item.id);
       await work();
       expect(ctx.sms[0].body).toBe(
-        'You have a private update from Samadhan. Sign in to read it.\nhttp://localhost:3000/updates',
+        'Samadhan: You have a private update. Sign in to read it.\nhttp://localhost:3000/updates',
       );
       const stored = await ctx.prisma.notificationDelivery.findFirstOrThrow({
         where: { notification: { recipientId: citizen.user.id } },

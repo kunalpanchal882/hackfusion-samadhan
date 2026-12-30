@@ -66,7 +66,13 @@ export class ResolutionsService {
         where: { id },
         data: { status: 'RESOLVED', replyRequestedAt: now, replyReminders: 0 },
       });
-      await recordHistory(tx, updated, now, 'The department reported a fix.');
+      await recordHistory(
+        tx,
+        updated,
+        now,
+        'RESOLVED',
+        'The department reported a fix.',
+      );
       await notifyCitizen(tx, id, 'case.resolved', resolution.id, {
         resolutionId: resolution.id,
       });
@@ -122,7 +128,13 @@ export class ResolutionsService {
         where: { id },
         data: { status: 'RESOLVED', replyRequestedAt: now, replyReminders: 0 },
       });
-      await recordHistory(tx, updated, now, 'Answered automatically.');
+      await recordHistory(
+        tx,
+        updated,
+        now,
+        'RESOLVED',
+        'Answered automatically.',
+      );
       await notifyCitizen(tx, id, 'case.resolved', resolution.id, {
         resolutionId: resolution.id,
       });
@@ -185,7 +197,13 @@ export class ResolutionsService {
           where: { grievanceId: id, resolvedAt: null },
           data: { resolvedAt: now },
         });
-        await recordHistory(tx, closed, now, 'The citizen accepted the fix.');
+        await recordHistory(
+          tx,
+          closed,
+          now,
+          'CLOSED',
+          'The citizen accepted the fix.',
+        );
         await notify(tx, [actor.userId], {
           topic: 'case.closed',
           key: resolutionId,
@@ -227,7 +245,13 @@ export class ResolutionsService {
         ...awaitReply(missingDetails, now),
       },
     });
-    await recordHistory(tx, reopened, now, 'The citizen disputed the fix.');
+    await recordHistory(
+      tx,
+      reopened,
+      now,
+      'REOPENED',
+      'The citizen disputed the fix.',
+    );
     // The lead department must act again. The history keeps the earlier completion.
     const primary = await tx.departmentTask.findFirstOrThrow({
       where: { grievanceId: item.id, primary: true },

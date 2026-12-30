@@ -1,11 +1,12 @@
 import { Logger } from '@nestjs/common';
 import type { Env } from '../../config/env.js';
+import {
+  type EmailContent,
+  templateParams,
+  toPlainText,
+} from './email-content.js';
 
-export interface EmailMessage {
-  to: string;
-  subject: string;
-  message: string;
-}
+export type EmailMessage = EmailContent & { to: string };
 
 export abstract class EmailSender {
   abstract send(email: EmailMessage): Promise<void>;
@@ -15,8 +16,8 @@ export abstract class EmailSender {
 export class MockEmailSender extends EmailSender {
   private readonly logger = new Logger('MockEmail');
 
-  send({ to, subject, message }: EmailMessage) {
-    this.logger.log(`To ${to}: ${subject}\n${message}`);
+  send(email: EmailMessage) {
+    this.logger.log(`To ${email.to}: ${email.subject}\n${toPlainText(email)}`);
     return Promise.resolve();
   }
 }
@@ -24,8 +25,8 @@ export class MockEmailSender extends EmailSender {
 const MIN_INTERVAL_MS = 1_100;
 
 /**
- * Uses one generic template that contains {{to_email}}, {{subject}} and {{message}}, because the
- * free plan allows two templates. EmailJS accepts one request per second, so sends are queued.
+ * Every email uses one template, docs/emailjs-template.html, which shows only the parts it gets.
+ * EmailJS accepts one request per second, so sends are queued.
  */
 export class EmailJsSender extends EmailSender {
   private queue: Promise<unknown> = Promise.resolve();
@@ -41,7 +42,7 @@ export class EmailJsSender extends EmailSender {
     return result;
   }
 
-  private async post({ to, subject, message }: EmailMessage) {
+  private async post(email: EmailMessage) {
     const wait = this.lastSentAt + MIN_INTERVAL_MS - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     this.lastSentAt = Date.now();
@@ -56,7 +57,7 @@ export class EmailJsSender extends EmailSender {
           template_id: this.env.EMAILJS_TEMPLATE_ID,
           user_id: this.env.EMAILJS_PUBLIC_KEY,
           accessToken: this.env.EMAILJS_PRIVATE_KEY,
-          template_params: { to_email: to, subject, message },
+          template_params: { to_email: email.to, ...templateParams(email) },
         }),
         signal: AbortSignal.timeout(10_000),
       },

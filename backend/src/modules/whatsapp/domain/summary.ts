@@ -1,4 +1,4 @@
-import type { CaseDetail, Language } from '@hackfusion/shared';
+import type { CaseDetail } from '@hackfusion/shared';
 
 /** The complaint as the citizen will send it. They wrote it, and it goes back only to them. */
 export const summarize = (draft: CaseDetail): string =>
@@ -10,17 +10,3 @@ export const summarize = (draft: CaseDetail): string =>
   ]
     .filter(Boolean)
     .join('\n');
-
-const LOCALE: Record<Language, string> = {
-  EN: 'en-IN',
-  HI: 'hi-IN',
-  MR: 'mr-IN',
-};
-
-export const shortDate = (iso: string | null, language: Language): string =>
-  iso
-    ? new Intl.DateTimeFormat(LOCALE[language], {
-        timeZone: 'Asia/Kolkata',
-        dateStyle: 'medium',
-      }).format(new Date(iso))
-    : '–';

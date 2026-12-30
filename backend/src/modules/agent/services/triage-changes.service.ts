@@ -49,8 +49,15 @@ export class TriageChangesService {
         },
       });
       if (updated.status !== item.status || priority !== item.priority) {
-        const entry = await recordHistory(tx, updated, now, reasonFor(found));
-        if (updated.status !== item.status) {
+        const inReview = updated.status !== item.status;
+        const entry = await recordHistory(
+          tx,
+          updated,
+          now,
+          inReview ? 'IN_REVIEW' : 'CHECKED',
+          reasonFor(found),
+        );
+        if (inReview) {
           await notifyCitizen(tx, id, 'case.in-review', entry.id);
         }
       }

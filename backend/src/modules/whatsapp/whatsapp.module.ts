@@ -9,13 +9,13 @@ import { AssistantService } from './services/assistant.service.js';
 import { ChoicesService } from './services/choices.service.js';
 import { CommandsService } from './services/commands.service.js';
 import { ContactsService } from './services/contacts.service.js';
-import { ContinueLinksService } from './services/continue-links.service.js';
 import { FilesService } from './services/files.service.js';
 import { HandoffService } from './services/handoff.service.js';
 import { InboundService } from './services/inbound.service.js';
 import { LinkService } from './services/link.service.js';
 import { RepliesService } from './services/replies.service.js';
 import { ReviewsService } from './services/reviews.service.js';
+import { VerificationService } from './services/verification.service.js';
 
 @Module({
   imports: [AgentModule, AuthModule, CasesModule, NotificationsModule],
@@ -25,13 +25,13 @@ import { ReviewsService } from './services/reviews.service.js';
     ChoicesService,
     CommandsService,
     ContactsService,
-    ContinueLinksService,
     FilesService,
     HandoffService,
     InboundService,
     LinkService,
     RepliesService,
     ReviewsService,
+    VerificationService,
   ],
   exports: [HandoffService],
 })

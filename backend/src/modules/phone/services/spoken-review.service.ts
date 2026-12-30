@@ -92,7 +92,12 @@ export class SpokenReviewService {
     caller.step = { name: 'talk' };
     let reference: string;
     try {
-      const item = await this.submission.submit(actor, draftId, draftVersion);
+      const item = await this.submission.submit(
+        actor,
+        draftId,
+        draftVersion,
+        'PHONE_CALL',
+      );
       reference = item.reference!;
     } catch (error) {
       if (!(error instanceof ConflictException)) throw error;

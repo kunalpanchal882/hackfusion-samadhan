@@ -55,6 +55,9 @@ export class Line {
     const { step, last } = this;
     if (step.name === 'review' || step.name === 'whatsapp') {
       this.step = { name: 'talk' };
+    } else if (step.name === 'number') {
+      const before = last?.before.name === 'number' ? last.before : null;
+      this.step = { ...step, typed: before?.typed ?? '' };
     } else if (step.name === 'code') {
       // The new request repeats the digits of the last one.
       const before = last?.before.name === 'code' ? last.before : null;

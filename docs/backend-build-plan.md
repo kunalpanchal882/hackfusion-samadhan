@@ -210,7 +210,6 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /admin/audit`, `GET /admin/agent-runs` | Oversight |
 | `GET /admin/integrations` | Health of each outside service |
 | `GET /admin/whatsapp`, `POST /admin/whatsapp/link`, `DELETE /admin/whatsapp/link` | State, QR code to scan, link and unlink the helpline number |
-| `GET /whatsapp/continue?token=` | Opens the conversation from a private link in WhatsApp |
 | `GET /grievances/:id/evidence-reviews`, `POST /evidence-reviews/:id/decide` | Staff: see the photo check. Supervisor: accept or reject. |
 | `POST /webhooks/vapi` | Vapi: a new call and changes of its state. Needs the shared secret or the token of that call. |
 | `POST /webhooks/vapi/llm/chat/completions` | Vapi: the answer to what a caller said or typed, as a stream. Needs the token of that call. |
@@ -397,7 +396,8 @@ One `transition()` function owns every change. In a single transaction it checks
 
 ### WhatsApp (built)
 
-- **Who is writing.** WhatsApp has checked the sender's number. If a citizen verified the same number with us, the chat works on their account and on the same draft as the website. Anyone else is a guest: they can prepare a draft and get a private link to verify and send it. A number never opens a staff account.
+- **Who is writing.** WhatsApp has checked the sender's number. If a citizen verified the same number with us, the chat works on their account and on the same draft as the website. A number never opens a staff account.
+- **Someone new** is asked for their name and a code sent by SMS before anything they send is accepted. Someone whose number WhatsApp hides types it first. The code is compared and forgotten: it is in no message, log or prompt. What they wrote first is kept encrypted and answered right after the check. A chat gets four codes a day. The check creates the same account that signs in on the website. The steps are in `ChannelIdentity.verification`.
 - **Order of handling.** File, then command (`STATUS`, `START`, `STOP`, `HELP`, language), then a numbered answer, then the assistant. Voice notes become text for the assistant, but never confirm or command.
 - **Numbers.** The summary asks for 1 Submit, 2 Edit, 3 Cancel, and is saved as a `ConfirmationRequest` for one draft version and 24 hours. A resolution message asks for 1 accept, 2 dispute. A bare number counts only if one complaint is waiting and nothing was said since. Otherwise the citizen is asked to reply to the message they mean.
 - **Once each.** Every message is recorded in `InboundEvent` without its text, so a repeat does nothing. Messages of one person are answered in order, 30 per 5 minutes at most.
@@ -409,7 +409,7 @@ One `transition()` function owns every change. In a single transaction it checks
 
 - **Vapi only listens and speaks.** It treats our backend as its language model, so a call uses the same assistant, prompts and rules as the website. It is told to keep no recording, transcript or log.
 - **Two checks.** A new call needs the secret from the Vapi dashboard. Everything after that needs a token made for that one call.
-- **Who is calling.** Caller ID can be faked, so it opens nothing. A caller can prepare a complaint. Sending it, or hearing about earlier ones, needs a code sent by SMS and typed on the keypad. The code is never saved or shown to the assistant, and a spoken code is refused.
+- **Who is calling.** Caller ID can be faked, so it opens nothing. A caller can prepare a complaint. Sending it, or hearing about earlier ones, needs a code sent by SMS and typed on the keypad. A caller who hides their number types their mobile number first. The code is never saved or shown to the assistant, and a spoken code is refused.
 - **Keys.** 1, 2 or 3 chooses Marathi, Hindi or English, or the caller just speaks. The summary is read aloud: 1 send, 2 change, 3 cancel, 4 go on with it on WhatsApp. A clear yes or no also counts. A summary that was cut off cannot be confirmed.
 - **Moving to WhatsApp.** The caller agrees, gets a message, and the first answer within 24 hours continues the same draft. A protected complaint cannot be moved.
 - **Once each.** A call has one `CallSession`. Repeated and late events change nothing, and a repeated request gets the same answer.
@@ -431,7 +431,7 @@ A crash after sending but before saving can cause a second send. The delivery ID
 
 | Event | Recipient | In-app | WhatsApp | SMS | Email |
 |---|---|---|---|---|---|
-| Registered, assigned, progress, escalated, resolved, closed, reopened | Citizen | Yes | If selected | If selected | If selected |
+| Registered, checked, a department added, started or finished, officer changed, moved, new date, progress, escalated, resolved, closed, reopened | Citizen | Yes | If selected | If selected | If selected |
 | New assignment, reopened case, deadline reminder | Officer | Yes | No | No | Yes |
 | Transfer decided | Officer | Yes | No | No | No |
 | Transfer requested | Supervisor | Yes | No | No | No |
@@ -451,6 +451,24 @@ A crash after sending but before saving can cause a second send. The delivery ID
 SMS codes are sent directly by the auth module. They never create a `Notification`, so a code cannot appear in the inbox, logs or history.
 
 Sensitive cases use a private template with no category, location or details. `STOP` revokes WhatsApp consent. In-app updates continue.
+
+### Message layout
+
+Every topic has one title and one sentence in three languages. The layout depends on the channel:
+
+| Channel | Layout |
+|---|---|
+| SMS | `Samadhan: ` + the sentence + link. Nothing else, because Hindi and Marathi cost one message per 70 letters. |
+| WhatsApp | Title in bold, the sentence, facts it does not name yet, what happens next or how to answer, link |
+| Email | [emailjs-template.html](emailjs-template.html): title, sentence, table of facts, next step, button, reason for the email |
+
+One EmailJS template serves every email. The backend sends `subject`, `body`, `facts`, `next_label`, `next_step`, `button_text`, `button_url`, `footer`, `accent` and `language`, and the template leaves out empty parts. `message` holds the whole email as plain text. To install it, open the template in EmailJS, replace the source of its content with the file, and set **To** to `{{to_email}}` and **Subject** to `{{subject}}`.
+
+### Timeline and source
+
+- `GrievanceHistory.event` says what each entry is about, so the citizen reads "Water Supply started work" and not "Update". Entries that only matter to staff (`CHECKED`, `RULES_CHANGED`, `FLAGGED`) are left out for citizens.
+- `Grievance.source` is the channel where the citizen confirmed the complaint.
+- `CaseDetail.departments` lists everyone who works on a case and how far they are, for the citizen too. Task titles and notes stay with staff.
 
 ### Channel adapters
 

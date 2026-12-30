@@ -6,3 +6,7 @@ export const CHAT_LIMIT_WINDOW_MS = 5 * 60_000;
 /** Submitted complaints listed for "STATUS". */
 export const STATUS_LIST_SIZE = 5;
 export const TRANSCRIBE_TIMEOUT_MS = 45_000;
+/** A chat that stopped halfway through the check starts again after this. */
+export const VERIFICATION_TTL_MS = 24 * 3_600_000;
+/** SMS codes one chat may ask for before that. */
+export const MAX_CODES_PER_CHAT = 4;
