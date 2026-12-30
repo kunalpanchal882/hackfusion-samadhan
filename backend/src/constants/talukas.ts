@@ -14,7 +14,7 @@ export const TALUKA_CENTERS: Record<
   Degloor: [18.55, 77.58],
   Kandhar: [18.87, 77.2],
   Loha: [18.96, 77.13],
-  Naigaon: [18.84, 77.58],
+  Naigaon: [18.85, 77.53],
   Hadgaon: [19.5, 77.66],
   Kinwat: [19.63, 78.2],
   Mahur: [19.85, 77.92],
