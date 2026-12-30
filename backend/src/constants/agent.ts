@@ -1,7 +1,8 @@
 /** Tool rounds in one turn. The last one must be a written answer. */
 export const INTAKE_MAX_STEPS = 8;
 export const INTAKE_TIMEOUT_MS = 60_000;
-export const INTAKE_MAX_OUTPUT_TOKENS = 1_200;
+/** Includes the tokens the model thinks with. */
+export const INTAKE_MAX_OUTPUT_TOKENS = 6_000;
 /** Older messages are left out. The saved draft keeps what matters from them. */
 export const HISTORY_LIMIT = 30;
 

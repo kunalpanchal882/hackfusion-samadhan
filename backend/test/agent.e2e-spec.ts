@@ -159,6 +159,16 @@ describe('Assistant (e2e)', () => {
       ]);
     });
 
+    it('keeps text before and after a tool call apart', async () => {
+      script(
+        { call: 'show_review', input: {}, before: 'Call 112 if hurt.' },
+        { say: ['Where is it?'] },
+      );
+      expect(textOf(await chat('A wall fell'))).toBe(
+        'Call 112 if hurt.\n\nWhere is it?',
+      );
+    });
+
     it('sends words as the model writes them, not at the end', async () => {
       let release = () => undefined as void;
       const until = new Promise<void>((resolve) => (release = resolve));

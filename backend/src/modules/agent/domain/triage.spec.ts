@@ -97,6 +97,15 @@ describe('duplicates', () => {
     expect(scoreDuplicate(at(0, 'A'), at(0, 'B'), 1)).toBeNull();
     expect(scoreDuplicate(at(0, 'A'), at(2, 'A'), 0.7)).toBeNull();
     expect(scoreDuplicate(at(0, null), at(24 * 13, null), 0.85)).toBeNull();
+    // The same place in another script, or described more exactly, is still suggested.
+    for (const place of ['शिवाजी नगर', 'Shivaji Nagar, bus stand']) {
+      expect(
+        scoreDuplicate(at(0, 'Shivaji Nagar'), at(2, place), 0.9),
+      ).toMatchObject({ place: 0.5 });
+    }
+    expect(
+      scoreDuplicate(at(0, 'Shivaji Nagar'), at(2, 'Gandhi Nagar'), 0.95),
+    ).toBeNull();
   });
 });
 

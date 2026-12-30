@@ -22,6 +22,17 @@ export interface DuplicateScore {
   combined: number;
 }
 
+/** 1 is the same place, 0 another one, and 0.5 means that nobody can tell from the names. */
+function comparePlaces(a: string | null, b: string | null): number {
+  if (!a || !b) return 0.5;
+  const [x, y] = [normalizePlace(a), normalizePlace(b)];
+  if (x === y) return 1;
+  // "Shivaji Nagar" and "शिवाजी नगर" can be one place, and so can "Shivaji Nagar, bus stand".
+  const latin = /\p{Script=Latin}/u;
+  if (latin.test(x) !== latin.test(y)) return 0.5;
+  return ` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `) ? 0.5 : 0;
+}
+
 /** Null when the two reports are not close enough to show to an officer. */
 export function scoreDuplicate(
   a: Report,
@@ -31,12 +42,7 @@ export function scoreDuplicate(
   const minutesApart = Math.round(
     Math.abs(a.submittedAt.getTime() - b.submittedAt.getTime()) / 60_000,
   );
-  const place =
-    !a.locality || !b.locality
-      ? 0.5
-      : normalizePlace(a.locality) === normalizePlace(b.locality)
-        ? 1
-        : 0;
+  const place = comparePlaces(a.locality, b.locality);
   // The same words in two places that are known to differ are two problems.
   if (place === 0) return null;
   const time = Math.max(0, 1 - minutesApart / (DUPLICATE_WINDOW_DAYS * 1440));

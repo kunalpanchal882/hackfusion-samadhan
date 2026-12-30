@@ -2,7 +2,13 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { EmbeddingModel, LanguageModel, TranscriptionModel } from 'ai';
+import {
+  defaultSettingsMiddleware,
+  type EmbeddingModel,
+  type LanguageModel,
+  type TranscriptionModel,
+  wrapLanguageModel,
+} from 'ai';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
 
@@ -29,7 +35,21 @@ export class ModelRegistry {
   /** Null when the provider has no key. Callers must have a path that works without a model. */
   language(role: ModelRole): LanguageModel | null {
     const { env } = this;
-    const name = role === 'main' ? env.AGENT_MODEL : env.AGENT_FAST_MODEL;
+    if (role === 'fast') return this.provider(env.AGENT_FAST_MODEL);
+    const model = this.provider(env.AGENT_MODEL);
+    return (
+      model &&
+      wrapLanguageModel({
+        model,
+        middleware: defaultSettingsMiddleware({
+          settings: { reasoning: env.AGENT_REASONING },
+        }),
+      })
+    );
+  }
+
+  private provider(name: string) {
+    const { env } = this;
     switch (env.AGENT_PROVIDER) {
       case 'openai':
         return env.OPENAI_API_KEY

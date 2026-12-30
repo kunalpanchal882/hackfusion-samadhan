@@ -104,8 +104,16 @@ export class IntakeAgentService {
       ),
       timeout: INTAKE_TIMEOUT_MS,
     });
+    let said = false;
+    let newPart = false;
     for await (const part of result.stream) {
-      if (part.type === 'text-delta') yield part.text;
+      if (part.type === 'text-start') newPart = said;
+      if (part.type === 'text-delta' && part.text) {
+        // The model may speak before and after a tool call. Without a gap the sentences run together.
+        yield newPart ? `\n\n${part.text}` : part.text;
+        newPart = false;
+        said = true;
+      }
       if (part.type === 'error') throw toError(part.error);
       if (part.type === 'abort') throw new TimeoutError();
     }

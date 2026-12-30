@@ -25,6 +25,9 @@ try {
   for (;;) {
     const rows = await prisma.historicalGrievance.findMany({
       where: {
+        // The search never shows protected cases, so their text goes to no model.
+        sensitive: false,
+        identityHiding: false,
         OR: [
           { embeddingModel: null },
           { embeddingModel: { not: EMBEDDING_MODEL } },

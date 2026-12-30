@@ -353,6 +353,7 @@ With Langfuse keys, each run is one trace with model names, token counts and tim
 ```
 AGENT_PROVIDER=openai | google | anthropic     # default: openai
 AGENT_MODEL=<model id>
+AGENT_REASONING=low|medium|high
 AGENT_FALLBACK_PROVIDER=, AGENT_FALLBACK_MODEL=     # optional
 ```
 

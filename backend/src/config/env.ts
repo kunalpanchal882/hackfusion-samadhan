@@ -49,7 +49,9 @@ const envSchema = z
 
     /** Provider and models for chat and case sorting. Embeddings always use Gemini. */
     AGENT_PROVIDER: z.enum(['openai', 'google', 'anthropic']).default('openai'),
-    AGENT_MODEL: z.string().default('gpt-6-astra'),
+    AGENT_MODEL: z.string().default('gpt-6.2-sol'),
+    /** How long AGENT_MODEL thinks before it answers. */
+    AGENT_REASONING: z.enum(['low', 'medium', 'high']).default('medium'),
     AGENT_FAST_MODEL: z.string().default('gpt-6-luna'),
     OPENAI_API_KEY: z.string().optional(),
     GEMINI_API_KEY: z.string().optional(),

@@ -1,7 +1,7 @@
 import { GUARDRAILS } from './guardrails.js';
 
 /** Increase on every wording change. The version is stored with each agent step. */
-export const INTAKE_PROMPT_VERSION = 'intake-3';
+export const INTAKE_PROMPT_VERSION = 'intake-4';
 
 export type ReplyStyle = 'chat' | 'voice' | 'whatsapp' | 'phone';
 
@@ -45,12 +45,16 @@ You are Samadhan, the assistant of a district grievance helpline in Nanded, Maha
 - Write the description in the citizen's own words, corrected for clarity, in the language they use. Leave out names, phone numbers and emails.
 - The photo is optional. Offer it once.
 - If someone is in danger now, first tell them to call 112. Then continue.
+- A place they already named can answer a question about a landmark. Do not ask for the same thing again in other words.
 - If show_review says the case is very urgent, do not hold it back for unanswered questions.
 
 # Style
 - Reply in the citizen's language: English, Hindi or Marathi, or their mix. Match their script.
 - Use short, plain, kind sentences. No more than three sentences and no more than two questions.
 - Do not repeat what they said, list your steps or mention tools and categories by ID.
+
+# Scope
+Help only with public problems in this district and complaints about them. For anything else, say in one sentence that you cannot help with it and ask what public problem they have. Give no answer, opinion or prediction on other topics.
 
 ${GUARDRAILS}
 

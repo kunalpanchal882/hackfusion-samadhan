@@ -5,7 +5,7 @@ type Part = Stream extends ReadableStream<infer P> ? P : never;
 
 export type ScriptStep =
   | { say: string[]; until?: Promise<void> }
-  | { call: string; input: object }
+  | { call: string; input: object; before?: string }
   | { fail: true; after?: string };
 
 const usage = {
@@ -31,6 +31,15 @@ export function scriptedModel(...script: ScriptStep[]) {
                 usage,
               });
             if ('call' in step) {
+              if (step.before) {
+                controller.enqueue({ type: 'text-start', id: '0' });
+                controller.enqueue({
+                  type: 'text-delta',
+                  id: '0',
+                  delta: step.before,
+                });
+                controller.enqueue({ type: 'text-end', id: '0' });
+              }
               controller.enqueue({
                 type: 'tool-call',
                 toolCallId: `call-${position}`,
