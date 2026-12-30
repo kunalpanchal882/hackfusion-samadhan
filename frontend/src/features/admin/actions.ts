@@ -5,6 +5,7 @@ import type {
   CreateStaffResponse,
   ImportPolicyInput,
   PolicyImportResult,
+  SuppliedVersion,
   UpdateStaffInput,
   User,
   WhatsAppLink,
@@ -19,6 +20,10 @@ export const updateStaff = (id: string, input: UpdateStaffInput) =>
 
 export const importPolicy = (input: ImportPolicyInput) =>
   request<PolicyImportResult>("/admin/policies", { method: "POST", body: input });
+
+/** Uses the files that come with the project. */
+export const activatePolicy = (version: SuppliedVersion) =>
+  request<PolicyImportResult>(`/admin/policies/${version}/activate`, { method: "POST" });
 
 export const setThreshold = (id: string, confidenceThreshold: number | null) =>
   request<CategorySettings>(`/admin/categories/${id}`, {

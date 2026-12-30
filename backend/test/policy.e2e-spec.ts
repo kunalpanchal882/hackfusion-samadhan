@@ -22,6 +22,10 @@ describe('Live policy updates (e2e)', () => {
       .post(`${API}/admin/policies`)
       .set('Cookie', cookie)
       .send({ version, files });
+  const activate = (version: string, cookie = admin) =>
+    http()
+      .post(`${API}/admin/policies/${version}/activate`)
+      .set('Cookie', cookie);
   const potholeRule = async () => {
     const response = await http()
       .get(`${API}/policies/evaluate`)
@@ -70,6 +74,11 @@ describe('Live policy updates (e2e)', () => {
   it('allows only an admin, and only in order', async () => {
     const supervisor = await signedIn(ctx.app, 'SUPERVISOR', 'D001');
     await apply('V2', policyFiles('V2'), supervisor.cookie).expect(403);
+    await activate('V2', supervisor.cookie).expect(403);
+    await activate('V9').expect(400);
+    // The files of V4 are fine, but V2 and V3 come first.
+    const early = await activate('V4').expect(400);
+    expect(early.body).toMatchObject({ activeVersion: 'V1' });
     const response = await apply('V3', policyFiles('V3')).expect(400);
     expect(response.body).toMatchObject({
       activeVersion: 'V1',
@@ -79,7 +88,7 @@ describe('Live policy updates (e2e)', () => {
 
   it('applies V2 to the open case without changing its ID, date or history', async () => {
     const before = await loadCase();
-    const response = await apply('V2', policyFiles('V2')).expect(200);
+    const response = await activate('V2').expect(200);
     expect(response.body).toMatchObject({
       status: 'ACTIVATED',
       summary: { casesReviewed: 1, casesChanged: 1, tasksMoved: 1 },
@@ -168,7 +177,7 @@ describe('Live policy updates (e2e)', () => {
       evidenceMode: 'BEFORE_AFTER',
       missingDetails: ['access_blocked'],
     });
-    await apply('V4', policyFiles('V4')).expect(200);
+    await activate('V4').expect(200);
     expect(await loadCase()).toMatchObject({
       slaDays: 3,
       missingDetails: ['access_blocked', 'days_seen'],
@@ -201,7 +210,7 @@ describe('Live policy updates (e2e)', () => {
     const total = (status: string) =>
       imports.filter((entry) => entry.status === status).length;
     expect([total('ACTIVATED'), total('UNCHANGED'), total('REJECTED')]).toEqual(
-      [4, 2, 6],
+      [4, 2, 7],
     );
   });
 

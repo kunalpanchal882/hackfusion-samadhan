@@ -15,6 +15,11 @@ export const importPolicySchema = z.object({
 });
 export type ImportPolicyInput = z.infer<typeof importPolicySchema>;
 
+/** Versions whose files come with the project. V1 is there from the start. */
+export const SUPPLIED_VERSIONS = ["V2", "V3", "V4"] as const;
+export const suppliedVersionSchema = z.enum(SUPPLIED_VERSIONS);
+export type SuppliedVersion = z.infer<typeof suppliedVersionSchema>;
+
 export interface PolicyProblem {
   file: PolicyFileName | null;
   /** Line in the file, counting the header as line 1. */
