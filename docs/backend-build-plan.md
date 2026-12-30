@@ -378,7 +378,7 @@ stateDiagram-v2
   REOPENED --> IN_PROGRESS: escalated one level
 ```
 
-A case can be resolved only when every required task is complete. A dispute or missed deadline moves accountability from officer to supervisor to senior officer, using the hours in the active policy (24 and 12 until V4). `Escalation.triggerKey` makes each trigger count once. After the senior officer misses a deadline, the case is flagged for human intervention.
+A case can be resolved only when every required task is complete. Its date is the latest date of all required tasks, so the citizen gets one honest promise. The lead department keeps its own earlier date on its task, and missing that still raises the case. The timeline and the case page say whether a case was raised because it was late or because the citizen said it is not fixed. A dispute or missed deadline moves accountability from officer to supervisor to senior officer, using the hours in the active policy (24 and 12 until V4). `Escalation.triggerKey` makes each trigger count once. After the senior officer misses a deadline, the case is flagged for human intervention.
 
 One `transition()` function owns every change. In a single transaction it checks the current status with a conditional update, then writes `GrievanceHistory`, `AuditLog`, `Notification` and delivery rows. A second tap finds the status already changed and returns the existing result.
 
@@ -390,7 +390,7 @@ One `transition()` function owns every change. In a single transaction it checks
 - **Unsent very urgent drafts** alert the department's supervisors once after 15 minutes. The alert names only the taluka. New questions from a later policy or a corrected category are asked without stopping a submitted case.
 - **Silence never closes a case.** It stays `RESOLVED`. High-priority, critical and sensitive cases are flagged to staff after the first reminder.
 - **Sensitive cases need review first.** No department starts work before an officer in the lead department reviews the case.
-- **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. After a dispute, the lead task reopens and a new "after" photo is needed.
+- **Resolution** needs a completed review, every required task and, for `BEFORE_AFTER` categories, paired photos. If an officer adds both photos anywhere else, they are checked the same way, and doubtful ones need a supervisor. After a dispute, the lead task reopens and a new "after" photo is needed.
 - **Protected cases** hide the citizen from staff and remove phone numbers and emails from the text. Names typed in the text are not detected yet.
 - **Files** are identified by content and stored privately in `UPLOAD_DIR`, or in a private Cloudflare R2 bucket when `STORAGE_DRIVER=r2`.
 
@@ -431,7 +431,8 @@ A crash after sending but before saving can cause a second send. The delivery ID
 
 | Event | Recipient | In-app | WhatsApp | SMS | Email |
 |---|---|---|---|---|---|
-| Registered, checked, a department added, started or finished, officer changed, moved, new date, progress, escalated, resolved, closed, reopened | Citizen | Yes | If selected | If selected | If selected |
+| **Important:** registered, moved, escalated, resolved, reopened, details needed, and reminders to answer | Citizen | Yes | If selected | If selected | If selected |
+| **The rest:** checked, a department added, started or finished, officer changed, new date, progress, closed, grouped, unfinished draft | Citizen | Yes | If selected | No | No |
 | New assignment, reopened case, deadline reminder | Officer | Yes | No | No | Yes |
 | Transfer decided | Officer | Yes | No | No | No |
 | Transfer requested | Supervisor | Yes | No | No | No |
@@ -442,6 +443,7 @@ A crash after sending but before saving can cause a second send. The delivery ID
 
 **Citizen preferences.** `NotificationPreference` already stores one row per user, topic and channel, so no schema change is needed.
 
+- SMS and email cost money or quota per message, so they carry only the important updates (`IMPORTANT_TOPICS`). A dispute sends one message, not two.
 - External channels are off until the citizen selects them. In-app updates cannot be turned off.
 - SMS and WhatsApp use the verified sign-in number. Email needs a confirmed address first, using the existing `VERIFY_EMAIL` token.
 - Changing a phone number or email address cancels consent for the old destination.
@@ -458,7 +460,7 @@ Every topic has one title and one sentence in three languages. The layout depend
 
 | Channel | Layout |
 |---|---|
-| SMS | `Samadhan: ` + the sentence + link. Nothing else, because Hindi and Marathi cost one message per 70 letters. |
+| SMS | `Samadhan: ` + the sentence, and a link only if the citizen must answer. No link while `FRONTEND_URL` is `localhost`. Nothing else, because Hindi and Marathi cost one message per 70 letters. |
 | WhatsApp | Title in bold, the sentence, facts it does not name yet, what happens next or how to answer, link |
 | Email | [emailjs-template.html](emailjs-template.html): title, sentence, table of facts, next step, button, reason for the email |
 

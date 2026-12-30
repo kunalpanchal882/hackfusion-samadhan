@@ -15,7 +15,11 @@ import type { PolicyRules } from '../../policy/domain/policy-rules.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { activeStaff, citizenOf } from '../../case-core/assignment.js';
-import { FINISHED_CASE, isFinished } from '../../case-core/case-status.js';
+import {
+  FINISHED_CASE,
+  isFinished,
+  OPEN_TASK,
+} from '../../case-core/case-status.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { notify } from '../../case-core/case-events.js';
 import { UrgentDraftsService } from './urgent-drafts.service.js';
@@ -60,6 +64,10 @@ export class DeadlineChecksService {
         status: { notIn: [...FINISHED_CASE] },
         OR: [
           { escalationLevel: 'OFFICER', dueAt: { lt: now } },
+          {
+            escalationLevel: 'OFFICER',
+            tasks: { some: { ...openLead, dueAt: { lt: now } } },
+          },
           { escalationLevel: { not: 'OFFICER' }, escalationDueAt: { lt: now } },
         ],
       },
@@ -129,7 +137,9 @@ export class DeadlineChecksService {
     now: Date,
   ) {
     const deadline =
-      item.escalationLevel === 'OFFICER' ? item.dueAt : item.escalationDueAt;
+      item.escalationLevel === 'OFFICER'
+        ? await officerDeadline(tx, item)
+        : item.escalationDueAt;
     if (isFinished(item.status) || !deadline || deadline >= now) return false;
     return this.escalation.escalate(tx, rules, item, {
       trigger: 'DEADLINE_MISSED',
@@ -200,4 +210,18 @@ export class DeadlineChecksService {
     }
     return true;
   }
+}
+
+const openLead = {
+  primary: true,
+  status: { in: [...OPEN_TASK] },
+} satisfies Prisma.DepartmentTaskWhereInput;
+
+/** The lead department's own date while it works, and then the date for all departments. */
+async function officerDeadline(tx: Tx, item: Grievance) {
+  const lead = await tx.departmentTask.findFirst({
+    where: { ...openLead, grievanceId: item.id },
+    select: { dueAt: true },
+  });
+  return lead?.dueAt ?? item.dueAt;
 }

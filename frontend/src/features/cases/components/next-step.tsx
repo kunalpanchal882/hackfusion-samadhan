@@ -1,5 +1,5 @@
 import type { CaseDepartment, CaseSummary } from "@hackfusion/shared";
-import { fill } from "@/lib/i18n/language";
+import { fill, joinNames } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 
@@ -23,10 +23,14 @@ export async function NextStep({
   const names = (working.length > 0 ? working : [item.department]).flatMap((department) =>
     department ? [policyText(department.name, language)] : [],
   );
+  const sentence =
+    item.status === "IN_PROGRESS" && names.length > 1
+      ? text.cases.severalWorking
+      : text.cases.next[moved ? "ASSIGNED" : item.status];
   return (
     <p className={className}>
-      {fill(text.cases.next[moved ? "ASSIGNED" : item.status], {
-        department: names.join(", ") || text.cases.theDepartment,
+      {fill(sentence, {
+        department: joinNames(names, language) || text.cases.theDepartment,
       })}
     </p>
   );

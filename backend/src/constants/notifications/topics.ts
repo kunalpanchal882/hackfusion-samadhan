@@ -24,6 +24,29 @@ export const STAFF_EMAIL_TOPICS: ReadonlySet<string> = new Set<Topic>([
   'whatsapp.unlinked',
 ]);
 
+/**
+ * What a citizen gets by SMS and email, where every message costs money or quota: the start, the
+ * end, a new owner, and anything that waits for them. The app and WhatsApp carry every update.
+ */
+export const IMPORTANT_TOPICS: ReadonlySet<string> = new Set<Topic>([
+  'case.registered',
+  'case.moved',
+  'case.escalated',
+  'case.resolved',
+  'case.reopened',
+  'details.requested',
+  'reminder.details',
+  'reminder.resolution',
+]);
+
+/** Updates that the citizen must answer, so an SMS spends letters on a link. */
+export const ANSWER_TOPICS: ReadonlySet<string> = new Set<Topic>([
+  'case.resolved',
+  'details.requested',
+  'reminder.details',
+  'reminder.resolution',
+]);
+
 /** Messages that ask whether the problem is fixed. On WhatsApp a number can answer them. */
 export const RESOLUTION_TOPICS: string[] = [
   'case.resolved',
@@ -32,3 +55,8 @@ export const RESOLUTION_TOPICS: string[] = [
 
 /** One consent covers all updates about a citizen's own complaints. */
 export const CASE_UPDATES = 'case-updates';
+
+export const topicRules = (topic: string) => ({
+  staffEmail: STAFF_EMAIL_TOPICS.has(topic),
+  important: IMPORTANT_TOPICS.has(topic),
+});

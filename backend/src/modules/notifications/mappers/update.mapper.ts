@@ -5,6 +5,7 @@ import {
   TONES,
 } from '../../../constants/notifications/next-steps.js';
 import {
+  ANSWER_TOPICS,
   isTopic,
   RESOLUTION_TOPICS,
 } from '../../../constants/notifications/topics.js';
@@ -45,6 +46,7 @@ export function updateOf(delivery: Delivery, website: string): Update {
     next: (!hidden && known && NEXT_STEPS[known]?.[language]) || null,
     facts: hidden ? [] : factsOf(delivery, language),
     link: new URL(pathFor(delivery, hidden), website).href,
+    linkNeeded: hidden || ANSWER_TOPICS.has(topic),
     aboutCase: Boolean(grievance?.reference) && !hidden,
     replyHint:
       RESOLUTION_TOPICS.includes(topic) && !hidden

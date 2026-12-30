@@ -48,7 +48,7 @@ flowchart TD
   G -.-> TR["Each agent step · redacted Langfuse trace and durable audit log"]
 ```
 
-The storage and trace links apply throughout the flow. Run deadline checks periodically on all open tickets, including those waiting for review. Send individual updates on submission, routing, escalation, resolution and reopening.
+The storage and trace links apply throughout the flow. Run deadline checks periodically on all open tickets, including those waiting for review. Send individual updates on submission, routing, escalation, resolution and reopening. Smaller steps go to the app and WhatsApp only, because SMS and email cost money per message.
 
 ## Technology decisions
 

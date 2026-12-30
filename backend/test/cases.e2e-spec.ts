@@ -521,6 +521,7 @@ describe('Complaint from draft to closure (e2e)', () => {
         dueAt: item.dueAt,
         status: 'REOPENED',
         escalationLevel: 'SUPERVISOR',
+        escalationCause: 'NOT_FIXED',
         staff: { escalationOwner: { id: supervisor.user.id } },
       });
       const left =
@@ -575,6 +576,12 @@ describe('Complaint from draft to closure (e2e)', () => {
       expect(
         (own.body as TimelineEntry[]).every((entry) => entry.reason === null),
       ).toBe(true);
+      expect(
+        (own.body as TimelineEntry[]).flatMap((entry) => entry.cause ?? []),
+      ).toEqual(['NOT_FIXED', 'LATE']);
+      // Reopening already said it. Only the missed deadline is news.
+      expect(await told(citizen, 'case.reopened', item.id)).toBe(1);
+      expect(await told(citizen, 'case.escalated', item.id)).toBe(1);
 
       // The work must be done again, with a new photo, before a second resolution.
       await resolve(officer, item.id).expect(409);

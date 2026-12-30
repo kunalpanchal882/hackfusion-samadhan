@@ -13,6 +13,7 @@ import {
 } from '../../case-core/citizen-updates.js';
 import { recordDepartment } from '../../case-core/department-updates.js';
 import { FINISHED_CASE, OPEN_TASK } from '../../case-core/case-status.js';
+import { finishDate } from '../../case-core/finish-date.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
   dueAt,
@@ -129,7 +130,11 @@ export class PolicyRolloutService {
         departmentId,
         assigneeId,
         slaDays: policy.slaDays,
-        dueAt: dueAt(item.submittedAt, policy.slaDays),
+        dueAt: await finishDate(
+          tx,
+          item.id,
+          dueAt(item.submittedAt, policy.slaDays),
+        ),
         policyVersionId: next.versionId,
         evidenceMode: policy.category.evidenceMode,
         autoResolutionAllowed: policy.category.autoResolutionAllowed,

@@ -2,6 +2,7 @@ import { MESSAGES } from '../../../constants/notifications/topics.js';
 import { channelsFor, type Recipient } from './channels.js';
 import { maskDestination, render } from './render.js';
 import { nextAttempt } from './retry.js';
+import { toSms, type Update } from './update-content.js';
 
 const citizen: Recipient = {
   role: 'CITIZEN',
@@ -10,25 +11,33 @@ const citizen: Recipient = {
   hasVerifiedPhone: true,
 };
 
+const important = { staffEmail: true, important: true };
+const minor = { staffEmail: false, important: false };
+
 describe('channelsFor', () => {
+  it('sends minor updates only where they are free', () => {
+    expect(channelsFor(citizen, minor, undefined)).toEqual(['WHATSAPP']);
+    expect(channelsFor(citizen, minor, 'sms')).toEqual([]);
+  });
+
   it('uses the citizen’s own choice, and nothing without one', () => {
-    expect(channelsFor(citizen, true, undefined)).toEqual(['WHATSAPP', 'SMS']);
-    expect(channelsFor({ ...citizen, selected: [] }, true, undefined)).toEqual(
+    expect(channelsFor(citizen, important, undefined)).toEqual(['WHATSAPP', 'SMS']);
+    expect(channelsFor({ ...citizen, selected: [] }, important, undefined)).toEqual(
       [],
     );
   });
 
   it('lets the reply channel of one complaint replace it', () => {
-    expect(channelsFor(citizen, true, 'portal')).toEqual([]);
-    expect(channelsFor(citizen, true, 'sms')).toEqual(['SMS']);
+    expect(channelsFor(citizen, important, 'portal')).toEqual([]);
+    expect(channelsFor(citizen, important, 'sms')).toEqual(['SMS']);
     // Never sends to an address nobody confirmed.
-    expect(channelsFor(citizen, true, 'email')).toEqual([]);
+    expect(channelsFor(citizen, important, 'email')).toEqual([]);
   });
 
   it('emails staff only for topics that need it', () => {
     const officer = { ...citizen, role: 'OFFICER', hasVerifiedEmail: true };
-    expect(channelsFor(officer, true, 'sms')).toEqual(['EMAIL']);
-    expect(channelsFor(officer, false, undefined)).toEqual([]);
+    expect(channelsFor(officer, important, 'sms')).toEqual(['EMAIL']);
+    expect(channelsFor(officer, minor, undefined)).toEqual([]);
   });
 });
 
@@ -56,6 +65,31 @@ describe('messages', () => {
     expect(maskDestination('+919876543210')).toBe('••••3210');
     expect(maskDestination('ramesh@mail.in')).toBe('r•••@mail.in');
     expect(render('Case {{ref}}', {})).toBe('Case –');
+  });
+});
+
+describe('toSms', () => {
+  const update: Update = {
+    language: 'EN',
+    forStaff: false,
+    tone: 'info',
+    title: 'T',
+    body: 'Is it fixed?',
+    next: null,
+    facts: [],
+    link: 'https://samadhan.example/complaints/1',
+    linkNeeded: true,
+    aboutCase: true,
+    replyHint: null,
+  };
+
+  it('adds a link only when the reader must answer and can open it', () => {
+    expect(toSms(update)).toBe(
+      'Samadhan: Is it fixed?\nhttps://samadhan.example/complaints/1',
+    );
+    const plain = 'Samadhan: Is it fixed?';
+    expect(toSms({ ...update, linkNeeded: false })).toBe(plain);
+    expect(toSms({ ...update, link: 'http://localhost:3000/x' })).toBe(plain);
   });
 });
 

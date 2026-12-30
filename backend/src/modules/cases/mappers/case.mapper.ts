@@ -10,6 +10,7 @@ import {
 } from '../../policy/domain/policy-rules.js';
 import { VERY_URGENT } from '../../../constants/cases.js';
 import { departmentTasks, toDepartments } from './department.mapper.js';
+import { causeOf } from './timeline.mapper.js';
 import { type Answers, missingBasics } from '../domain/case-rules.js';
 
 const person = { select: { id: true, name: true, role: true } } as const;
@@ -34,6 +35,11 @@ export const detailInclude = {
   attachments: { orderBy: { createdAt: 'asc' } },
   tasks: departmentTasks,
   resolutions: { orderBy: { resolvedAt: 'desc' }, take: 1 },
+  escalations: {
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    select: { trigger: true },
+  },
   identity: {
     select: {
       conversation: {
@@ -139,6 +145,7 @@ export function toDetail(
       item.status === 'DRAFT'
         ? Boolean(policy?.category.sensitive || policy?.category.identityHiding)
         : identityProtected,
+    escalationCause: causeOf(item.escalations[0]),
     departments: toDepartments(item.tasks),
     resolution: resolution
       ? {

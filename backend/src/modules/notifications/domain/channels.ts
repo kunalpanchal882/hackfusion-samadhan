@@ -8,19 +8,31 @@ export interface Recipient {
   hasVerifiedPhone: boolean;
 }
 
+/** One message here costs money or quota. */
+const PAID: ExternalChannel[] = ['SMS', 'EMAIL'];
+
 /**
  * External channels for one notification. The inbox always gets a copy, so it is not listed.
  * `replyChannel` is the citizen's answer to "Preferred reply channel" on this complaint, which
- * replaces their general choice for that complaint.
+ * replaces their general choice for that complaint. Paid channels carry only important updates.
  */
 export function channelsFor(
   recipient: Recipient,
-  topicGoesToStaffEmail: boolean,
+  topic: { staffEmail: boolean; important: boolean },
   replyChannel: unknown,
 ): ExternalChannel[] {
   if (recipient.role !== 'CITIZEN') {
-    return topicGoesToStaffEmail && recipient.hasVerifiedEmail ? ['EMAIL'] : [];
+    return topic.staffEmail && recipient.hasVerifiedEmail ? ['EMAIL'] : [];
   }
+  return citizenChannels(recipient, replyChannel).filter(
+    (channel) => topic.important || !PAID.includes(channel),
+  );
+}
+
+function citizenChannels(
+  recipient: Recipient,
+  replyChannel: unknown,
+): ExternalChannel[] {
   switch (replyChannel) {
     case 'portal':
       return [];

@@ -216,7 +216,6 @@ describe('Notifications (e2e)', () => {
       expect(ctx.sms).toHaveLength(1);
       expect(ctx.sms[0]).toMatchObject({ to: person.phone });
       expect(ctx.sms[0].body).toMatch(new RegExp(`^समाधान: शिकायत ${item.reference}`));
-      expect(ctx.sms[0].body).toContain(`/complaints/${item.id}`);
       expect(ctx.whatsapps).toHaveLength(1);
       const { body } = ctx.whatsapps[0];
       expect(body).toMatch(/^✅ \*शिकायत दर्ज हुई\*/);
@@ -230,6 +229,25 @@ describe('Notifications (e2e)', () => {
       await work();
       expect(ctx.sms).toHaveLength(1);
       expect(ctx.whatsapps).toHaveLength(2);
+    });
+
+    it('keeps minor updates off paid channels', async () => {
+      const person = await newCitizen('EN');
+      await choose(person, 'SMS').expect(200);
+      await choose(person, 'WHATSAPP').expect(200);
+      const { id } = await caseFor(person);
+      await ctx.prisma.$transaction((tx) =>
+        notify(tx, [person.user.id], {
+          topic: 'case.started',
+          key: id,
+          grievanceId: id,
+          variables: { department: 'Roads' },
+        }),
+      );
+      await work();
+      expect(await inbox(person)).toHaveLength(1);
+      expect(ctx.whatsapps).toHaveLength(1);
+      expect(ctx.sms).toEqual([]);
     });
 
     it('suppresses a queued message when consent is withdrawn first', async () => {
@@ -300,7 +318,7 @@ describe('Notifications (e2e)', () => {
       await tell(citizen, item.id);
       await work();
       expect(ctx.sms[0].body).toBe(
-        'Samadhan: You have a private update. Sign in to read it.\nhttp://localhost:3000/updates',
+        'Samadhan: You have a private update. Sign in to read it.',
       );
       const stored = await ctx.prisma.notificationDelivery.findFirstOrThrow({
         where: { notification: { recipientId: citizen.user.id } },

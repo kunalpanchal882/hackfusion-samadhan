@@ -205,7 +205,7 @@ export const en = {
     nameHint: "Officers use it when they contact you.",
     saved: "Saved",
     channels: "How should we tell you?",
-    channelsHint: "You always see updates here. Choose where else to receive them.",
+    channelsHint: "You always see updates here. Choose where else to receive them. SMS and email bring only the important ones.",
     channel: { WHATSAPP: "WhatsApp", SMS: "SMS", EMAIL: "Email" },
     unavailable: "Not available yet",
     email: "Email address",

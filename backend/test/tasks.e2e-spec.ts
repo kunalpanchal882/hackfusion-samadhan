@@ -6,6 +6,8 @@ import type {
   TimelineEntry,
 } from '@hackfusion/shared';
 import request from 'supertest';
+import { ClockService } from '../src/modules/clock/services/clock.service.js';
+import { DeadlineChecksService } from '../src/modules/cases/services/deadline-checks.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { policyFiles, v1 } from './policy-fixtures.js';
@@ -153,6 +155,7 @@ describe('One case across departments (e2e)', () => {
     expect(events).toEqual([
       'DEPARTMENT_ADDED D021',
       'DEPARTMENT_ADDED D005',
+      'DEADLINE_CHANGED D022',
       'DEPARTMENT_STARTED D005',
       'DEPARTMENT_FINISHED D005',
       'DEPARTMENT_STARTED D022',
@@ -190,6 +193,41 @@ describe('One case across departments (e2e)', () => {
     expect(
       await ctx.prisma.workOrder.count({ where: { grievanceId: id } }),
     ).toBe(3);
+  });
+
+  it('promises the date of the slowest department, and still watches the lead', async () => {
+    const clock = ctx.app.get(ClockService);
+    const after = (iso: string) => new Date(new Date(iso).getTime() + 60_000);
+    const level = async (id: string) => {
+      await ctx.app.get(DeadlineChecksService).run();
+      const item = await ctx.prisma.grievance.findUniqueOrThrow({
+        where: { id },
+      });
+      return item.escalationLevel;
+    };
+    const [late, onTime] = [await split(), await split()];
+    const last = [late.roadTask, late.lightTask].map((t) => t.dueAt).sort()[1];
+    expect(last > late.pipe.dueAt).toBe(true);
+    const seen = await http()
+      .get(`${API}/grievances/${late.id}`)
+      .set('Cookie', citizen.cookie)
+      .expect(200);
+    expect((seen.body as CaseDetail).dueAt).toBe(last);
+    expect(await told('case.deadline', late.id)).toBe(1);
+
+    await post(water, `/tasks/${onTime.pipe.id}/start`).expect(200);
+    await post(water, `/tasks/${onTime.pipe.id}/complete`, {
+      note: 'Pipe section replaced',
+    }).expect(200);
+    try {
+      await clock.set(after(late.pipe.dueAt));
+      expect(await level(late.id)).toBe('SUPERVISOR');
+      expect(await level(onTime.id)).toBe('OFFICER');
+      await clock.set(after(last));
+      expect(await level(onTime.id)).toBe('SUPERVISOR');
+    } finally {
+      await clock.set(null);
+    }
   });
 
   it('makes the officer who starts an unclaimed case its officer', async () => {

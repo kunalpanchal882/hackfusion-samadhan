@@ -91,7 +91,7 @@ export class EscalationService {
       event.reason,
     );
     await this.raiseAlerts(tx, item, event, next);
-    await this.tellPeople(tx, item.id, event.key, next);
+    await this.tellPeople(tx, item.id, event, next);
     return true;
   }
 
@@ -173,7 +173,7 @@ export class EscalationService {
   private async tellPeople(
     tx: Tx,
     grievanceId: string,
-    key: string,
+    { key, trigger }: EscalationEvent,
     next: NextStep,
   ) {
     if (next.attentionReason) {
@@ -195,6 +195,8 @@ export class EscalationService {
         grievanceId,
       });
     }
+    // After a dispute, the message about reopening already says who has it now.
+    if (trigger === 'CITIZEN_DISPUTE') return;
     const citizenId = await citizenOf(tx, grievanceId);
     if (citizenId) {
       await notify(tx, [citizenId], {

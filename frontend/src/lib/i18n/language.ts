@@ -49,6 +49,10 @@ export function formatDate(
   }).format(new Date(value));
 }
 
+/** "Water, Roads and Electricity" in the reader's language. */
+export const joinNames = (names: string[], language: Language) =>
+  new Intl.ListFormat(LANGUAGES[language].locale, { type: "conjunction" }).format(names);
+
 /** How forms, addresses and the API write a calendar date. */
 export const DATE_FORMAT = "yyyy-MM-dd";
 

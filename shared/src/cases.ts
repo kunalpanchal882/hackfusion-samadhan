@@ -157,6 +157,9 @@ export interface CaseDepartment {
   dueAt: string;
 }
 
+/** Why a case went to someone with more authority. */
+export type EscalationCause = "LATE" | "NOT_FIXED";
+
 export type EscalationLevel = "OFFICER" | "SUPERVISOR" | "SENIOR_OFFICER";
 
 export interface CaseDetail extends CaseSummary {
@@ -171,6 +174,8 @@ export interface CaseDetail extends CaseSummary {
   /** True for a draft the citizen may submit now. Very urgent ones may skip questions. */
   readyToSubmit: boolean;
   identityProtected: boolean;
+  /** Why it was raised the last time. */
+  escalationCause: EscalationCause | null;
   /** Everyone who works on it, the lead first. Empty for a draft. */
   departments: CaseDepartment[];
   resolution: {
@@ -221,6 +226,8 @@ export interface TimelineEntry {
   department: { id: string; name: string } | null;
   dueAt: string | null;
   escalationLevel: EscalationLevel | null;
+  /** Only for `ESCALATED`. */
+  cause: EscalationCause | null;
   publicUpdate: string | null;
   /** Staff only. */
   reason: string | null;

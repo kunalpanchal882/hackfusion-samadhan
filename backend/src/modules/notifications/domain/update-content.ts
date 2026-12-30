@@ -17,6 +17,8 @@ export interface Update {
   /** Empty for a protected case. */
   facts: { label: string; value: string; icon: string }[];
   link: string;
+  /** The reader has to open the link, so an SMS includes it. */
+  linkNeeded: boolean;
   aboutCase: boolean;
   /** How to answer with a number. WhatsApp only. */
   replyHint: string | null;
@@ -24,9 +26,16 @@ export interface Update {
 
 const ICON: Record<Tone, string> = { info: '🔔', good: '✅', attention: '❗' };
 
+/** An address of the developer's own computer opens nowhere else. */
+const opensAnywhere = (link: string) =>
+  !['localhost', '127.0.0.1'].includes(new URL(link).hostname);
+
 /** Short, because every 70 letters of Hindi or Marathi cost one more message. */
-export const toSms = ({ language, body, link }: Update): string =>
-  `${LAYOUT_TEXT[language].sender}: ${body}\n${link}`;
+export const toSms = ({ language, body, link, linkNeeded }: Update): string =>
+  [
+    `${LAYOUT_TEXT[language].sender}: ${body}`,
+    ...(linkNeeded && opensAnywhere(link) ? [link] : []),
+  ].join('\n');
 
 export function toWhatsApp(update: Update): string {
   const { tone, title, body, facts, next, replyHint, link } = update;
@@ -38,7 +47,7 @@ export function toWhatsApp(update: Update): string {
       .map(({ icon, label, value }) => `${icon} ${label}: ${value}`)
       .join('\n'),
     replyHint ?? next,
-    link,
+    opensAnywhere(link) && link,
   ]
     .filter(Boolean)
     .join('\n\n');

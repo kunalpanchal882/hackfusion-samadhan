@@ -174,6 +174,29 @@ describe('Repair photos (e2e)', () => {
     expect((refused.body as { message: string }).message).toMatch(/rejected/);
   });
 
+  it('stops doubtful photos also where the policy does not ask for any', async () => {
+    const id = await workDone();
+    await ctx.prisma.grievance.update({
+      where: { id },
+      data: { evidenceMode: null },
+    });
+    ctx.model.current = null;
+    const same = await picture(seed++);
+    await upload(id, 'BEFORE_RESOLUTION', same);
+    await upload(id, 'AFTER_RESOLUTION', Buffer.concat([same, Buffer.from('x')]));
+    await resolve(id).expect(409);
+    await check();
+    const [review] = await reviews(id);
+    expect(review.verdict).toBe('SUSPICIOUS');
+    const refused = await resolve(id).expect(409);
+    expect((refused.body as { message: string }).message).toMatch(/supervisor/);
+    await post(supervisor, `/evidence-reviews/${review.id}/decide`, {
+      accept: true,
+      note: 'I visited the place',
+    }).expect(200);
+    await resolve(id).expect(200);
+  });
+
   it('asks for more without blame when a photo has no time', async () => {
     const id = await workDone();
     const place = seed++;

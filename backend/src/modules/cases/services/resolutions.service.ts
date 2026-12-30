@@ -9,6 +9,7 @@ import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { notify, recordHistory } from '../../case-core/case-events.js';
 import { notifyCitizen } from '../../case-core/citizen-updates.js';
+import { finishDate } from '../../case-core/finish-date.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import {
   findUnanswered,
@@ -237,11 +238,15 @@ export class ResolutionsService {
       policy?.questions ?? [],
       item.answers as Answers,
     );
+    const terms = policy && policyTerms(rules, policy, item.submittedAt!);
     const reopened = await tx.grievance.update({
       where: { id: item.id },
       data: {
         status: 'REOPENED',
-        ...(policy && policyTerms(rules, policy, item.submittedAt!)),
+        ...(terms && {
+          ...terms,
+          dueAt: await finishDate(tx, item.id, terms.dueAt),
+        }),
         ...awaitReply(missingDetails, now),
       },
     });
@@ -262,6 +267,7 @@ export class ResolutionsService {
         status: 'PENDING',
         startedAt: null,
         completedAt: null,
+        ...(terms && { slaDays: terms.slaDays, dueAt: terms.dueAt }),
         progressVersion: { increment: 1 },
       },
     });

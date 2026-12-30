@@ -25,6 +25,8 @@ Mark each line: `[x]` works, `[!]` has a problem (add a note), `[ ]` not tested 
 - [ ] A real phone receives the SMS code, in English, Hindi and Marathi
 - [ ] A staff invite and a password reset email arrive, and their links work once
 - [ ] A citizen adds an email, confirms it and gets an update by email
+- [ ] SMS brings only the important updates: sent, moved, raised, fixed, reopened, details needed
+- [ ] After hosting, `FRONTEND_URL` is the public address and the link in “Is the problem fixed?” opens on a phone
 - [ ] SMS updates arrive only after the citizen turns SMS on, and stop after they turn it off
 - [ ] A sensitive case sends only "You have a private update"
 - [ ] The unread count changes in an open browser without a refresh

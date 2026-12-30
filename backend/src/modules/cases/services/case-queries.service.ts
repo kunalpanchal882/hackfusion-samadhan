@@ -24,6 +24,7 @@ import {
   toDetail,
   toSummary,
 } from '../mappers/case.mapper.js';
+import { timelineInclude, toTimeline } from '../mappers/timeline.mapper.js';
 
 const FILTERS: Record<
   z.output<typeof listCasesSchema>['filter'],
@@ -141,24 +142,21 @@ export class CaseQueriesService {
 
   async timeline(viewer: Viewer, id: string): Promise<TimelineEntry[]> {
     await assertCaseVisible(this.prisma, id, visibleCases(viewer));
-    const entries = await this.prisma.grievanceHistory.findMany({
-      where: {
-        grievanceId: id,
-        ...(!isStaff(viewer) && { event: { notIn: [...INTERNAL_EVENTS] } }),
-      },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      include: { department: { select: { id: true, name: true } } },
-    });
-    return entries.map((entry) => ({
-      at: entry.createdAt.toISOString(),
-      event: entry.event,
-      status: entry.status,
-      department: entry.department,
-      dueAt: entry.dueAt?.toISOString() ?? null,
-      escalationLevel: entry.escalationLevel,
-      publicUpdate: entry.publicUpdate,
-      reason: isStaff(viewer) ? entry.reason : null,
-    }));
+    const [entries, escalations] = await Promise.all([
+      this.prisma.grievanceHistory.findMany({
+        where: {
+          grievanceId: id,
+          ...(!isStaff(viewer) && { event: { notIn: [...INTERNAL_EVENTS] } }),
+        },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        include: timelineInclude,
+      }),
+      this.prisma.escalation.findMany({
+        where: { grievanceId: id },
+        select: { trigger: true, createdAt: true },
+      }),
+    ]);
+    return toTimeline(entries, escalations, isStaff(viewer));
   }
 
   /** A correction can move a case out of the reviewer's department, so skip the scope check. */

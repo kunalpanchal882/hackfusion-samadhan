@@ -4,7 +4,7 @@ import { PRIVATE_MESSAGE } from '../../../constants/notifications/citizen-messag
 import { DISPATCH_BATCH } from '../../../constants/notifications/delivery.js';
 import {
   messageFor,
-  STAFF_EMAIL_TOPICS,
+  topicRules,
 } from '../../../constants/notifications/topics.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
@@ -62,7 +62,7 @@ export class DispatchService {
     if (!found || !known) return;
     const channels = channelsFor(
       found.recipient,
-      STAFF_EMAIL_TOPICS.has(item.topic),
+      topicRules(item.topic),
       replyChannelOf(item),
     );
     const isPrivate =

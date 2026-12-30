@@ -8,7 +8,7 @@ import {
   DELIVERY_LEASE_MS,
   RETRY_AFTER_MS,
 } from '../../../constants/notifications/delivery.js';
-import { STAFF_EMAIL_TOPICS } from '../../../constants/notifications/topics.js';
+import { topicRules } from '../../../constants/notifications/topics.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { EmailSender } from '../../../integrations/email/email.sender.js';
 import { SmsSender } from '../../../integrations/sms/sms.sender.js';
@@ -111,7 +111,7 @@ export class DeliveryService {
     if (found?.destinations[channel] !== to) return false;
     return channelsFor(
       found.recipient,
-      STAFF_EMAIL_TOPICS.has(notification.topic),
+      topicRules(notification.topic),
       replyChannelOf(notification),
     ).includes(channel);
   }

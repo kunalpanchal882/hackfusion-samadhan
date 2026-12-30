@@ -11,10 +11,19 @@ import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
 import { pickDutyOfficer } from '../../case-core/assignment.js';
 import { assertCaseVisible, caseScope } from '../../case-core/case-access.js';
-import { notify, queueWorkOrder } from '../../case-core/case-events.js';
+import {
+  notify,
+  queueWorkOrder,
+  recordHistory,
+} from '../../case-core/case-events.js';
+import {
+  hasNewTargetDate,
+  notifyCitizen,
+} from '../../case-core/citizen-updates.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { recordDepartment } from '../../case-core/department-updates.js';
 import { isFinished } from '../../case-core/case-status.js';
+import { finishDate } from '../../case-core/finish-date.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { dueAt, type PolicyRules } from '../../policy/domain/policy-rules.js';
 import { PolicyService } from '../../policy/services/policy.service.js';
@@ -118,6 +127,7 @@ export class TaskPlanningService {
           this.clock.now(),
         );
       }
+      await this.extendDeadline(tx, item);
       await tx.taskDependency.createMany({
         data: links.flatMap(({ id, dependsOn }) =>
           dependsOn.map((dependsOnId) => ({
@@ -139,6 +149,26 @@ export class TaskPlanningService {
       );
     });
     return this.queries.listForCase(actor, grievanceId);
+  }
+
+  /** A department with a later date moves the date the citizen was promised. */
+  private async extendDeadline(tx: Tx, item: Grievance) {
+    const deadline = await finishDate(tx, item.id, item.dueAt!);
+    if (deadline.getTime() === item.dueAt!.getTime()) return;
+    const updated = await tx.grievance.update({
+      where: { id: item.id },
+      data: { dueAt: deadline },
+    });
+    const entry = await recordHistory(
+      tx,
+      updated,
+      this.clock.now(),
+      'DEADLINE_CHANGED',
+      'Another department needs more time.',
+    );
+    if (hasNewTargetDate(item, updated)) {
+      await notifyCitizen(tx, item.id, 'case.deadline', entry.id);
+    }
   }
 
   /**

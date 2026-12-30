@@ -10,7 +10,8 @@ export async function Timeline({ id }: { id: string }) {
   const [{ text, language }, entries] = await Promise.all([getText(), getTimeline(id)]);
   const { cases, staff } = text;
   const notes: Partial<Record<TimelineEntry["event"], string>> = cases.eventNotes;
-  const newestFirst = entries.toSorted((a, b) => b.at.localeCompare(a.at));
+  // The API lists them in order. Two steps of one change can carry the same time.
+  const newestFirst = entries.toReversed();
 
   const titleOf = ({ event, escalationLevel, department, dueAt }: TimelineEntry) => {
     if (event === "ESCALATED" && escalationLevel === "SENIOR_OFFICER") {
@@ -28,7 +29,11 @@ export async function Timeline({ id }: { id: string }) {
       <ol className="mt-5">
         {newestFirst.map((entry, index) => {
           // Staff read the reason that was recorded. Citizens get it in plain words.
-          const why = entry.reason ? null : notes[entry.event];
+          const why = entry.reason
+            ? null
+            : entry.cause
+              ? cases.raisedWhy[entry.cause]
+              : notes[entry.event];
           return (
             <li key={`${entry.at}-${index}`} className="relative flex gap-4 pb-6 last:pb-0">
               {index < newestFirst.length - 1 && (

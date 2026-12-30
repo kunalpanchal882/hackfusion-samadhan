@@ -24,7 +24,7 @@ export async function CaseOutlook({ item }: { item: CaseDetail }) {
           <div className="mb-4 rounded-xl bg-info-tint p-4">
             <p className="text-lg font-semibold">{cases.raised[raised]}</p>
             <p className="mt-1">
-              {cases.raisedWhy}{" "}
+              {item.escalationCause && cases.raisedWhy[item.escalationCause]}{" "}
               {item.escalationDueAt &&
                 fill(cases.raisedUntil, { date: formatDate(item.escalationDueAt, language) })}
             </p>
