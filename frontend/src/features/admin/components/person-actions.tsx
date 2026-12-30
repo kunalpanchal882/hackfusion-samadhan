@@ -3,7 +3,7 @@
 import type { StaffRole, User } from "@hackfusion/shared";
 import { ActionButton } from "@/components/forms/action-button";
 import { ActionDialog, QUIET_BUTTON } from "@/components/forms/action-dialog";
-import type { Option } from "@/components/forms/select-field";
+import type { Option } from "@/components/forms/choice";
 import { useText } from "@/lib/i18n/text-provider";
 import { updateStaff } from "../actions";
 import { PersonFields, readPerson } from "./person-fields";

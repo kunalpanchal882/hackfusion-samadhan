@@ -68,6 +68,7 @@ src/
 - Use design tokens through Tailwind classes. No hex values and no arbitrary pixel sizes in components.
 - All visible text comes from a language file. English, Hindi and Marathi ship together.
 - Use real elements: `button`, `a`, `label`, `dialog`. Every icon-only button has a name.
+- Dropdowns use `SelectField`, or `Choice` when there is no visible label. Never a native `<select>`: its open list ignores our theme.
 - Touch targets are at least 44px. Focus is visible. Status never depends on colour alone.
 - Animate `transform` and `opacity`, and respect reduced motion.
 

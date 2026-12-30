@@ -23,9 +23,9 @@ export function TalukaFilter({
       empty={text.staff.case.anyTaluka}
       value={taluka}
       options={talukas.map((value) => ({ value, label: policyText(value, language) }))}
-      onChange={({ target }) => {
+      onValueChange={(value) => {
         const query = new URLSearchParams({ filter });
-        if (target.value) query.set("taluka", target.value);
+        if (value) query.set("taluka", value);
         router.push(`/work/cases?${query}`);
       }}
     />

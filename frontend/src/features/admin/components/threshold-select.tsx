@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Choice } from "@/components/forms/choice";
 import { FormError } from "@/components/forms/form-error";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAction } from "@/hooks/use-action";
 import { useText } from "@/lib/i18n/text-provider";
 import { setThreshold } from "../actions";
@@ -27,25 +27,19 @@ export function ThresholdSelect({
   const steps = saved === null || STEPS.includes(saved) ? STEPS : [saved, ...STEPS];
   return (
     <>
-      <NativeSelect
+      <Choice
         aria-label={`${admin.threshold}: ${name}`}
-        className="w-full"
         disabled={pending}
-        value={saved ?? ""}
-        onChange={({ target }) =>
+        value={String(saved ?? "")}
+        empty={admin.always}
+        options={steps.map((step) => ({ value: String(step), label: `${step}%` }))}
+        onValueChange={(value) =>
           run(async () => {
-            await setThreshold(id, target.value ? Number(target.value) / 100 : null);
+            await setThreshold(id, value ? Number(value) / 100 : null);
             router.refresh();
           })
         }
-      >
-        <NativeSelectOption value="">{admin.always}</NativeSelectOption>
-        {steps.map((step) => (
-          <NativeSelectOption key={step} value={step}>
-            {step}%
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      />
       <FormError error={error} />
     </>
   );

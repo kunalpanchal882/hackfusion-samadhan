@@ -2,7 +2,8 @@
 
 import { ActionDialog } from "@/components/forms/action-dialog";
 import { NoteField } from "@/components/forms/note-field";
-import { type Option, SelectField } from "@/components/forms/select-field";
+import type { Option } from "@/components/forms/choice";
+import { SelectField } from "@/components/forms/select-field";
 import { useText } from "@/lib/i18n/text-provider";
 import { decideLoop } from "../actions";
 

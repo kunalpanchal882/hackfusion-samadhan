@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ActionDialog } from "@/components/forms/action-dialog";
-import type { Option } from "@/components/forms/select-field";
+import type { Option } from "@/components/forms/choice";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useText } from "@/lib/i18n/text-provider";

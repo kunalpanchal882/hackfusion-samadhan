@@ -26,6 +26,8 @@ export async function MapFilters({ query }: { query: MapQuery }) {
       >
         <input type="hidden" name="state" value={query.state} />
         <SelectField
+          // The page stays while the address changes, and this keeps its first value.
+          key={query.departmentId}
           label={admin.department}
           name="departmentId"
           empty={map.allDepartments}

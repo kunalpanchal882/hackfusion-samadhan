@@ -2,7 +2,8 @@
 
 import { type StaffRole, staffRoleSchema, type User } from "@hackfusion/shared";
 import { useState } from "react";
-import { type Option, SelectField } from "@/components/forms/select-field";
+import type { Option } from "@/components/forms/choice";
+import { SelectField } from "@/components/forms/select-field";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useText } from "@/lib/i18n/text-provider";
@@ -36,7 +37,7 @@ export function PersonFields({
         label={admin.role}
         name="role"
         value={role}
-        onChange={(event) => setRole(staffRoleSchema.parse(event.target.value))}
+        onValueChange={(value) => setRole(staffRoleSchema.parse(value))}
         options={staffRoleSchema.options.map((value) => ({ value, label: roles[value] }))}
       />
       {HAS_DEPARTMENT.includes(role) && (

@@ -3,6 +3,13 @@
 import { GlobeIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { isLanguage, LANGUAGE_COOKIE, LANGUAGES } from "@/lib/i18n/language";
 import { useText } from "@/lib/i18n/text-provider";
 import { updateProfile } from "../actions";
@@ -25,21 +32,35 @@ export function LanguageSwitch({ signedIn }: { signedIn: boolean }) {
   }
 
   return (
-    <label className="relative flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors duration-200 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring">
-      <GlobeIcon className="size-4" aria-hidden="true" />
-      <span className="sr-only">{text.app.language}</span>
-      <select
-        value={language}
-        disabled={pending}
-        onChange={(event) => choose(event.target.value)}
-        className="min-h-11 cursor-pointer bg-transparent outline-none"
+    <Select
+      value={language}
+      disabled={pending}
+      items={Object.entries(LANGUAGES).map(([value, { name }]) => ({ value, label: name }))}
+      onValueChange={(next) => next && choose(next)}
+    >
+      <SelectTrigger
+        aria-label={text.app.language}
+        className="cursor-pointer gap-2 rounded-full border-transparent bg-transparent px-3 font-medium hover:bg-muted data-[size=default]:h-11 dark:bg-transparent dark:hover:bg-muted"
+      >
+        <GlobeIcon className="size-4" aria-hidden="true" />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent
+        alignItemWithTrigger={false}
+        align="end"
+        className="rounded-xl p-1 shadow-raised"
       >
         {Object.entries(LANGUAGES).map(([value, { name, tag }]) => (
-          <option key={value} value={value} lang={tag}>
+          <SelectItem
+            key={value}
+            value={value}
+            lang={tag}
+            className="min-h-11 cursor-pointer rounded-lg pl-3"
+          >
             {name}
-          </option>
+          </SelectItem>
         ))}
-      </select>
-    </label>
+      </SelectContent>
+    </Select>
   );
 }
