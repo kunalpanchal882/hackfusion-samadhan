@@ -23,6 +23,8 @@ export const casesMr: CasesText = {
   },
   departments: "यावर कोण काम करत आहे",
   lead: "मुख्य विभाग",
+  alsoDepartments: "सोबत: {names}",
+  moreDepartments: "+{count} आणखी",
   departmentProgress: {
     WAITING: "दुसऱ्या विभागाची प्रतीक्षा",
     NOT_STARTED: "अजून सुरू झाले नाही",

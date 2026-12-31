@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { DueDate } from "./due-date";
+import { OtherDepartments } from "./other-departments";
 
 export async function CaseRow({ item, list }: { item: CaseSummary; list: ListPlace }) {
   const { text, language } = await getText();
@@ -19,6 +20,12 @@ export async function CaseRow({ item, list }: { item: CaseSummary; list: ListPla
         <StatusBadge status={item.status} forStaff />
       </span>
       <GroupBadge group={item.group} />
+      {item.department && item.departments.some(({ id }) => id !== item.department?.id) && (
+        <span className="text-sm">
+          {policyText(item.department.name, language)}
+          <OtherDepartments item={item} />
+        </span>
+      )}
       <ReviewSummary item={item} />
       <CaseHint {...item} priorityLabel={text.staff.today.casePriority} />
       <span className="flex flex-wrap justify-between gap-x-3 text-sm">

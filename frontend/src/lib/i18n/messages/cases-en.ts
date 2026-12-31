@@ -22,6 +22,8 @@ export const casesEn = {
   },
   departments: "Who works on it",
   lead: "Leads the work",
+  alsoDepartments: "Also: {names}",
+  moreDepartments: "+{count} more",
   departmentProgress: {
     WAITING: "Waits for another department",
     NOT_STARTED: "Not started yet",

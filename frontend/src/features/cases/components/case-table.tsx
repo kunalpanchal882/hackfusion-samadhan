@@ -11,6 +11,7 @@ import { DueDate } from "./due-date";
 import { LinkedCases } from "./linked-cases";
 import { ReviewSummary } from "./review-summary";
 import { MoreCases } from "./more-cases";
+import { OtherDepartments } from "./other-departments";
 
 export async function CaseTable({ page, query }: { page: Page<CaseSummary>; query: Record<string, string> }) {
   const { text, language } = await getText();
@@ -44,6 +45,7 @@ export async function CaseTable({ page, query }: { page: Page<CaseSummary>; quer
                 </TableCell>
                 <TableCell>
                   {item.department ? policyText(item.department.name, language) : "—"}
+                  <OtherDepartments item={item} />
                   <ReviewSummary item={item} />
                 </TableCell>
                 <TableCell><StatusBadge status={item.status} forStaff /></TableCell>

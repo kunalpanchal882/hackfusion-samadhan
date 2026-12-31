@@ -1,7 +1,9 @@
 import type {
   CaseDetail,
+  CaseSummary,
   CaseTasks,
   DepartmentTask,
+  Page,
   SeniorOfficerOverview,
   TimelineEntry,
 } from '@hackfusion/shared';
@@ -170,6 +172,25 @@ describe('One case across departments (e2e)', () => {
       where: { id: 'D005' },
     });
     expect(JSON.stringify(inbox.body)).toContain(`${name} finished its part`);
+  });
+
+  it('names every department in the list of cases, the lead first', async () => {
+    const { id } = await split();
+    const { id: alone } = await burstPipe();
+    const response = await http()
+      .get(`${API}/grievances`)
+      .query({ filter: 'open', limit: 50 })
+      .set('Cookie', senior.cookie)
+      .expect(200);
+    const { items } = response.body as Page<CaseSummary>;
+    const listed = (caseId: string) =>
+      items
+        .find((item) => item.id === caseId)
+        ?.departments.map((department) => department.id);
+    const [lead, ...others] = listed(id)!;
+    expect(lead).toBe('D022');
+    expect(others.sort()).toEqual(['D005', 'D021']);
+    expect(listed(alone)).toEqual(['D022']);
   });
 
   it('gives each department its own owner, deadline and status', async () => {

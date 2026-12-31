@@ -23,6 +23,7 @@ const SHOWN_IN_BROWSERS = ['image/jpeg', 'image/png', 'image/webp'];
 export const summaryInclude = {
   category: { select: { id: true, category: true, subcategory: true } },
   department: { select: { id: true, name: true } },
+  tasks: departmentTasks,
   incident: groupInclude,
   attachments: {
     where: { purpose: 'COMPLAINT', mimeType: { in: SHOWN_IN_BROWSERS } },
@@ -36,7 +37,6 @@ export const detailInclude = {
   assignee: person,
   escalationOwner: person,
   attachments: { orderBy: { createdAt: 'asc' }, include: uploader },
-  tasks: departmentTasks,
   resolutions: { orderBy: { resolvedAt: 'desc' }, take: 1 },
   escalations: {
     orderBy: { createdAt: 'desc' },
@@ -86,6 +86,7 @@ export function toSummary(
     taluka: item.taluka,
     locality: item.locality,
     department: item.department,
+    departments: toDepartments(item.tasks),
     priority: item.priority,
     // Only its owner sees a draft, so its photo needs no protection.
     photoId:
@@ -158,7 +159,6 @@ export function toDetail(
         ? Boolean(policy?.category.sensitive || policy?.category.identityHiding)
         : identityProtected,
     escalationCause: causeOf(item.escalations[0]),
-    departments: toDepartments(item.tasks),
     resolution: resolution
       ? {
           id: resolution.id,

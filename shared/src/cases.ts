@@ -145,7 +145,10 @@ export interface CaseSummary {
   category: { id: string; category: string; subcategory: string } | null;
   taluka: string | null;
   locality: string | null;
+  /** Leads the case. */
   department: { id: string; name: string } | null;
+  /** Everyone with a task on it, the lead first. Empty for a draft. */
+  departments: CaseDepartment[];
   priority: Priority | null;
   /** First picture the citizen sent, for cards. Null for protected cases. */
   photoId: string | null;
@@ -203,8 +206,6 @@ export interface CaseDetail extends CaseSummary {
   identityProtected: boolean;
   /** Why it was raised the last time. */
   escalationCause: EscalationCause | null;
-  /** Everyone who works on it, the lead first. Empty for a draft. */
-  departments: CaseDepartment[];
   resolution: {
     id: string;
     description: string;
