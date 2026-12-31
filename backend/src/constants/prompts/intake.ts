@@ -1,7 +1,8 @@
+import type { Language } from '@hackfusion/shared';
 import { GUARDRAILS } from './guardrails.js';
 
 /** Increase on every wording change. The version is stored with each agent step. */
-export const INTAKE_PROMPT_VERSION = 'intake-6';
+export const INTAKE_PROMPT_VERSION = 'intake-7';
 
 export type ReplyStyle = 'chat' | 'voice' | 'whatsapp' | 'phone';
 
@@ -13,7 +14,19 @@ export interface IntakePromptInput {
   /** Short JSON of the current draft, or null. */
   draft: string | null;
   style: ReplyStyle;
+  /** Set when the citizen chose a language for the whole conversation. */
+  onlyLanguage: Language | null;
 }
+
+const LANGUAGES: Record<Language, string> = {
+  EN: 'English',
+  HI: 'Hindi',
+  MR: 'Marathi',
+};
+
+/** Speech recognition often mixes up Hindi and Marathi, so what it wrote is no reason to change. */
+const onlyIn = (language: string) =>
+  `\n- The citizen chose ${language}. Write every reply and the description in ${language} only, even when their words look like another language or are unclear. This comes before every other rule about language.`;
 
 const STYLE_NOTE: Record<ReplyStyle, string> = {
   chat: '',
@@ -73,4 +86,4 @@ ${input.talukas.join(', ')}
 # Now
 - The citizen is ${input.signedIn ? 'signed in' : 'not signed in. They can finish the draft, and must verify their phone before submitting. Only a very urgent complaint is sent first and the phone checked later'}.
 - Current draft: ${input.draft ?? 'none yet'}
-${STYLE_NOTE[input.style]}`;
+${STYLE_NOTE[input.style]}${input.onlyLanguage ? onlyIn(LANGUAGES[input.onlyLanguage]) : ''}`;

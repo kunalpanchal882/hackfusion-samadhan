@@ -137,6 +137,7 @@ export class IntakeAgentService {
     ]);
     return intakePrompt({
       style: ctx.style,
+      onlyLanguage: ctx.onlyLanguage ?? null,
       signedIn: ctx.viewer.actor !== undefined,
       categories: rules
         .list()

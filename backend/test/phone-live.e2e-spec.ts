@@ -1,3 +1,4 @@
+import type { MockLanguageModelV4 } from 'ai/test';
 import request from 'supertest';
 import { PHONE_TEXT } from '../src/constants/phone-messages.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
@@ -99,6 +100,22 @@ describe('Phone calls with a live voice (e2e)', () => {
     expect(await made.press(code)).toContain('Your complaint is registered');
   });
 
+  it('keeps every digit of a code that is typed while it works', async () => {
+    const { made, summary } = await reviewed();
+    made.voice(summary);
+    await made.press('1');
+    const code = /\b\d{6}\b/.exec(codes(made)[0].body)![0];
+    const answers = await Promise.all(
+      [code.slice(0, 2), code.slice(2, 4), code.slice(4)].map(
+        async (part, index) => {
+          await new Promise((resolve) => setTimeout(resolve, index * 4));
+          return made.press(part);
+        },
+      ),
+    );
+    expect(answers.join(' ')).toContain('Your complaint is registered');
+  });
+
   it('does not take a spoken yes, which people also say while they listen', async () => {
     const { made, summary } = await reviewed();
     made.voice(summary);
@@ -124,6 +141,43 @@ describe('Phone calls with a live voice (e2e)', () => {
       .expect(200);
     expect(body.results[0].result).toBe(summary);
     expect(codes(made)).toEqual([]);
+  });
+
+  describe('language', () => {
+    const promptOf = () => {
+      const model = ctx.model.current as MockLanguageModelV4;
+      return JSON.stringify(model.doStreamCalls.at(-1)!.prompt);
+    };
+
+    it('follows the keys, also after an unclear word and a wrong key', async () => {
+      const made = new LiveCall();
+      await made.call.start();
+      ctx.model.current = scriptedModel({ say: ['पुन्हा सांगाल का?'] });
+      await made.hear('माझुरे गळनं?');
+      expect(promptOf()).not.toContain('The citizen chose');
+      expect(await made.press('1')).toBe(PHONE_TEXT.MR.start);
+      expect(await made.press('2')).toBe(PHONE_TEXT.HI.start);
+    });
+
+    it('stays when the words look like another one, and changes when asked', async () => {
+      const made = new LiveCall();
+      await made.call.start();
+      expect(await made.press('2')).toBe(PHONE_TEXT.HI.start);
+      ctx.model.current = scriptedModel({ say: ['कहाँ?'] });
+      await made.hear('आमच्या गल्लीत पाणी येत नाही');
+      expect(promptOf()).toContain('The citizen chose Hindi');
+      ctx.model.current = scriptedModel({ say: ['Where is it?'] });
+      await made.hear('Please speak in English');
+      expect(promptOf()).toContain('The citizen chose English');
+    });
+
+    it('is not changed by a digit that answers a question', async () => {
+      const { made } = await reviewed();
+      await made.press('2');
+      ctx.model.current = scriptedModel({ say: ['Thank you.'] });
+      expect(await made.press('1')).toBe('Thank you.');
+      expect(promptOf()).toContain('The citizen chose English');
+    });
   });
 
   it('needs the token of the call', async () => {

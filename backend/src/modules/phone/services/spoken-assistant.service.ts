@@ -69,7 +69,14 @@ export class SpokenAssistantService {
       }
     };
     const answer = await this.agent
-      .run(runId, { viewer, conversationId, language, style: 'phone', emit })
+      .run(runId, {
+        viewer,
+        conversationId,
+        language,
+        onlyLanguage: call.language ?? undefined,
+        style: 'phone',
+        emit,
+      })
       .finally(() => clearTimeout(filler));
     await this.conversations.addReply(conversationId, question.id, answer, {
       ...origin,

@@ -19,6 +19,8 @@ export interface IntakeContext {
   viewer: Viewer;
   conversationId: string;
   language: 'EN' | 'HI' | 'MR';
+  /** Answers stay in this language, whatever the citizen's words look like. */
+  onlyLanguage?: 'EN' | 'HI' | 'MR';
   emit: Emit;
   /** Where the answer goes. It decides the wording and what may be shown. */
   style: ReplyStyle;

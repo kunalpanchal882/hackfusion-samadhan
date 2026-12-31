@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
+import type { Language } from '@hackfusion/shared';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
-import { guessLanguage } from '../../../common/language.js';
 import { ENV } from '../../../config/config.module.js';
 import type { Env } from '../../../config/env.js';
 import { GREETING } from '../../../constants/phone-messages.js';
@@ -20,6 +20,12 @@ import {
   readTurn,
   type Turn,
 } from '../domain/caller-input.js';
+import {
+  askedLanguage,
+  heardLanguage,
+  languageOfKeys,
+} from '../domain/call-language.js';
+import { saysDigits } from '../domain/key-entry.js';
 import { CallRecordsService } from './call-records.service.js';
 import { Caller, type Step } from './caller.js';
 import { Line } from './line.js';
@@ -27,8 +33,6 @@ import { PhoneCheckService } from './phone-check.service.js';
 import { SpokenAssistantService } from './spoken-assistant.service.js';
 import { SpokenReviewService } from './spoken-review.service.js';
 import { WhatsAppOfferService } from './whatsapp-offer.service.js';
-
-const LANGUAGE_KEYS = { 1: 'MR', 2: 'HI', 3: 'EN' } as const;
 
 /** Runs phone calls: starts them, answers each turn and notes how they ended. */
 @Injectable()
@@ -152,22 +156,32 @@ export class CallsService {
     }
   }
 
-  /** True when the caller only pressed a key for their language. */
+  /**
+   * True when the caller only pressed a key for their language. Those keys work until there is a
+   * complaint, also for someone who spoke first. After that a digit answers a question.
+   */
   private async chooseLanguage(
     caller: Caller,
     input: CallerInput,
   ): Promise<boolean> {
-    if (caller.call.language) return false;
+    const { call, step } = caller;
     if (input.kind === 'speech') {
-      const language = guessLanguage(input.text);
-      caller.call = await this.records.setLanguage(caller.call, language);
+      const language =
+        askedLanguage(input.text) ??
+        (call.language ? null : heardLanguage(input.text));
+      if (language) await this.setLanguage(caller, language);
       return false;
     }
-    const language = LANGUAGE_KEYS[input.keys as unknown as 1 | 2 | 3];
-    if (!language) return false;
-    caller.call = await this.records.setLanguage(caller.call, language);
+    const language = languageOfKeys(input.keys);
+    if (!language || step.name !== 'talk') return false;
+    if (call.language && (await this.records.hasComplaint(call))) return false;
+    await this.setLanguage(caller, language);
     caller.say('start');
     return true;
+  }
+
+  private async setLanguage(caller: Caller, language: Language) {
+    caller.call = await this.records.setLanguage(caller.call, language);
   }
 
   private async route(caller: Caller, input: CallerInput): Promise<void> {
@@ -176,7 +190,7 @@ export class CallsService {
     if ((step.name === 'code' || step.name === 'number') && step.registered) {
       const said = input.kind === 'speech' ? input.text : null;
       // The complaint is in, so someone in danger can go on talking. A spoken code is not kept.
-      if (said && !/\d{3}/.test(said)) return this.goOn(caller, said, step);
+      if (said && !saysDigits(said)) return this.goOn(caller, said, step);
     }
     if (step.name === 'code') return this.verify(caller, input);
     if (step.name === 'number') return this.check.takeNumber(caller, input);

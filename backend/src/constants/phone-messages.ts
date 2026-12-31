@@ -43,7 +43,7 @@ const EN = {
     'That is not a mobile number I can use. Please type all ten digits again.',
   codeOnKeypad:
     'Please type the six digit code on the keypad. Do not say it. To stop, press 0.',
-  codeMore: 'Please type the remaining digits.',
+  codeMore: 'Digits left: {{left}}. To start again, press star.',
   codeWrong: 'That code is not right. Please type it again.',
   codeFailed:
     'I could not check your phone, so the complaint is not sent. Please call again or use the website.',
@@ -95,7 +95,7 @@ const HI: PhoneText = {
   numberUnclear: 'यह मोबाइल नंबर सही नहीं लगता। कृपया दसों अंक फिर से दबाइए।',
   codeOnKeypad:
     'कृपया छह अंकों का कोड कीपैड पर दबाइए। बोलिए मत। रोकने के लिए 0 दबाइए।',
-  codeMore: 'कृपया बाकी अंक दबाइए।',
+  codeMore: '{{left}} अंक बाकी हैं। फिर से शुरू करने के लिए स्टार दबाइए।',
   codeWrong: 'यह कोड सही नहीं है। कृपया फिर से दबाइए।',
   codeFailed:
     'आपके फ़ोन की पुष्टि नहीं हो सकी, इसलिए शिकायत नहीं भेजी गई। कृपया फिर से कॉल करें या वेबसाइट का उपयोग करें।',
@@ -142,7 +142,7 @@ const MR: PhoneText = {
   numberOnKeypad: 'कृपया तुमचा दहा अंकी मोबाइल नंबर कीपॅडवर दाबा.',
   numberUnclear: 'हा मोबाइल नंबर बरोबर वाटत नाही. कृपया सर्व दहा अंक पुन्हा दाबा.',
   codeOnKeypad: 'कृपया सहा अंकी कोड कीपॅडवर दाबा. बोलू नका. थांबवण्यासाठी 0 दाबा.',
-  codeMore: 'कृपया उरलेले अंक दाबा.',
+  codeMore: '{{left}} अंक बाकी आहेत. पुन्हा सुरू करण्यासाठी स्टार दाबा.',
   codeWrong: 'हा कोड बरोबर नाही. कृपया पुन्हा दाबा.',
   codeFailed:
     'तुमच्या फोनची पडताळणी झाली नाही, म्हणून तक्रार पाठवली नाही. कृपया पुन्हा कॉल करा किंवा वेबसाइट वापरा.',

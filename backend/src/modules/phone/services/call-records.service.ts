@@ -11,7 +11,7 @@ const PROVIDER = 'vapi';
 export interface Call {
   id: string;
   conversationId: string;
-  /** Null until the caller chose a language or said something. */
+  /** Null until the caller chose a language or clearly spoke one. Then it stays. */
   language: Language | null;
   /** From the caller ID. It never opens an account by itself. */
   phone: string | null;
@@ -94,6 +94,13 @@ export class CallRecordsService {
     });
     await this.conversations.setLanguage(call.conversationId, language);
     return { ...call, language };
+  }
+
+  async hasComplaint({ conversationId }: Call): Promise<boolean> {
+    const count = await this.prisma.grievanceIdentity.count({
+      where: { conversationId },
+    });
+    return count > 0;
   }
 
   async allowWhatsApp(call: Call): Promise<void> {

@@ -42,9 +42,11 @@ export class SpokenReviewService {
     const heardFrom = caller.voice?.length ?? 0;
     caller.step = { name: 'review', draftId, draftVersion, heardFrom };
     if (draft.veryUrgent) {
-      return caller.say('urgentReview', { summary: speakSummary(draft) });
+      return caller.say('urgentReview', {
+        summary: speakSummary(draft, caller.language),
+      });
     }
-    caller.say('review', { summary: speakSummary(draft) });
+    caller.say('review', { summary: speakSummary(draft, caller.language) });
     caller.say('reviewKeys');
     // A protected complaint stays off WhatsApp.
     if (this.canMove(caller) && !draft.identityProtected) {

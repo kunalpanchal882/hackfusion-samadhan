@@ -31,8 +31,9 @@ export class CryptoService {
     return randomBytes(32).toString('base64url');
   }
 
+  /** Never starts with 0, because on a call 0 as the first key means stop. */
   randomOtp(): string {
-    return randomInt(0, 1_000_000).toString().padStart(6, '0');
+    return randomInt(100_000, 1_000_000).toString();
   }
 
   /** For high-entropy tokens only. Use `keyedHash` for phones, emails and codes. */

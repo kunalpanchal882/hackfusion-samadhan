@@ -236,7 +236,8 @@ describe('Phone calls (e2e)', () => {
     expect(await made.press('1')).toContain('six digit code');
     const code = codeFor(made);
     expect(await made.say(`It is ${code}`)).toBe(EN.codeOnKeypad);
-    expect(await made.press(code.slice(0, 4))).toBe(EN.codeMore);
+    expect(await made.press('9*')).toBe(EN.codeOnKeypad);
+    expect(await made.press(code.slice(0, 4))).toContain('Digits left: 2');
     const done = await made.press(code.slice(4));
     const [item, ...others] = await casesOf(made);
     expect(others).toEqual([]);
@@ -376,7 +377,7 @@ describe('Phone calls (e2e)', () => {
     const typed = newPhone();
     expect(await made.press('1')).toBe(EN.askNumber);
     expect(await made.say('nine eight')).toBe(EN.numberOnKeypad);
-    expect(await made.press('12345')).toBe(EN.codeMore);
+    expect(await made.press('12345')).toContain('Digits left: 5');
     expect(await made.press('12345')).toBe(EN.numberUnclear);
     expect(await made.press(typed.slice(3))).toContain('six digit code');
     const code = /\d{6}/.exec(ctx.sms.findLast(({ to }) => to === typed)!.body);

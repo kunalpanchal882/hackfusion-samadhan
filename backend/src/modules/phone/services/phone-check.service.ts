@@ -12,6 +12,7 @@ import { indianMobile } from '../../../common/mobile.js';
 import { OtpService } from '../../auth/services/otp.service.js';
 import { SubmissionService } from '../../cases/services/submission.service.js';
 import type { CallerInput } from '../domain/caller-input.js';
+import { addKeys, wantsToStop } from '../domain/key-entry.js';
 import type { Caller, Confirmed } from './caller.js';
 
 /**
@@ -41,14 +42,15 @@ export class PhoneCheckService {
     const { step } = caller;
     if (step.name !== 'number') return;
     if (input.kind === 'speech') return caller.say('numberOnKeypad');
-    if (input.keys === '0' && !step.typed) {
+    const typed = addKeys(step.typed, input.keys);
+    if (wantsToStop(typed)) {
       caller.step = { name: 'talk' };
       return caller.say(step.registered ? 'urgentNotChecked' : 'codeStopped');
     }
-    const typed = `${step.typed}${input.keys.replace(/\D/g, '')}`;
     if (typed.length < MOBILE_LENGTH) {
       caller.step = { ...step, typed };
-      return caller.say('codeMore');
+      if (!typed) return caller.say('numberOnKeypad');
+      return this.askMore(caller, MOBILE_LENGTH - typed.length);
     }
     const phone = indianMobile(typed);
     if (phone && step.registered) {
@@ -100,16 +102,17 @@ export class PhoneCheckService {
       caller.say('codeOnKeypad');
       return false;
     }
-    if (input.keys === '0' && !step.typed) {
+    // People look at the SMS between digits, so an entry can arrive in parts.
+    const typed = addKeys(step.typed, input.keys);
+    if (wantsToStop(typed)) {
       caller.step = { name: 'talk' };
       caller.say(step.registered ? 'urgentNotChecked' : 'codeStopped');
       return false;
     }
-    // People look at the SMS between digits, so an entry can arrive in parts.
-    const typed = `${step.typed}${input.keys.replace(/\D/g, '')}`;
     if (typed.length < OTP_LENGTH) {
       caller.step = { ...step, typed };
-      caller.say('codeMore');
+      if (typed) this.askMore(caller, OTP_LENGTH - typed.length);
+      else caller.say('codeOnKeypad');
       return false;
     }
     try {
@@ -143,6 +146,11 @@ export class PhoneCheckService {
     caller.step = { name: 'talk' };
     caller.say('verified');
     return true;
+  }
+
+  /** Says how many digits are missing, never which ones we have. */
+  private askMore(caller: Caller, left: number) {
+    caller.say('codeMore', { left: String(left) });
   }
 
   private countFailure(
