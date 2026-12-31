@@ -1,15 +1,23 @@
 import type { DepartmentTask } from "@hackfusion/shared";
+import type { ListPlace } from "@/components/case-row-link";
+import { DataTable } from "@/components/data-table";
+import { getText } from "@/lib/i18n/server";
 import type { Viewer } from "../task-access";
-import { TaskCard } from "./task-card";
+import { TaskActions } from "./task-actions";
+import { TaskRow } from "./task-row";
 
-export function TaskGrid({ tasks, viewer }: { tasks: DepartmentTask[]; viewer: Viewer }) {
+export async function TaskGrid({ tasks, viewer, list }: { tasks: DepartmentTask[]; viewer: Viewer; list?: ListPlace }) {
+  const { text } = await getText();
   return (
-    <ul className="stagger-in grid grid-cols-1 gap-4 @2xl:grid-cols-2">
+    <DataTable label={text.staff.today.tasks} columns={[
+      { label: text.staff.today.tasks, className: "w-1/2" },
+      { label: text.cases.statusHeading },
+    ]}>
       {tasks.map((task) => (
-        <li key={task.id}>
-          <TaskCard task={task} viewer={viewer} />
-        </li>
+        <TaskRow key={task.id} task={task} list={list} showOwner>
+          <TaskActions task={task} viewer={viewer} />
+        </TaskRow>
       ))}
-    </ul>
+    </DataTable>
   );
 }

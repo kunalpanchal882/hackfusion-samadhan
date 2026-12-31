@@ -6,6 +6,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { fileTypeFromBuffer } from 'file-type';
@@ -15,15 +16,18 @@ import {
   ALLOWED_UPLOADS,
   MAX_FILES_PER_CASE,
 } from '../../../constants/cases.js';
-import type { Attachment } from '../../../generated/prisma/client.js';
+import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
 import { ImageInspector } from '../../../integrations/images/image-inspector.js';
 import { FileStorage } from '../../../integrations/storage/file-storage.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import { isFinished } from '../../case-core/case-status.js';
-import { queueEvidenceCheck } from '../../case-core/case-events.js';
+import { notify, queueEvidenceCheck } from '../../case-core/case-events.js';
+import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { wordsScope } from '../../case-core/case-access.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { isStaff, type Viewer, visibleCases } from '../decorators/viewer.js';
+import { toAttachment, uploader } from '../mappers/attachment.mapper.js';
+import { CaseChangesService } from './case-changes.service.js';
 
 export interface UploadedFile {
   buffer: Buffer;
@@ -32,11 +36,14 @@ export interface UploadedFile {
 
 @Injectable()
 export class AttachmentsService {
+  private readonly logger = new Logger(AttachmentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: FileStorage,
     private readonly images: ImageInspector,
     private readonly clock: ClockService,
+    private readonly changes: CaseChangesService,
   ) {}
 
   async add(
@@ -75,16 +82,19 @@ export class AttachmentsService {
           (other) => other.sha256 === sha256 && other.purpose === purpose,
         );
         if (copy) {
-          return tx.attachment.findUniqueOrThrow({ where: { id: copy.id } });
+          return tx.attachment.findUniqueOrThrow({
+            where: { id: copy.id },
+            include: uploader,
+          });
         }
-        if (isFinished(item.status)) {
-          throw new ConflictException('This case is not open');
-        }
+        assertTakesFiles(item.status, purpose);
         if (item.attachments.length >= MAX_FILES_PER_CASE) {
           throw new ConflictException('This case has too many files');
         }
         if (taskId) assertOwnTask(viewer, item.tasks, taskId);
+        const now = this.clock.now();
         const created = await tx.attachment.create({
+          include: uploader,
           data: {
             ...facts,
             grievanceId,
@@ -99,16 +109,43 @@ export class AttachmentsService {
             mimeType,
             sizeBytes: file.buffer.length,
             sha256,
-            createdAt: this.clock.now(),
+            createdAt: now,
           },
         });
         if (isRepairPhoto(purpose)) await queueEvidenceCheck(tx, grievanceId);
+        else await tellOtherSide(tx, viewer, item, now);
         return created;
       });
       saved = attachment.storageKey === storageKey;
       return toAttachment(attachment);
     } finally {
       if (!saved) await this.storage.remove(storageKey);
+    }
+  }
+
+  /** Only before sending. Afterwards a file is part of the record that staff work from. */
+  async remove(viewer: Viewer, id: string): Promise<void> {
+    const file = await this.prisma.attachment.findFirst({
+      where: { id, grievance: visibleCases(viewer) },
+      select: { grievanceId: true, storageKey: true },
+    });
+    if (!file) throw new NotFoundException('File not found');
+    await this.changes.asOwner(
+      viewer,
+      file.grievanceId,
+      async (tx, _rules, item) => {
+        if (item.status !== 'DRAFT') {
+          throw new ConflictException('This complaint was already submitted');
+        }
+        // A second click finds nothing left to delete.
+        await tx.attachment.deleteMany({ where: { id } });
+      },
+    );
+    try {
+      await this.storage.remove(file.storageKey);
+    } catch {
+      // Nobody can open it any more, so the citizen need not try again.
+      this.logger.warn(`The content of removed file ${id} is still stored`);
     }
   }
 
@@ -136,18 +173,40 @@ export class AttachmentsService {
   }
 }
 
-const toAttachment = (file: Attachment): CaseAttachment => ({
-  id: file.id,
-  purpose: file.purpose,
-  taskId: file.taskId,
-  mimeType: file.mimeType,
-  sizeBytes: Number(file.sizeBytes),
-  createdAt: file.createdAt.toISOString(),
-});
-
 type Purpose = CaseAttachment['purpose'];
 const isRepairPhoto = (purpose: Purpose) =>
   purpose === 'BEFORE_RESOLUTION' || purpose === 'AFTER_RESOLUTION';
+
+/**
+ * After a fix is reported, both sides may still add photos until the citizen answers. The repair
+ * photos themselves stay as they were checked. A closed case takes nothing more.
+ */
+function assertTakesFiles(status: Grievance['status'], purpose: Purpose) {
+  const extraProof = status === 'RESOLVED' && purpose === 'EVIDENCE';
+  if (isFinished(status) && !extraProof) {
+    throw new ConflictException('This case is not open');
+  }
+}
+
+/** At most one update a day for each case, however many photos arrive. */
+async function tellOtherSide(
+  tx: Prisma.TransactionClient,
+  viewer: Viewer,
+  item: Grievance,
+  now: Date,
+) {
+  const key = `files:${item.id}:${now.toISOString().slice(0, 10)}`;
+  if (isStaff(viewer)) {
+    await notifyCitizen(tx, item.id, 'case.progress', key);
+    // While a fix waits for an answer, that answer tells the department.
+  } else if (item.assigneeId && item.status !== 'RESOLVED') {
+    await notify(tx, [item.assigneeId], {
+      topic: 'details.received',
+      key,
+      grievanceId: item.id,
+    });
+  }
+}
 
 /** Citizens add complaint files. Staff add evidence and repair photos. Admins only look. */
 function assertPurpose(viewer: Viewer, purpose: Purpose, taskId?: string) {

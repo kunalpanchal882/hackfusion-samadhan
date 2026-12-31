@@ -17,9 +17,11 @@ import { VolumeBar } from "./volume-bar";
 
 /** Ranked by volume. The bar shows the size at a glance, and the columns give exact values. */
 export async function PerformanceTable({
+  compact = false,
   title,
   rows,
 }: {
+  compact?: boolean;
   title: string;
   rows: ({ name: string } & Performance)[];
 }) {
@@ -38,14 +40,17 @@ export async function PerformanceTable({
   if (ranked.length === 0) return null;
   return (
     <section className="grid grid-cols-1 gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-medium">{title}</h2>
-        <p className="text-sm text-muted-foreground">{reports.legend}</p>
-      </div>
-      <Table className="text-base">
+      {!compact && (
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-medium">{title}</h2>
+          <p className="text-sm text-muted-foreground">{reports.legend}</p>
+        </div>
+      )}
+      <Table className={compact ? "text-sm" : "text-base"}>
+        <caption className="sr-only">{title}</caption>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-0">{reports.name}</TableHead>
+            <TableHead className="pl-0">{compact ? title : reports.name}</TableHead>
             <TableHead className="text-right max-sm:hidden">{reports.submitted}</TableHead>
             <TableHead className="text-right max-sm:hidden">{reports.overdue}</TableHead>
             <TableHead className="text-right max-sm:hidden">{reports.finished}</TableHead>
@@ -55,9 +60,9 @@ export async function PerformanceTable({
         <TableBody>
           {ranked.map((row) => (
             <TableRow key={row.name} className="tabular-nums">
-              <TableCell className="py-3 pl-0 sm:w-1/2 sm:min-w-52 whitespace-normal">
+              <TableCell className={cn("py-3 pl-0 whitespace-normal wrap-anywhere", compact ? "sm:w-2/5" : "sm:w-1/2 sm:min-w-52")}>
                 <span className="font-medium">{policyText(row.name, language)}</span>
-                <VolumeBar value={row.submitted} overdue={row.overdue} most={most} />
+                {!compact && <VolumeBar value={row.submitted} overdue={row.overdue} most={most} />}
                 <RowNumbers
                   numbers={[
                     [reports.submitted, row.submitted],
@@ -67,7 +72,12 @@ export async function PerformanceTable({
                   ]}
                 />
               </TableCell>
-              <TableCell className="text-right max-sm:hidden">{row.submitted}</TableCell>
+              <TableCell className="text-right max-sm:hidden">
+                <span className="inline-flex items-center gap-3">
+                  {compact && <ReceivedBar value={row.submitted} most={most} />}
+                  {row.submitted}
+                </span>
+              </TableCell>
               <TableCell
                 className={cn("text-right max-sm:hidden", row.overdue > 0 && "font-semibold text-destructive")}
               >
@@ -80,5 +90,17 @@ export async function PerformanceTable({
         </TableBody>
       </Table>
     </section>
+  );
+}
+
+function ReceivedBar({ value, most }: { value: number; most: number }) {
+  if (!most) return null;
+  return (
+    <span aria-hidden="true" className="hidden h-1.5 w-16 rounded-full bg-muted xl:block">
+      <span
+        className="block h-full rounded-full bg-primary/80"
+        style={{ width: (value / most) * 100 + "%" }}
+      />
+    </span>
   );
 }

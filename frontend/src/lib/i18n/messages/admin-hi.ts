@@ -1,6 +1,9 @@
 import type { AdminText } from "./admin-en";
 
 export const adminHi: AdminText = {
+  adminGuide: "यहाँ हेल्पलाइन और संदेश की समस्याएँ देखें। कर्मचारियों की पहुँच के लिए लोग चुनें।",
+  details: "तकनीकी जानकारी",
+  serviceTitle: "सेवाओं की स्थिति",
   attention: "आपके ध्यान की ज़रूरत",
   allGood: "सब ठीक चल रहा है",
   allGoodText: "सभी सेवाएँ जुड़ी हैं और कोई संदेश विफल नहीं हुआ।",

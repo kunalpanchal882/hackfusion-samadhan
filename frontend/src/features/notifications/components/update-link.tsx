@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useText } from "@/lib/i18n/text-provider";
@@ -30,23 +31,17 @@ export function UpdateLink({
         // The next live event corrects the count if this one fails.
         for (const id of unreadIds) void markRead(id).catch(() => null);
       }}
-      className="-mx-3 flex gap-3 rounded-xl px-3 py-3 transition-colors duration-200 hover:bg-muted"
+      className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors duration-200 hover:bg-muted"
     >
-      <span
-        className={cn(
-          "mt-2 size-2 shrink-0 rounded-full",
-          unread ? "bg-primary" : "bg-transparent",
-        )}
-        aria-hidden="true"
-      />
       <span className="min-w-0">
-        <span className={cn("block", unread && "font-semibold")}>
-          {title}
-          {unread && <span className="sr-only"> ({text.updates.unread})</span>}
+        <span className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold", unread && "text-link")}>
+          <span className="wrap-anywhere">{title}</span>
+          {unread && <span className="rounded-full bg-brand-tint px-2 py-0.5 text-xs">{text.updates.unread}</span>}
         </span>
-        <span className="mt-1 block text-sm break-words">{body}</span>
-        <span className="mt-1 block text-sm text-muted-foreground">{date}</span>
+        <span className="mt-1 block text-sm wrap-anywhere">{body}</span>
+        <span className="mt-1 block text-xs text-muted-foreground">{date}</span>
       </span>
+      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </Link>
   );
 }

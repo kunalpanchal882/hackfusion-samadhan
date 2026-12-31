@@ -18,6 +18,7 @@ export async function RunList({ items }: { items: AgentRunItem[] }) {
     const seconds = durationMs === null ? null : Math.round(durationMs / 1000);
     return (
       <ActivityRow
+      date={formatDate(createdAt, language, true)}
         key={id}
         title={`${readCode(trigger)} · ${statuses[status] ?? status}`}
         details={[
@@ -25,8 +26,7 @@ export async function RunList({ items }: { items: AgentRunItem[] }) {
           seconds !== null &&
             new Intl.NumberFormat(locale, { style: "unit", unit: "second" }).format(seconds),
           tokens > 0 && fill(admin.tokens, { count: tokens.toLocaleString(locale) }),
-          formatDate(createdAt, language, true),
-          error,
+            error,
         ]}
       />
     );

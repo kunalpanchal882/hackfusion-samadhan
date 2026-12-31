@@ -2,6 +2,11 @@ import type { CurrentConversation } from "@hackfusion/shared";
 import type { Route } from "next";
 import { uuid } from "@/lib/uuid";
 
+/** Reopen the same draft in the review pane, including after a guest signs in. */
+export function reviewAddress(chat: string): Route {
+  return `/report?chat=${encodeURIComponent(chat)}&review=1`;
+}
+
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 /**

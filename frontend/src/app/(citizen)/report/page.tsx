@@ -1,3 +1,4 @@
+import { MessageSquareTextIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Report a problem" };
 
 export default function ReportPage(props: PageProps<"/report">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton split report />}>
       <Workspace {...props} />
     </Suspense>
   );
@@ -38,7 +39,7 @@ async function Workspace({ searchParams }: PageProps<"/report">) {
     if (conversation && draft) {
       const { id, description } = draft;
       return (
-        <PageFrame title={text.report.title} narrow>
+        <PageFrame Icon={MessageSquareTextIcon} title={text.report.title} narrow>
           <UnsentDraft draft={{ id, description }} chat={conversation.id} newChat={chat} />
         </PageFrame>
       );
@@ -48,15 +49,17 @@ async function Workspace({ searchParams }: PageProps<"/report">) {
   const topics: Record<string, { starter: string } | undefined> = text.topics;
   const starter = (topic && topics[topic]?.starter) || "";
   return (
-      <ReportWorkspace
-        // Another chat starts clean. Next.js would otherwise keep the last one on screen.
-        key={chat}
-        chat={chat}
-        current={current}
-        lists={lists}
-        signedIn={user !== null}
-        whatsapp={channels.some((c) => c.channel === "WHATSAPP" && c.available)}
-        starter={starter}
-      />
+    <ReportWorkspace
+      // Another chat starts clean. Next.js would otherwise keep the last one on screen.
+      key={chat}
+      chat={chat}
+      review={query.review === "1" && Boolean(current.draft)}
+      manual={query.form === "1" && !current.draft && !current.conversation}
+      current={current}
+      lists={lists}
+      signedIn={user !== null}
+      whatsapp={channels.some((c) => c.channel === "WHATSAPP" && c.available)}
+      starter={starter}
+    />
   );
 }

@@ -9,13 +9,10 @@ export interface Pill {
   count?: number;
 }
 
-/** A row of rounded filters. It scrolls sideways on a phone. */
+/** A row of rounded filters. Wraps before labels can be clipped. */
 export function FilterPills({ label, pills }: { label: string; pills: Pill[] }) {
   return (
-    <nav
-      aria-label={label}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
-    >
+    <nav aria-label={label} className="flex min-w-0 flex-wrap gap-1.5">
       {pills.map(({ href, label: name, active, count }) => (
         <Link
           key={name}
@@ -23,9 +20,9 @@ export function FilterPills({ label, pills }: { label: string; pills: Pill[] }) 
           scroll={false}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors duration-200",
+            "flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-colors duration-200",
             active
-              ? "border-primary bg-primary text-primary-foreground"
+              ? "border-primary bg-brand-tint font-semibold text-foreground"
               : "bg-card hover:border-primary",
           )}
         >

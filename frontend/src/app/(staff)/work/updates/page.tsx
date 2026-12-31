@@ -1,3 +1,4 @@
+import { BellIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
@@ -21,9 +22,10 @@ async function Updates({ searchParams }: PageProps<"/work/updates">) {
   const { role } = await requireStaff("/work/updates", STAFF_ROLES);
   const [{ cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame title={text.updates.title}>
+    <PageFrame Icon={BellIcon} title={text.updates.title}>
       <UpdateList
         path="/work/updates"
+        audience={role === "ADMIN" ? "admin" : "staff"}
         // What an admin is told about needs an action in the system screens, not on the case.
         casePath={role === "ADMIN" ? null : "/work/cases"}
         fallback={homePath[role]}

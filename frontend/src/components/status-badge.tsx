@@ -26,11 +26,11 @@ export const STATUS_ICONS: Record<CaseStatus, typeof CheckIcon> = {
   CANCELLED: XIcon,
 };
 
-/** Only the icon carries colour, and only when the status asks for attention or is good news. */
+/** Reserve green for confirmed closure. A proposed fix still needs an answer. */
 const TINT: Partial<Record<CaseStatus, string>> = {
-  RESOLVED: "text-brand",
-  REOPENED: "text-brand",
-  CLOSED: "text-success",
+  RESOLVED: "bg-brand-tint text-link",
+  REOPENED: "bg-warning-tint text-warning",
+  CLOSED: "bg-success-tint text-success",
 };
 
 export function StatusBadge({
@@ -44,13 +44,12 @@ export function StatusBadge({
   const { text } = useText();
   const Icon = STATUS_ICONS[status];
   return (
-    <span
-      className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold"
-    >
-      <Icon className={cn("size-3.5", TINT[status])} aria-hidden="true" />
-      {forStaff && status === "RESOLVED"
-        ? text.staff.case.toConfirm
-        : text.status[status]}
+    <span className={cn(
+      "inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
+      TINT[status] ?? "bg-secondary",
+    )}>
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {forStaff && status === "RESOLVED" ? text.staff.case.toConfirm : text.status[status]}
     </span>
   );
 }

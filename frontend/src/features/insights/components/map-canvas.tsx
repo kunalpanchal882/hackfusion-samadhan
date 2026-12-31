@@ -22,7 +22,8 @@ export default function MapCanvas({
   chosen: string | null;
   onChoose: (taluka: string | null) => void;
 }) {
-  const labels = useText().text.staff.map;
+  const { text } = useText();
+  const labels = text.staff.map;
   const { container, map, zoom, isClose, problem, showDistrict } = useDistrictMap({
     talukas,
     chosen,
@@ -43,6 +44,11 @@ export default function MapCanvas({
   return (
     <div className="relative size-full overflow-hidden rounded-2xl">
       <div ref={container} className="size-full" />
+      {!map && !problem && (
+        <p role="status" className="pointer-events-none absolute inset-0 grid place-items-center bg-muted">
+          {text.app.loading}
+        </p>
+      )}
       {map && <MapControls map={map} onReset={reset} />}
       {map &&
         talukas

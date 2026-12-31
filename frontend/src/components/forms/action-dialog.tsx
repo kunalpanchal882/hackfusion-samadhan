@@ -56,7 +56,9 @@ function ActionForm({ submitLabel, onSubmit, onDone, children }: ActionFormProps
 /** A button that asks for the details of one action, sends it and reloads the page data. */
 export function ActionDialog({
   label,
+  icon,
   title = label,
+  triggerLabel,
   description,
   button,
   submitLabel = label,
@@ -64,7 +66,9 @@ export function ActionDialog({
   children,
 }: Omit<ActionFormProps, "onDone" | "submitLabel"> & {
   label: string;
+  icon?: ReactNode;
   title?: string;
+  triggerLabel?: string;
   description?: string;
   button?: VariantProps<typeof buttonVariants> & { className?: string };
   submitLabel?: string;
@@ -72,7 +76,10 @@ export function ActionDialog({
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button {...button} />}>{label}</DialogTrigger>
+      <DialogTrigger aria-label={triggerLabel} render={<Button {...button} />}>
+        {icon}
+        {label}
+      </DialogTrigger>
       <DialogContent>
         <DialogHeader className="pr-10">
           <DialogTitle className="text-2xl font-semibold">{title}</DialogTitle>

@@ -59,7 +59,7 @@ export const listFailedMessages = (cursor?: string) =>
   page<DeliveryItem>("/admin/deliveries", { status: "FAILED", cursor });
 
 export const getIntegrations = () => read<IntegrationStatus[]>("/admin/integrations");
-export const getWhatsApp = () => read<WhatsAppLink>("/admin/whatsapp");
+export const getWhatsApp = cache(() => read<WhatsAppLink>("/admin/whatsapp"));
 export const getClock = () => read<ClockState>("/admin/clock");
 export const getPolicyLog = () => read<PolicyLog>("/admin/policies");
 export const getCategorySettings = () => read<CategorySettings[]>("/admin/categories");

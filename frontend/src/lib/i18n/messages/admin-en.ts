@@ -1,5 +1,8 @@
 /** Text of the admin screens. */
 export const adminEn = {
+  adminGuide: "Check the helpline and delivery issues here. Use People to manage staff access.",
+  details: "Technical details",
+  serviceTitle: "Service status",
   attention: "Needs your attention",
   allGood: "Everything works",
   allGoodText: "All services are connected and no message failed.",

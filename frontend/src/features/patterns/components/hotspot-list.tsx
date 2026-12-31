@@ -1,10 +1,11 @@
 import type { Hotspot } from "@hackfusion/shared";
 import { MapPinIcon } from "lucide-react";
+import { DataTable } from "@/components/data-table";
+import { FilterSelect } from "@/components/forms/filter-select";
 import { EmptyPanel } from "@/components/empty-panel";
-import { FilterPills } from "@/components/filter-pills";
 import { getText } from "@/lib/i18n/server";
 import { HOTSPOT_STATUSES, type HotspotStatus, listHotspots } from "../queries";
-import { HotspotCard } from "./hotspot-card";
+import { HotspotRow } from "./hotspot-row";
 import { ScanHotspots } from "./scan-hotspots";
 
 export async function HotspotList({
@@ -22,27 +23,35 @@ export async function HotspotList({
     <section className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-medium">{patterns.hotspots}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <MapPinIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+            {patterns.hotspots} ({hotspots.length})
+          </h2>
           <p className="mt-1 text-muted-foreground">{patterns.hotspotsText}</p>
         </div>
-        {canScan && <ScanHotspots />}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-44">
+            <FilterSelect
+              compact label={text.cases.statusHeading} name="status"
+              empty={patterns.statuses.PROPOSED}
+              value={status === "PROPOSED" ? "" : status}
+              options={HOTSPOT_STATUSES.filter((value) => value !== "PROPOSED").map((value) => ({
+                value, label: patterns.statuses[value],
+              }))}
+            />
+          </div>
+          {canScan && <ScanHotspots />}
+        </div>
       </div>
-      <FilterPills
-        label={patterns.hotspots}
-        pills={HOTSPOT_STATUSES.map((value) => ({
-          href: { pathname: "/work/patterns", query: { status: value } },
-          label: patterns.statuses[value],
-          active: value === status,
-        }))}
-      />
       {hotspots.length > 0 ? (
-        <ul className="stagger-in grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <DataTable label={patterns.hotspots} columns={[
+          { label: text.staff.map.place, className: "w-[45%] md:w-1/3" },
+          { label: patterns.inspection },
+        ]}>
           {hotspots.map((hotspot: Hotspot) => (
-            <li key={hotspot.id}>
-              <HotspotCard hotspot={hotspot} canDecide={canDecide} />
-            </li>
+            <HotspotRow key={hotspot.id} hotspot={hotspot} canDecide={canDecide} />
           ))}
-        </ul>
+        </DataTable>
       ) : (
         <EmptyPanel Icon={MapPinIcon} title={patterns.noneHotspots} />
       )}

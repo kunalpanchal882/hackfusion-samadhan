@@ -9,11 +9,11 @@ export async function FailedMessageList({ items }: { items: DeliveryItem[] }) {
   const { text, language } = await getText();
   return items.map(({ id, channel, topic, retryCount, lastError, createdAt }) => (
     <ActivityRow
+      date={formatDate(createdAt, language, true)}
       key={id}
       title={`${text.profile.channel[channel]} · ${readCode(topic)}`}
       details={[
         fill(text.staff.admin.attempts, { count: String(retryCount) }),
-        formatDate(createdAt, language, true),
         lastError,
       ]}
     >

@@ -1,33 +1,18 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-import { SelectField } from "@/components/forms/select-field";
+import { FilterSelect } from "@/components/forms/filter-select";
 import { policyText } from "@/lib/i18n/policy-text";
-import { useText } from "@/lib/i18n/text-provider";
-import type { CaseFilter } from "../queries";
+import { getText } from "@/lib/i18n/server";
 
-export function TalukaFilter({
-  talukas,
-  taluka = "",
-  filter,
-}: {
-  talukas: string[];
-  taluka?: string;
-  filter: CaseFilter;
-}) {
-  const { text, language } = useText();
-  const router = useRouter();
+export async function TalukaFilter({ talukas, taluka }: { talukas: string[]; taluka?: string }) {
+  const { text, language } = await getText();
   return (
-    <SelectField
+    <FilterSelect
+      compact
       label={text.staff.case.taluka}
+      name="taluka"
+      reset={["case"]}
       empty={text.staff.case.anyTaluka}
       value={taluka}
       options={talukas.map((value) => ({ value, label: policyText(value, language) }))}
-      onValueChange={(value) => {
-        const query = new URLSearchParams({ filter });
-        if (value) query.set("taluka", value);
-        router.push(`/work/cases?${query}`);
-      }}
     />
   );
 }

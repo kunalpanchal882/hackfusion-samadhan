@@ -4,6 +4,7 @@ import { MailCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { FormError } from "@/components/forms/form-error";
 import { LinkButton } from "@/components/link-button";
+import { ChannelIcon } from "@/components/channel-icon";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -48,7 +49,10 @@ export function ForgotPasswordForm() {
         <p className="mt-2 text-muted-foreground">{text.staff.signIn.forgotText}</p>
       </div>
       <Field>
-        <FieldLabel htmlFor="email">{text.staff.signIn.email}</FieldLabel>
+        <FieldLabel htmlFor="email">
+          <ChannelIcon channel="EMAIL" className="size-4" />
+          {text.staff.signIn.email}
+        </FieldLabel>
         <Input id="email" name="email" type="email" autoComplete="username" required />
       </Field>
       <FormError error={error} />

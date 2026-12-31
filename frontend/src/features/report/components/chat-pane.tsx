@@ -72,17 +72,17 @@ export function ChatPane({
   return (
     <>
       <Conversation className="min-h-0" aria-label={text.report.chatTab}>
-        <ConversationContent className="gap-6 md:p-6">
+        <ConversationContent className="mx-auto w-full max-w-3xl gap-6 md:p-6 md:pt-8">
           <Messages messages={messages} />
           {busy && (
-            <Shimmer className="text-sm">
+            <Shimmer className="text-sm text-muted-foreground">
               {activity ? text.report.activity[activity] : text.report.replying}
             </Shimmer>
           )}
           {upload.pending && (
-            <Shimmer className="text-sm">{text.report.addingFiles}</Shimmer>
+            <Shimmer className="text-sm text-muted-foreground">{text.report.addingFiles}</Shimmer>
           )}
-          <AttachedFiles files={draft?.attachments ?? []} />
+          <AttachedFiles draft={draft} onChange={onDraft} />
           <UploadProblem upload={upload} />
           <VoiceProblem voice={voice} />
           {error && (

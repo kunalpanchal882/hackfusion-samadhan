@@ -3,6 +3,8 @@
 import { phoneSchema } from "@hackfusion/shared";
 import { useState } from "react";
 import { FormError } from "@/components/forms/form-error";
+import { SignInArt } from "./sign-in-art";
+import { ChannelIcon } from "@/components/channel-icon";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -38,11 +40,15 @@ export function PhoneStep({
       }}
     >
       <div>
+        <SignInArt />
         <h1 className="text-3xl font-medium">{text.signIn.title}</h1>
         <p className="mt-2 text-muted-foreground">{text.signIn.intro}</p>
       </div>
       <Field data-invalid={invalid}>
-        <FieldLabel htmlFor="phone">{text.signIn.phone}</FieldLabel>
+        <FieldLabel htmlFor="phone">
+          <ChannelIcon channel="PHONE_CALL" className="size-4" />
+          {text.signIn.phone}
+        </FieldLabel>
         <Input
           id="phone"
           name="phone"

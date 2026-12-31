@@ -47,40 +47,42 @@ export function DraftForm({
 
   return (
     <form
-      className="grid gap-6"
+      className="flex min-h-0 flex-1 flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         run(() => onSave(readFields(form, questions)));
       }}
     >
-      <DescriptionField value={draft?.description ?? ""} />
-      <CategoryAndPlace draft={draft} lists={lists} onChange={refreshQuestions} />
-      <Field>
-        <FieldLabel htmlFor="people">
-          {text.draft.people} ({text.common.optional})
-        </FieldLabel>
-        <Input
-          id="people"
-          name="people"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={10_000_000}
-          defaultValue={draft?.affectedPopulation ?? ""}
-        />
-      </Field>
-      {questions.length > 0 && (
-        <div className="grid gap-6 border-t pt-6">
-          <h3 className="font-semibold">{text.draft.questions}</h3>
-          <QuestionFields questions={questions} answers={draft?.answers} />
-        </div>
-      )}
+      <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-5 overflow-y-auto p-1">
+        <DescriptionField value={draft?.description ?? ""} />
+        <CategoryAndPlace draft={draft} lists={lists} onChange={refreshQuestions} />
+        <Field>
+          <FieldLabel htmlFor="people">
+            {text.draft.people} ({text.common.optional})
+          </FieldLabel>
+          <Input
+            id="people"
+            name="people"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={10_000_000}
+            defaultValue={draft?.affectedPopulation ?? ""}
+          />
+        </Field>
+        {questions.length > 0 && (
+          <div className="grid gap-6 border-t pt-6">
+            <h3 className="font-semibold">{text.draft.questions}</h3>
+            <QuestionFields questions={questions} answers={draft?.answers} />
+          </div>
+        )}
+      </div>
       <FormError error={error} />
-      <div className="flex gap-3">
+      <div className="flex shrink-0 flex-wrap gap-2 rounded-2xl bg-card p-2 shadow-soft [&>button]:px-3">
         <Button type="submit" disabled={pending}>
           {pending && <Spinner />}
-          {text.common.save}
+          {text.draft.saveReview}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
           {text.common.cancel}

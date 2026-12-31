@@ -8,9 +8,11 @@ import { useText } from "@/lib/i18n/text-provider";
 export function Brand({ home }: { home: Route }) {
   const { text } = useText();
   return (
-    <Link href={home} className="flex min-h-11 items-center gap-2.5 rounded-lg">
+    <Link href={home} aria-label={text.app.name} className="flex min-h-11 items-center gap-2.5 rounded-lg">
       <BrandMark className="size-9" />
-      <span className="text-2xl tracking-tight md:text-3xl">{text.app.name}</span>
+      <span className="hidden text-xl tracking-tight min-[22rem]:max-md:inline lg:inline xl:text-3xl">
+        {text.app.name}
+      </span>
     </Link>
   );
 }

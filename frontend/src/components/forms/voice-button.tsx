@@ -26,15 +26,13 @@ export function VoiceButton({
       type="button"
       variant="ghost"
       size="compact"
-      className="px-2.5"
+      className="min-w-11 gap-1 px-1 text-xs @xs:px-2 @xs:text-sm"
       lang={LANGUAGES[language].locale}
       label={text.common.speak}
       stopLabel={text.common.stopSpeaking}
       onClickCapture={() => onProblem(null)}
       onTranscriptionChange={(spoken) => onText(spoken.trim())}
-      onProblem={(code) =>
-        onProblem((code in problems ? problems[code] : text.voice.noDictation) ?? null)
-      }
+      onProblem={(code) => onProblem((code in problems ? problems[code] : text.voice.noDictation) ?? null)}
     />
   );
 }

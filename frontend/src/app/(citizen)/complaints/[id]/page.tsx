@@ -14,6 +14,7 @@ import { Timeline } from "@/features/cases/components/timeline";
 import { getCase, getQuestions } from "@/features/cases/queries";
 import { ChannelSettings } from "@/features/notifications/components/channel-settings";
 import { listChannels } from "@/features/notifications/queries";
+import { reviewAddress } from "@/features/report/report-address";
 import { getConversation } from "@/features/report/queries";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -42,33 +43,43 @@ async function Complaint({ params, searchParams }: PageProps<"/complaints/[id]">
   if (item.status === "DRAFT") {
     const { conversation } = await getConversation({ caseId: id });
     if (!conversation) notFound();
-    redirect(`/report?chat=${conversation.id}`);
+    redirect(reviewAddress(conversation.id));
   }
   const { resolution } = item;
+  const justSent = sent === "1" && !resolution?.response && item.status !== "CLOSED" && item.status !== "CANCELLED";
   return (
     <PageFrame
+      detail
       title={
         item.category ? policyText(item.category.subcategory, language) : text.cases.untitled
       }
       note={item.reference && `${text.cases.reference} ${item.reference}`}
       aside={<Timeline id={id} />}
-      below={<CaseFacts item={item} questions={await getQuestions(item)} />}
-      className="grid gap-8"
+      className="grid min-w-0 gap-4"
     >
-      <CaseHeader item={item} justSent={sent === "1"} />
-      {sent === "1" && (
+      <CaseHeader item={item} justSent={justSent} />
+      {item.status === "RESOLVED" && resolution && !resolution.response && (
+        <ResolutionResponse
+          id={id}
+          resolution={{ id: resolution.id, description: resolution.description }}
+          evidence={item.attachments.filter(({ fromStaff }) => fromStaff)}
+        />
+      )}
+      {item.openQuestions.length > 0 && <OpenQuestions id={id} questions={item.openQuestions} />}
+      <CaseFacts
+        item={item}
+        questions={await getQuestions(item)}
+        canAddFiles={!["RESOLVED", "CLOSED", "CANCELLED"].includes(item.status)}
+      />
+      <CaseDepartments departments={item.departments} />
+      {justSent && (
         <ChannelSettings
           saved={await listChannels()}
           title={text.cases.offerTitle}
           hint={text.cases.offerText}
         />
       )}
-      {item.status === "RESOLVED" && resolution && !resolution.response && (
-        <ResolutionResponse id={id} resolution={resolution} />
-      )}
-      {item.openQuestions.length > 0 && <OpenQuestions id={id} questions={item.openQuestions} />}
-      <CaseDepartments departments={item.departments} />
-      {sent !== "1" && (
+      {!justSent && (
         <TextLink href="/profile">{text.cases.changeChannels}</TextLink>
       )}
     </PageFrame>

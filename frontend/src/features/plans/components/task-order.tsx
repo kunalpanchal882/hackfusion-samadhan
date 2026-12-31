@@ -17,18 +17,18 @@ export interface OrderedTask {
 /** How urgent one task is, and when it starts. */
 export function TaskOrder({ task, tasks }: { task: OrderedTask; tasks: OrderedTask[] }) {
   const { text, language } = useText();
-  const { plan, case: words } = text.staff;
+  const { plan, today, case: words } = text.staff;
   const titleOf = (id: string) => tasks.find((other) => other.id === id)?.title ?? "";
   const after = (ids: string[]) => ({
     value: ids.join(","),
     label: fill(plan.after, { tasks: joinNames(ids.map(titleOf), language) }),
   });
   return (
-    <fieldset>
-      <legend className="mb-2 font-semibold">{task.title}</legend>
+    <fieldset className="rounded-xl border bg-muted/40 px-3 pb-3">
+      <legend className="max-w-full px-2 font-semibold wrap-anywhere">{task.title}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField
-          label={words.priority}
+          label={today.taskPriority}
           name={`priority-${task.id}`}
           defaultValue={task.priority}
           required
@@ -37,7 +37,9 @@ export function TaskOrder({ task, tasks }: { task: OrderedTask; tasks: OrderedTa
             label: words.priorities[value],
           }))}
         />
-        {!task.started && (
+        {task.started ? (
+          <p className="self-center text-sm text-muted-foreground">{plan.startedOrder}</p>
+        ) : (
           <SelectField
             label={plan.starts}
             name={`after-${task.id}`}

@@ -1,13 +1,14 @@
 import type { DepartmentTask } from "@hackfusion/shared";
-import { CoffeeIcon } from "lucide-react";
+import { ClipboardListIcon, CoffeeIcon } from "lucide-react";
 import type { ListPlace } from "@/components/case-row-link";
-import { DueGroups } from "@/components/due-groups";
+import { DataTable } from "@/components/data-table";
 import { EmptyPanel } from "@/components/empty-panel";
-import { FilterPills } from "@/components/filter-pills";
+import { FilterSelect } from "@/components/forms/filter-select";
+import { TextLink } from "@/components/text-link";
 import { getText } from "@/lib/i18n/server";
 import { getWorkload } from "../queries";
 import { isDecider, type Viewer } from "../task-access";
-import { byUrgency, countByFilter, isVeryUrgent, TASK_FILTERS, type TaskFilter } from "../task-filter";
+import { byUrgency, countByFilter, TASK_FILTERS, type TaskFilter } from "../task-filter";
 import { AssignTask } from "./assign-task";
 import { TaskRow } from "./task-row";
 
@@ -22,58 +23,64 @@ export async function MyTasks({
   filter: TaskFilter;
   openCase?: string;
 }) {
-  const [{ text }, officers] = await Promise.all([
-    getText(),
-    isDecider(viewer) ? getWorkload() : [],
-  ]);
+  const [{ text }, officers] = await Promise.all([getText(), isDecider(viewer) ? getWorkload() : []]);
   const { today } = text.staff;
-  const shown = byUrgency(tasks, filter);
+  const shown = byUrgency(tasks, filter, true);
   const counts = countByFilter(tasks);
-  const list: ListPlace = { path: "/work", query: { show: filter }, openCase };
+  const senior = viewer.role === "SENIOR_OFFICER";
+  const list: ListPlace = { path: "/work", query: { show: filter, ...(senior && { desk: "tasks" }) }, openCase };
   const row = (task: DepartmentTask) => {
     const choices = officers.filter(({ departmentId }) => departmentId === task.department.id);
     return (
-      <>
-        <TaskRow task={task} list={list} />
+      <TaskRow key={task.id} task={task} list={list} showOwner={isDecider(viewer)}>
         {!task.responsible && choices.length > 0 && (
-          <div className="flex justify-end px-4 pb-3.5">
-            <AssignTask
-              taskId={task.id}
-              officerId={null}
-              officers={choices.map(({ officer }) => ({
-                value: officer.id,
-                label: officer.name ?? officer.id,
-              }))}
-            />
-          </div>
+          <AssignTask
+            taskId={task.id}
+            officerId={null}
+            officers={choices.map(({ officer }) => ({
+              value: officer.id,
+              label: officer.name ?? officer.id,
+            }))}
+          />
         )}
-      </>
+      </TaskRow>
     );
   };
   return (
     <section className="grid grid-cols-1 gap-4">
-      <h2 className="text-xl font-medium">
-        {viewer.role === "OFFICER" ? today.tasks : today.leading}
-      </h2>
-      {/* The side menu has the same filters on wide screens. */}
-      <div className="lg:hidden">
-        <FilterPills
-          label={today.tasks}
-          pills={TASK_FILTERS.map((name) => ({
-            href: { pathname: "/work", query: { show: name } },
-            label: today.filters[name],
-            active: name === filter,
-            count: counts[name],
-          }))}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex flex-wrap items-center gap-2 text-xl font-medium">
+          <ClipboardListIcon aria-hidden="true" className="size-5 text-primary" />
+          {filter === "all" ? (isDecider(viewer) ? today.leading : today.tasks) : today.filters[filter]}
+          <span className="rounded-full bg-brand-tint px-2 text-sm text-link">{shown.length}</span>
+        </h2>
+        <div className="w-44 max-w-full">
+          <FilterSelect
+            compact label={text.common.filters} name="show" reset={["case"]}
+            value={filter}
+            options={TASK_FILTERS.map((name) => ({
+              value: name,
+              label: today.filters[name] + " (" + counts[name] + ")",
+            }))}
+          />
+        </div>
       </div>
+      {shown.length > 0 && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {filter === "waiting" ? today.waitingGuide : isDecider(viewer) ? today.teamGuide : today.officerGuide}
+        </p>
+      )}
       {shown.length > 0 ? (
-        <DueGroups
-          items={shown.map((task) => ({ ...task, veryUrgent: isVeryUrgent(task) }))}
-          row={row}
-        />
+        <DataTable label={today.tasks} columns={[
+          { label: today.tasks, className: "w-3/5" },
+          { label: text.cases.statusHeading },
+        ]}>{shown.map(row)}</DataTable>
+      ) : filter !== "all" ? (
+        <EmptyPanel illustration="work" Icon={CoffeeIcon} title={today.filteredEmpty}>
+          <TextLink href={senior ? "/work?desk=tasks" : "/work"}>{today.allTasks}</TextLink>
+        </EmptyPanel>
       ) : (
-        <EmptyPanel Icon={CoffeeIcon} title={today.none} text={today.noneText} />
+        <EmptyPanel illustration="work" Icon={CoffeeIcon} title={today.none} text={today.noneText} />
       )}
     </section>
   );

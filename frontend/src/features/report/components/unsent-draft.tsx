@@ -39,7 +39,7 @@ export function UnsentDraft({
     });
 
   return (
-    <EmptyPanel Icon={FilePenLineIcon} title={text.unsent.title} text={text.unsent.hint}>
+    <EmptyPanel illustration="complaints" Icon={FilePenLineIcon} title={text.unsent.title} text={text.unsent.hint}>
       {draft.description && (
         <blockquote className="line-clamp-3 max-w-sm rounded-2xl bg-card px-4 py-3 text-sm text-pretty shadow-soft">
           {draft.description}

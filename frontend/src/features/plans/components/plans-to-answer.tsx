@@ -1,3 +1,4 @@
+import { ListOrderedIcon } from "lucide-react";
 import { CaseHint } from "@/components/case-hint";
 import { CaseRowLink } from "@/components/case-row-link";
 import { fill, formatDate } from "@/lib/i18n/language";
@@ -12,7 +13,8 @@ export async function PlansToAnswer({ openCase }: { openCase?: string }) {
   const { plan: words } = text.staff;
   return (
     <section>
-      <h2 className="text-xl font-medium">
+      <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <ListOrderedIcon aria-hidden="true" className="size-5 text-primary" />
         {words.waiting} <span className="text-muted-foreground">{plans.length}</span>
       </h2>
       <p className="mt-1 text-muted-foreground">{words.waitingText}</p>

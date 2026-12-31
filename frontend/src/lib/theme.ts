@@ -3,20 +3,20 @@ export type Theme = (typeof THEMES)[number];
 
 const STORAGE_KEY = "samadhan_theme";
 const CHANGE_EVENT = "samadhan-theme";
-/** The top of the page, for the browser's own bar on a phone. Matches `--frame` in globals.css. */
-const BAR = { light: "#e9ebee", dark: "#0b1019" };
+/** The top of the page, for the browser's own bar on a phone. Matches the start of `--panel` in globals.css. */
+const BAR = { light: "#eaf0fb", dark: "#16213a" };
 
 /**
  * Runs in <head> before the first paint, so a dark page never flashes white.
  * It also follows the device, this tab and other tabs. Nothing else sets the class.
- * Storage can be blocked: then the theme is the device's.
+ * Storage can be blocked: then the theme stays light.
  */
 export const THEME_SCRIPT = `(() => {
   const device = matchMedia("(prefers-color-scheme: dark)");
   const apply = () => {
     let saved = null;
     try { saved = localStorage.getItem("${STORAGE_KEY}"); } catch {}
-    const dark = saved === "dark" || (saved !== "light" && device.matches);
+    const dark = saved === "dark" || (saved === "device" && device.matches);
     document.documentElement.classList.toggle("dark", dark);
     let bar = document.querySelector('meta[name="theme-color"]');
     if (!bar) {
@@ -39,9 +39,9 @@ export function isTheme(value: unknown): value is Theme {
 export function savedTheme(): Theme {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return isTheme(saved) ? saved : "device";
+    return isTheme(saved) ? saved : "light";
   } catch {
-    return "device";
+    return "light";
   }
 }
 
@@ -49,7 +49,7 @@ export function saveTheme(theme: Theme) {
   try {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {
-    // Storage is blocked. The page keeps the device's theme.
+    // Storage is blocked. The page stays light.
   }
   dispatchEvent(new Event(CHANGE_EVENT));
 }

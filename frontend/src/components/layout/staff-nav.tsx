@@ -1,12 +1,19 @@
 "use client";
 
+import { EllipsisIcon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { StaffRole } from "@hackfusion/shared";
 import {
   ActivityIcon,
   ChartNoAxesColumnIcon,
   ClipboardListIcon,
   FileTextIcon,
-  LayoutGridIcon,
   MapIcon,
   RepeatIcon,
   SunIcon,
@@ -16,14 +23,10 @@ import { useText } from "@/lib/i18n/text-provider";
 import { BottomBar, type NavLink, TopTabs } from "./nav-links";
 
 /** Each role sees the screens it works with. Updates sit behind the bell in the header. */
-export function StaffNav({
-  placement,
-  role,
-}: {
-  placement: "header" | "bottom";
-  role: StaffRole;
-}) {
+export function StaffNav({ placement, role }: { placement: "header" | "bottom"; role: StaffRole }) {
   const { text } = useText();
+  const pathname = usePathname();
+  const router = useRouter();
   const { nav } = text.staff;
   const reports: NavLink = {
     href: "/work/reports",
@@ -37,12 +40,11 @@ export function StaffNav({
   const links: NavLink[] =
     role === "ADMIN"
       ? [
-          { href: "/admin", label: nav.overview, Icon: LayoutGridIcon },
           cases,
           map,
           { href: "/admin/people", label: nav.people, Icon: UsersIcon },
-          // A phone has room for five. These two are in the account menu there.
-          ...(placement === "header" ? [policy, activity] : []),
+          policy,
+          activity,
           reports,
         ]
       : [
@@ -52,6 +54,34 @@ export function StaffNav({
           map,
           ...(role === "OFFICER" ? [] : [reports]),
         ];
-  const Nav = placement === "header" ? TopTabs : BottomBar;
-  return <Nav links={links} label={text.app.name} />;
+  if (placement === "header") return <TopTabs links={links} label={text.app.name} />;
+  if (role !== "ADMIN") return <BottomBar links={links} label={text.app.name} />;
+  const extra = links.slice(4);
+  const current = extra.find(({ href }) => href === pathname);
+  return (
+    <BottomBar links={links.slice(0, 4)} label={text.app.name}>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-current={current ? "page" : undefined}
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-link"
+        >
+          <EllipsisIcon aria-hidden="true" />
+          {text.common.moreMenu}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" side="top">
+          {extra.map(({ href, label, Icon }) => (
+            <DropdownMenuItem
+              key={href}
+              className="min-h-11"
+              aria-current={href === pathname ? "page" : undefined}
+              onClick={() => router.push(href)}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </BottomBar>
+  );
 }

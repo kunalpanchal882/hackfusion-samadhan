@@ -1,35 +1,30 @@
-import { FilterPills } from "@/components/filter-pills";
 import { FilterSelect } from "@/components/forms/filter-select";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
-import { defined, getDepartments, MAP_STATES, type MapQuery } from "../queries";
-import { DateRange } from "./date-range";
+import { getDepartments, MAP_STATES, type MapQuery } from "../queries";
+import { MapDateRange } from "./map-date-range";
 
 export async function MapFilters({ query }: { query: MapQuery }) {
   const [{ text, language }, departments] = await Promise.all([getText(), getDepartments()]);
   const { map, admin } = text.staff;
   return (
-    <div className="grid grid-cols-1 items-end gap-4 xl:grid-cols-[auto_1fr]">
-      <FilterPills
-        label={map.filter}
-        pills={MAP_STATES.map((state) => ({
-          href: { pathname: "/work/map", query: defined({ ...query, state }) },
-          label: map.states[state],
-          active: state === query.state,
+    <div className="grid gap-2 rounded-2xl bg-card p-3 shadow-soft sm:grid-cols-2 lg:grid-cols-[minmax(9rem,12rem)_minmax(12rem,18rem)_minmax(0,1fr)]">
+      <FilterSelect
+        compact label={map.filter} name="state" empty={map.allProblems}
+        value={query.state === "all" ? "" : query.state}
+        options={MAP_STATES.filter((state) => state !== "all").map((state) => ({
+          value: state, label: map.states[state],
         }))}
       />
-      <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
-        <FilterSelect
-          label={admin.department}
-          name="departmentId"
-          empty={map.allDepartments}
-          value={query.departmentId}
-          options={departments.map(({ id, name }) => ({
-            value: id,
-            label: policyText(name, language),
-          }))}
-        />
-        <DateRange from={query.from} to={query.to} />
+      <FilterSelect
+        compact label={admin.department} name="departmentId"
+        empty={map.allDepartments} value={query.departmentId}
+        options={departments.map(({ id, name }) => ({
+          value: id, label: policyText(name, language),
+        }))}
+      />
+      <div className="min-w-0 sm:col-span-2 lg:col-span-1 lg:justify-self-end">
+        <MapDateRange from={query.from} to={query.to} />
       </div>
     </div>
   );

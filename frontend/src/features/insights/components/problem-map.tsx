@@ -25,19 +25,14 @@ export function ProblemMap({ result }: { result: MapResult }) {
   const talukas = useMemo(() => toTalukas(result), [result]);
   const areas = result.areas.filter(({ taluka }) => !chosen || taluka === chosen);
   return (
-    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <figure className="grid grid-cols-1 gap-4">
-        <div className="h-112 md:h-144">
-          <MapCanvas
-            talukas={talukas}
-            areas={result.areas}
-            chosen={chosen}
-            onChoose={setChosen}
-          />
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <figure className="grid grid-cols-1 gap-3 rounded-2xl bg-card p-3 shadow-soft">
+        <div className="h-88 md:h-120">
+          <MapCanvas talukas={talukas} areas={result.areas} chosen={chosen} onChoose={setChosen} />
         </div>
         <MapLegend />
       </figure>
-      <section className="grid grid-cols-1 gap-5">
+      <section className="grid grid-cols-1 gap-4 rounded-2xl bg-card p-4 shadow-soft">
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h2 aria-live="polite" className="text-xl font-medium">
             {chosen ? policyText(chosen, language) : map.district}

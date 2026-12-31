@@ -1,37 +1,61 @@
 import type { DepartmentTask } from "@hackfusion/shared";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { CaseHint } from "@/components/case-hint";
 import { CaseRowLink, type ListPlace } from "@/components/case-row-link";
 import { Deadline } from "@/components/deadline";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { fill } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { TaskStatus } from "./task-status";
 
-/** One piece of work, with enough of the case to choose what to do next. */
-export async function TaskRow({ task, list }: { task: DepartmentTask; list: ListPlace }) {
+export async function TaskRow({ task, list, showOwner, children }: {
+  task: DepartmentTask;
+  list?: ListPlace;
+  showOwner: boolean;
+  children?: ReactNode;
+}) {
   const { text, language } = await getText();
   const { task: words } = text.staff;
+  const title = policyText(task.title, language);
   return (
-    <CaseRowLink caseId={task.grievanceId} list={list}>
-      <span className="flex items-start justify-between gap-3">
-        <span className="font-semibold">{policyText(task.title, language)}</span>
-        <TaskStatus task={task} />
-      </span>
-      <CaseHint {...task.case} priority={task.priority} />
-      {task.waitingOn.length > 0 && (
-        <span className="text-sm">
-          {fill(words.waitsFor, {
-            tasks: task.waitingOn.map(({ title }) => policyText(title, language)).join(", "),
-          })}
-        </span>
-      )}
-      <span className="flex flex-wrap justify-between gap-x-3 text-sm">
-        <Deadline dueAt={task.dueAt} overdue={task.overdue} />
-        <span className="text-muted-foreground">
-          {task.responsible?.name ?? words.unassigned} ·{" "}
-          <span className="whitespace-nowrap">{task.reference}</span>
-        </span>
-      </span>
-    </CaseRowLink>
+    <TableRow>
+      <TableCell>
+        {list ? (
+          <CaseRowLink compact caseId={task.grievanceId} list={list}>
+            <span className="font-semibold text-link">{title}</span>
+            <span className="text-xs text-muted-foreground">{task.reference}</span>
+          </CaseRowLink>
+        ) : (
+          <Link href={`/work/cases/${task.grievanceId}`} className="block min-h-11 font-semibold text-link hover:underline">
+            {title}
+            <span className="block text-xs font-normal text-muted-foreground">
+              {task.reference} · {policyText(task.department.name, language)}
+            </span>
+          </Link>
+        )}
+        <CaseHint {...task.case} priority={task.priority} priorityLabel={text.staff.today.taskPriority} />
+        {(showOwner || !task.responsible) && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {task.responsible ? task.responsible.name ?? words.officer : words.unassigned}
+          </p>
+        )}
+        {task.waitingOn.length > 0 && (
+          <p className="mt-1 text-xs">
+            {fill(words.waitsFor, {
+              tasks: task.waitingOn.map(({ title }) => policyText(title, language)).join(", "),
+            })}
+          </p>
+        )}
+      </TableCell>
+      <TableCell>
+        <div className="grid justify-items-start gap-2">
+          <TaskStatus task={task} />
+          <Deadline dueAt={task.dueAt} overdue={task.overdue} className="text-xs" />
+          {children}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

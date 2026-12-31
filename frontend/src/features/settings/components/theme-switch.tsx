@@ -17,8 +17,8 @@ const ICONS = { light: SunIcon, dark: MoonIcon, device: MonitorSmartphoneIcon };
 /** Light, dark or the device's own setting. `labelled` also shows the choice in words. */
 export function ThemeSwitch({ labelled = false }: { labelled?: boolean }) {
   const { text } = useText();
-  // The server cannot know the choice, so it draws "same as device" first.
-  const theme = useSyncExternalStore(onThemeChange, savedTheme, () => "device" as const);
+  // The server cannot know the choice, so it draws the default first.
+  const theme = useSyncExternalStore(onThemeChange, savedTheme, () => "light" as const);
   const Icon = ICONS[theme];
 
   return (

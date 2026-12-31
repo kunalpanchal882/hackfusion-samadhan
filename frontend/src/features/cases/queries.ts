@@ -5,6 +5,7 @@ import type {
   PolicyDecision,
   TimelineEntry,
 } from "@hackfusion/shared";
+import { cache } from "react";
 import { read, readOrNull } from "@/lib/api/server";
 
 /** Staff never see drafts, which are private until they are sent. */
@@ -36,6 +37,9 @@ export function listCases({
   if (cursor) query.set("cursor", cursor);
   return read<Page<CaseSummary>>(`/grievances?${query}`);
 }
+
+// Sidebar and citizen notifications use the same request-scoped results.
+export const recentCases = cache(() => listCases({ filter: "all", limit: 8 }));
 
 export const getCase = (id: string) =>
   readOrNull<CaseDetail>(`/grievances/${encodeURIComponent(id)}`);

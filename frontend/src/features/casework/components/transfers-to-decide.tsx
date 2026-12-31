@@ -1,4 +1,5 @@
 import type { DepartmentTask } from "@hackfusion/shared";
+import { ArrowLeftRightIcon } from "lucide-react";
 import { getText } from "@/lib/i18n/server";
 import { transferToDecide, type Viewer } from "../task-access";
 import { TaskGrid } from "./task-grid";
@@ -15,7 +16,10 @@ export async function TransfersToDecide({
   if (toDecide.length === 0) return null;
   return (
     <section className="grid grid-cols-1 gap-4">
-      <h2 className="text-xl font-medium">{text.staff.today.transfers}</h2>
+      <h2 className="flex items-center gap-2 text-xl font-semibold">
+        <ArrowLeftRightIcon aria-hidden="true" className="size-5 text-primary" />
+        {text.staff.today.transfers}
+      </h2>
       <TaskGrid tasks={toDecide} viewer={viewer} />
     </section>
   );

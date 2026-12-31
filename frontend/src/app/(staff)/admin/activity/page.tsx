@@ -1,3 +1,4 @@
+import { ActivityIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
@@ -21,7 +22,7 @@ async function Log({ searchParams }: PageProps<"/admin/activity">) {
   await requireStaff("/admin/activity", ["ADMIN"]);
   const [{ show, cursor }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame title={text.staff.admin.activityTitle}>
+    <PageFrame Icon={ActivityIcon} title={text.staff.admin.activityTitle}>
       <Activity
         view={toActivityView(show)}
         cursor={typeof cursor === "string" ? cursor : undefined}

@@ -24,9 +24,11 @@ export async function NextStep({
     department ? [policyText(department.name, language)] : [],
   );
   const sentence =
-    item.status === "IN_PROGRESS" && names.length > 1
-      ? text.cases.severalWorking
-      : text.cases.next[moved ? "ASSIGNED" : item.status];
+    item.status === "IN_PROGRESS" && !departments.length && item.department
+      ? text.common.workingLead
+      : item.status === "IN_PROGRESS" && names.length > 1
+        ? text.cases.severalWorking
+        : text.cases.next[moved ? "ASSIGNED" : item.status];
   return (
     <p className={className}>
       {fill(sentence, {

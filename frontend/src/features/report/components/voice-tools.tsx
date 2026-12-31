@@ -28,15 +28,14 @@ export function VoiceTools({
         type="button"
         variant="ghost"
         size="compact"
-        className="px-2.5"
+        className="min-w-11 gap-1 px-1 text-xs @xs:px-2 @xs:text-sm"
         disabled={busy}
         onClick={onVoice}
         aria-label={text.voice.start}
         title={text.voice.start}
       >
-        <AudioLinesIcon className="size-5" aria-hidden="true" />
-        {/* Small phones have room for one of the two labels. */}
-        <span className="@max-xs:sr-only">{text.voice.short}</span>
+        <AudioLinesIcon className="size-5 @max-[17rem]:hidden" aria-hidden="true" />
+        <span>{text.voice.short}</span>
       </Button>
     </>
   );

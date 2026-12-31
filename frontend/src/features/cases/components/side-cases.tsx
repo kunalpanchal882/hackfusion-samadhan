@@ -4,6 +4,7 @@ import type { CaseStatus } from "@hackfusion/shared";
 import { usePathname } from "next/navigation";
 import { SideLink } from "@/components/layout/side-link";
 import { STATUS_ICONS } from "@/components/status-badge";
+import { attentionFirst } from "../attention-order";
 import { useText } from "@/lib/i18n/text-provider";
 
 export interface SideCase {
@@ -19,7 +20,7 @@ export function SideCases({ items }: { items: SideCase[] }) {
   const pathname = usePathname();
   return (
     <ul className="grid grid-cols-1 gap-0.5">
-      {items.map(({ id, status, title, place }) => (
+      {attentionFirst(items).map(({ id, status, title, place }) => (
         <li key={id}>
           <SideLink
             href={`/complaints/${id}`}

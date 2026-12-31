@@ -1,6 +1,5 @@
 import type {
   AddTasksInput,
-  CaseAttachment,
   CaseDetail,
   CaseTasks,
   DepartmentTask,
@@ -48,15 +47,3 @@ export const resolveCase = (id: string, description: string) =>
 
 export const decideEvidence = (id: string, accept: boolean, note: string) =>
   post<EvidenceReview>(`/evidence-reviews/${id}/decide`, { accept, note });
-
-export function uploadRepairPhoto(
-  id: string,
-  purpose: "BEFORE_RESOLUTION" | "AFTER_RESOLUTION",
-  file: File,
-) {
-  const body = new FormData();
-  // The API reads the fields before the file.
-  body.set("purpose", purpose);
-  body.set("file", file);
-  return post<CaseAttachment>(`/grievances/${id}/attachments`, body);
-}

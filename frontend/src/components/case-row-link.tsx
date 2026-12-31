@@ -13,22 +13,21 @@ export interface ListPlace {
 
 /** Opens a case beside the list on a wide screen, and on its own page on a narrow one. */
 export function CaseRowLink({
+  compact,
   caseId,
   list,
   children,
 }: {
+  compact?: boolean;
   caseId: string;
   list: ListPlace;
   children: ReactNode;
 }) {
   const open = list.openCase === caseId;
-  const look = "gap-1 px-4 py-3.5 transition-colors duration-200";
+  const look = cn("min-w-0 grid-cols-1 gap-1.5 wrap-anywhere transition-colors duration-200", compact ? "rounded-lg p-2" : "px-4 py-3");
   return (
     <>
-      <Link
-        href={`/work/cases/${caseId}`}
-        className={cn("grid hover:bg-muted lg:hidden", look)}
-      >
+      <Link href={`/work/cases/${caseId}`} className={cn("grid hover:bg-muted @4xl/desk:hidden", look)}>
         {children}
       </Link>
       <Link
@@ -36,9 +35,9 @@ export function CaseRowLink({
         scroll={false}
         aria-current={open ? "true" : undefined}
         className={cn(
-          "hidden lg:grid",
+          "hidden @4xl/desk:grid",
           look,
-          open ? "bg-brand-tint" : "hover:bg-muted",
+          open ? cn("border-s-4 border-primary bg-brand-tint font-medium", !compact && "ps-3") : "hover:bg-muted",
         )}
       >
         {children}

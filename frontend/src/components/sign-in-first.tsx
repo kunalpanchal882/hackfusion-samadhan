@@ -9,7 +9,7 @@ export async function SignInFirst({ page }: { page: "complaints" | "updates" | "
   const { text } = await getText();
   return (
     <PageFrame title={text.nav[page]}>
-      <EmptyPanel Icon={LogInIcon} title={text.signIn.first} text={text.signIn.why[page]}>
+      <EmptyPanel illustration="privacy" Icon={LogInIcon} title={text.signIn.first} text={text.signIn.why[page]}>
         <LinkButton href={{ pathname: "/sign-in", query: { next: `/${page}` } }}>
           {text.nav.signIn}
         </LinkButton>

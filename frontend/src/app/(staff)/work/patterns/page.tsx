@@ -1,3 +1,4 @@
+import { WorkflowIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
@@ -23,7 +24,7 @@ async function Patterns({ searchParams }: PageProps<"/work/patterns">) {
   const { role } = await requireStaff("/work/patterns", CASE_ROLES);
   const [{ status }, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame title={text.staff.patterns.title} className="grid grid-cols-1 gap-12">
+    <PageFrame Icon={WorkflowIcon} title={text.staff.patterns.title} className="grid grid-cols-1 gap-6">
       <MatchList />
       <HotspotList
         status={toHotspotStatus(status)}

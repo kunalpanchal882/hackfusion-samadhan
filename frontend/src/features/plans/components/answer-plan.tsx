@@ -1,6 +1,6 @@
 "use client";
 
-import { ActionButton } from "@/components/forms/action-button";
+import { CheckIcon, MessageCircleWarningIcon } from "lucide-react";
 import { ActionDialog, QUIET_BUTTON } from "@/components/forms/action-dialog";
 import { NoteField } from "@/components/forms/note-field";
 import { useText } from "@/lib/i18n/text-provider";
@@ -11,13 +11,16 @@ export function AnswerPlan({ caseId, round }: { caseId: string; round: number })
   const { plan, case: words } = useText().text.staff;
   return (
     <>
-      <ActionButton
-        label={plan.agree}
-        size="compact"
-        action={() => answerPlan(caseId, { round, agree: true })}
+      <ActionDialog
+        label={plan.approveOrder}
+        icon={<CheckIcon aria-hidden="true" />}
+        description={plan.approveText}
+        button={{ size: "compact" }}
+        onSubmit={() => answerPlan(caseId, { round, agree: true })}
       />
       <ActionDialog
-        label={plan.object}
+        label={plan.objectOrder}
+        icon={<MessageCircleWarningIcon aria-hidden="true" />}
         description={plan.objectText}
         button={QUIET_BUTTON}
         onSubmit={(form) =>

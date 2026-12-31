@@ -2,7 +2,9 @@ import { uploadSchema } from '@hackfusion/shared';
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   Post,
   Res,
@@ -37,6 +39,13 @@ export class AttachmentsController {
     @Uploaded() file: UploadedFile | undefined,
   ) {
     return this.attachments.add(viewer, id, body, file);
+  }
+
+  @AllowGuest()
+  @HttpCode(204)
+  @Delete('attachments/:id')
+  remove(@CurrentViewer() viewer: Viewer, @Param('id') id: string) {
+    return this.attachments.remove(viewer, id);
   }
 
   @AllowGuest()

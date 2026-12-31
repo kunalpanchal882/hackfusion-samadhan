@@ -1,7 +1,7 @@
 "use client";
 
-import { MessageCircleIcon } from "lucide-react";
 import { useState } from "react";
+import { ChannelIcon } from "@/components/channel-icon";
 import { FormError } from "@/components/forms/form-error";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/use-action";
@@ -35,7 +35,7 @@ export function ContinueOnWhatsApp({
             })
           }
         >
-          <MessageCircleIcon aria-hidden="true" />
+          <ChannelIcon channel="WHATSAPP" />
           {text.draft.whatsapp}
         </Button>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { type Category, prioritySchema } from "@hackfusion/shared";
+import { ListPlusIcon } from "lucide-react";
 import { ActionDialog } from "@/components/forms/action-dialog";
 import { CategorySelect } from "@/components/forms/category-select";
 import { CheckboxRow } from "@/components/forms/checkbox-row";
@@ -23,10 +24,11 @@ export function AddTask({
   existing: Option[];
 }) {
   const { text } = useText();
-  const { task: words, case: caseWords, plan } = text.staff;
+  const { task: words, case: caseWords, today, plan } = text.staff;
   return (
     <ActionDialog
       label={words.add}
+      icon={<ListPlusIcon aria-hidden="true" />}
       description={words.addText}
       button={{ variant: "outline", size: "compact" }}
       onSubmit={(form) =>
@@ -48,8 +50,9 @@ export function AddTask({
         <FieldLabel htmlFor="task-title">{words.name}</FieldLabel>
         <Input id="task-title" name="title" required minLength={3} maxLength={160} />
       </Field>
+      <p className="text-sm text-muted-foreground">{plan.priorityHelp}</p>
       <SelectField
-        label={caseWords.priority}
+        label={today.taskPriority}
         name="priority"
         empty={plan.usual}
         options={prioritySchema.options.map((value) => ({

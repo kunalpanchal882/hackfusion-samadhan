@@ -7,11 +7,11 @@ import {
   LayersIcon,
   WrenchIcon,
 } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { SideLink } from "@/components/layout/side-link";
+import { usePathname } from "next/navigation";
+import { SideHeading, SideLink } from "@/components/layout/side-link";
 import { useText } from "@/lib/i18n/text-provider";
 import { cn } from "@/lib/utils";
-import { TASK_FILTERS, type TaskFilter, toTaskFilter } from "../task-filter";
+import { TASK_FILTERS, type TaskFilter } from "../task-filter";
 
 const ICONS = {
   all: LayersIcon,
@@ -23,17 +23,19 @@ const ICONS = {
 
 /** The same filters as on the Today page, with their counts, on every page. */
 export function SideQueue({ counts }: { counts: Record<TaskFilter, number> }) {
-  const { filters } = useText().text.staff.today;
+  const { nav, today: { filters } } = useText().text.staff;
   const pathname = usePathname();
-  const shown = toTaskFilter(useSearchParams().get("show"));
+  if (pathname === "/work") return null;
   return (
+    <>
+    <SideHeading>{nav.today}</SideHeading>
     <ul className="grid gap-0.5">
       {TASK_FILTERS.map((filter) => (
         <li key={filter}>
           <SideLink
             href={{ pathname: "/work", query: { show: filter } }}
             Icon={ICONS[filter]}
-            active={pathname === "/work" && shown === filter}
+            active={false}
             end={
               <span
                 className={cn(
@@ -52,5 +54,6 @@ export function SideQueue({ counts }: { counts: Record<TaskFilter, number> }) {
         </li>
       ))}
     </ul>
+    </>
   );
 }

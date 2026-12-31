@@ -1,8 +1,9 @@
 "use client";
 
-import { FileIcon, XIcon } from "lucide-react";
+import { FileIcon } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { RemoveButton } from "@/components/forms/remove-button";
 import { isShownAsPicture } from "@/lib/api/limits";
 import { fill } from "@/lib/i18n/language";
 import { useText } from "@/lib/i18n/text-provider";
@@ -27,19 +28,13 @@ export function ChosenFile({ file, onRemove }: { file: File; onRemove: () => voi
           <span className="w-full truncate text-center">{file.name}</span>
         </span>
       )}
-      <button
-        type="button"
-        onClick={() => {
+      <RemoveButton
+        label={fill(text.home.removeFile, { name: file.name })}
+        onRemove={() => {
           URL.revokeObjectURL(url);
           onRemove();
         }}
-        aria-label={fill(text.home.removeFile, { name: file.name })}
-        className="absolute -top-3 -right-3 flex size-11 items-center justify-center"
-      >
-        <span className="flex size-6 items-center justify-center rounded-full bg-foreground text-background">
-          <XIcon className="size-3.5" aria-hidden="true" />
-        </span>
-      </button>
+      />
     </span>
   );
 }

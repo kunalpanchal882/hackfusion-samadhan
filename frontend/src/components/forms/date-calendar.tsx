@@ -3,15 +3,18 @@
 import { format, parse } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { DATE_FORMAT, LANGUAGES, todayInIndia } from "@/lib/i18n/language";
+import { cn } from "@/lib/utils";
 import { useText } from "@/lib/i18n/text-provider";
 
 const toDate = (value: string) => parse(value, DATE_FORMAT, new Date(0));
 
 /** One month to pick a day from. Rendered only while open, because it needs the current date. */
 export function DateCalendar({
+  className,
   value,
   onChoose,
 }: {
+  className?: string;
   value: string;
   onChoose: (value: string) => void;
 }) {
@@ -42,7 +45,7 @@ export function DateCalendar({
         labelWeekday: show({ weekday: "long" }),
       }}
       // The same roundness as our buttons. Any other value gives the first and last day flat sides.
-      className="p-0 [--cell-radius:calc(infinity*1px)] [--cell-size:--spacing(11)]"
+      className={cn("p-0 [--cell-radius:calc(infinity*1px)] [--cell-size:--spacing(11)]", className)}
     />
   );
 }

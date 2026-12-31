@@ -1,6 +1,6 @@
 import type { CaseDetail } from "@hackfusion/shared";
-import { PhoneIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { ChannelIcon } from "@/components/channel-icon";
 import { CaseSource } from "@/components/case-source";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -15,15 +15,17 @@ export async function CasePeople({ item }: { item: CaseDetail }) {
   const people: [string, ReactNode][] = [
     // Several departments have their own list.
     [text.cases.department, item.departments.length < 2 && department],
-    [words.priority, item.priority && words.priorities[item.priority]],
     [words.officer, officer?.name ?? words.noOfficer],
     [words.escalatedTo, escalationOwner?.name],
     [words.source, <CaseSource key="source" source={item.source} />],
-    [words.citizen, item.identityProtected ? words.hidden : (citizen?.name ?? (citizen && assessment.noName))],
+    [
+      words.citizen,
+      item.identityProtected ? words.hidden : (citizen?.name ?? (citizen && assessment.noName)),
+    ],
   ];
   return (
-    <div className="grid gap-4 border-t pt-5">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+    <div className="grid gap-3 border-t pt-3">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
         {people
           .filter(([, value]) => value)
           .map(([label, value]) => (
@@ -39,9 +41,9 @@ export async function CasePeople({ item }: { item: CaseDetail }) {
       {!item.identityProtected && citizen?.phone && (
         <a
           href={`tel:${citizen.phone}`}
-          className="-my-2 flex min-h-11 w-fit items-center gap-2 font-medium text-primary underline underline-offset-4"
+          className="-my-2 flex min-h-11 w-fit items-center gap-2 rounded-full bg-brand-tint px-4 font-medium text-link hover:underline"
         >
-          <PhoneIcon className="size-4" aria-hidden="true" />
+          <ChannelIcon channel="PHONE_CALL" />
           {formatPhone(citizen.phone)}
         </a>
       )}

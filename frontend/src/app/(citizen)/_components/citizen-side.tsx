@@ -6,14 +6,15 @@ import { LinkButton } from "@/components/link-button";
 import { SignOutItem } from "@/features/auth/components/sign-out-item";
 import { getUser } from "@/features/auth/queries";
 import { SideCases } from "@/features/cases/components/side-cases";
-import { listCases } from "@/features/cases/queries";
+import { recentCases } from "@/features/cases/queries";
 import { policyText } from "@/lib/i18n/policy-text";
 import { formatPhone } from "@/lib/phone";
 import { getText } from "@/lib/i18n/server";
 
 export async function CitizenSide() {
   const [user, { text, language }] = await Promise.all([getUser(), getText()]);
-  const latest = user ? (await listCases({ filter: "all", limit: 8 })).items : [];
+  if (!user) return null;
+  const latest = (await recentCases()).items;
   return (
     <SideMenu
       top={
@@ -46,9 +47,7 @@ export async function CitizenSide() {
           }))}
         />
       ) : (
-        <p className="px-3 text-sm text-muted-foreground">
-          {user ? text.cases.empty : text.home.signInFirst}
-        </p>
+        <p className="px-3 text-sm text-muted-foreground">{text.cases.empty}</p>
       )}
     </SideMenu>
   );

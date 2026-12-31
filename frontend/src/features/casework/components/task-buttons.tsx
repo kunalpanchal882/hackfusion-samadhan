@@ -16,7 +16,7 @@ export function TaskButtons({
   departments,
   officers,
 }: {
-  task: Pick<DepartmentTask, "id" | "status" | "canStart"> & {
+  task: Pick<DepartmentTask, "id" | "status" | "canStart" | "title"> & {
     departmentId: string;
     officerId: string | null;
     canMove: boolean;
@@ -28,7 +28,7 @@ export function TaskButtons({
   const { task: words, case: caseWords } = useText().text.staff;
   const { id } = task;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 [&>button]:min-h-11 [&>button]:h-auto [&>button]:max-w-full [&>button]:whitespace-normal">
       <TaskStep task={task} />
       {task.status === "IN_PROGRESS" && (
         <ActionDialog
@@ -39,14 +39,9 @@ export function TaskButtons({
           <NoteField label={caseWords.note} maxLength={1000} />
         </ActionDialog>
       )}
-      {officers.length > 0 && (
-        <AssignTask taskId={id} officerId={task.officerId} officers={officers} />
-      )}
+      {officers.length > 0 && <AssignTask taskId={id} officerId={task.officerId} officers={officers} />}
       {task.canMove && (
-        <MoveTask
-          taskId={id}
-          departments={departments.filter(({ value }) => value !== task.departmentId)}
-        />
+        <MoveTask taskId={id} departments={departments.filter(({ value }) => value !== task.departmentId)} />
       )}
     </div>
   );

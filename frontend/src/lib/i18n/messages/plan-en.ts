@@ -1,5 +1,10 @@
 /** Departments that agree on the order of their work. */
 export const planEn = {
+  priorityHelp: "Task priority sets urgency. Start order controls which work must finish first.",
+  approveOrder: "Approve work order",
+  objectOrder: "Object to work order",
+  approveText: "This records your department’s approval of the task order shown.",
+  startedOrder: "Work has already started. Its start order is fixed.",
   title: "Order of work",
   statuses: {
     OPEN: "Waiting for every department until {time}. Work goes on in this order meanwhile.",

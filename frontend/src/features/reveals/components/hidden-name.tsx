@@ -1,5 +1,6 @@
 import type { CaseDetail, UserRole } from "@hackfusion/shared";
-import { EyeOffIcon } from "lucide-react";
+import { ClockIcon } from "lucide-react";
+import { CivicIllustration } from "@/components/illustrations/civic-illustration";
 import { fill, formatDate } from "@/lib/i18n/language";
 import { getText } from "@/lib/i18n/server";
 import { getReveal } from "../queries";
@@ -16,17 +17,18 @@ export async function HiddenName({ item, role }: { item: CaseDetail; role: UserR
   ]);
   const { reveal } = text.staff;
   return (
-    <section className="grid gap-4 rounded-2xl bg-card p-5 shadow-soft md:p-6">
+    <section className="grid gap-3 rounded-2xl border border-primary/10 bg-card p-4 shadow-soft md:p-5">
       <div className="flex gap-3">
-        <EyeOffIcon className="mt-1 size-5 shrink-0" aria-hidden="true" />
+        <CivicIllustration kind="privacy" className="size-12" />
         <div className="min-w-0">
-          <h2 className="text-xl font-medium">{reveal.title}</h2>
-          <p className="mt-1 text-muted-foreground">{reveal.text}</p>
+          <h2 className="text-lg font-semibold">{reveal.privacy}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{reveal.text}</p>
         </div>
       </div>
       {latest && (
         <div className="rounded-xl bg-muted p-4">
-          <p className="font-medium">
+          <p className="flex items-center gap-2 font-semibold">
+            {latest.status === "OPEN" && <ClockIcon className="size-4 text-primary" aria-hidden="true" />}
             {latest.status === "OPEN"
               ? fill(reveal.openUntil, { date: formatDate(latest.endsAt, language) })
               : reveal.results[latest.status]}
@@ -37,7 +39,8 @@ export async function HiddenName({ item, role }: { item: CaseDetail; role: UserR
               no: String(latest.rejections),
             })}
           </p>
-          <p className="mt-2 text-sm break-words text-muted-foreground">{latest.reason}</p>
+          <p className="mt-2 text-xs font-semibold text-muted-foreground">{reveal.requestReason}</p>
+          <p className="text-sm wrap-anywhere">{latest.reason}</p>
         </div>
       )}
       {canSeeName && <ShowName caseId={item.id} />}

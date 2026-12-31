@@ -1,18 +1,15 @@
 import type { AiReview } from "@hackfusion/shared";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getText } from "@/lib/i18n/server";
 
 export async function SimilarCases({ cases }: { cases: AiReview["similarCases"] }) {
   const { text } = await getText();
   const { ai } = text.staff;
   return (
-    <div>
-      <h3 className="font-semibold">{ai.similar}</h3>
+    <details>
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold">
+        {ai.similar} ({cases.length})
+      </summary>
       <Accordion className="mt-1">
         {cases.map((item) => (
           <AccordionItem key={item.id} value={item.id}>
@@ -32,6 +29,6 @@ export async function SimilarCases({ cases }: { cases: AiReview["similarCases"] 
           </AccordionItem>
         ))}
       </Accordion>
-    </div>
+    </details>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { useText } from "@/lib/i18n/text-provider";
 import { cn } from "@/lib/utils";
@@ -18,11 +19,25 @@ export function SideMenu({
 }) {
   const { text } = useText();
   const [open, setOpen] = useState(true);
+  const home = usePathname() === "/";
   const Icon = open ? ChevronLeftIcon : ChevronRightIcon;
   return (
     <div className={cn("hidden shrink-0 flex-col gap-3 lg:flex", open && "w-60")}>
-      <div className="flex items-center justify-between gap-2">
-        {open && <div className="min-w-0 flex-1">{top}</div>}
+      <div className="flex items-center justify-end gap-2">
+        {open && (
+          <div className="min-w-0 flex-1">
+            {home ? (
+              <a
+                className="flex min-h-11 items-center rounded-xl px-3 font-semibold text-link hover:bg-card"
+                href="#problem"
+              >
+                {text.home.newReport}
+              </a>
+            ) : (
+              top
+            )}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setOpen(!open)}

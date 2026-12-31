@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOutIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormError } from "@/components/forms/form-error";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,8 @@ export function SignOutButton() {
   return (
     <div className="grid justify-items-start gap-3">
       <Button
-        variant="outline"
+        variant="ghost"
+        size="compact"
         disabled={pending}
         onClick={() =>
           run(async () => {
@@ -25,6 +27,7 @@ export function SignOutButton() {
           })
         }
       >
+        <LogOutIcon aria-hidden="true" />
         {text.signIn.signOut}
       </Button>
       <FormError error={error} />

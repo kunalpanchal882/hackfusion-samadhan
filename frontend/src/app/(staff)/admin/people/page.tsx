@@ -1,3 +1,4 @@
+import { UsersRoundIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
@@ -21,7 +22,7 @@ async function People({ searchParams }: PageProps<"/admin/people">) {
   const { id } = await requireStaff("/admin/people", ["ADMIN"]);
   const [query, { text }] = await Promise.all([searchParams, getText()]);
   return (
-    <PageFrame title={text.staff.admin.peopleTitle}>
+    <PageFrame Icon={UsersRoundIcon} title={text.staff.admin.peopleTitle}>
       <PeopleList
         query={toPeopleQuery(query)}
         ownId={id}

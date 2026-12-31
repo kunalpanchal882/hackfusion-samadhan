@@ -252,15 +252,15 @@ export const STAFF_MESSAGES = {
   'whatsapp.unlinked': text(
     [
       'WhatsApp is disconnected',
-      'Citizens get no WhatsApp messages. Link the account again on the overview page.',
+      'Citizens get no WhatsApp messages. Open your admin profile to link the account again.',
     ],
     [
       'WhatsApp का संपर्क टूट गया',
-      'नागरिकों को WhatsApp संदेश नहीं मिल रहे। अवलोकन पृष्ठ पर खाता फिर से जोड़ें।',
+      'नागरिकों को WhatsApp संदेश नहीं मिल रहे। खाता फिर से जोड़ने के लिए अपना एडमिन प्रोफ़ाइल खोलें।',
     ],
     [
       'WhatsApp चा संपर्क तुटला',
-      'नागरिकांना WhatsApp संदेश मिळत नाहीत. आढावा पानावर खाते पुन्हा जोडा.',
+      'नागरिकांना WhatsApp संदेश मिळत नाहीत. खाते पुन्हा जोडण्यासाठी तुमचे ॲडमिन प्रोफाइल उघडा.',
     ],
   ),
   'delivery.failed': text(

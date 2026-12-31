@@ -1,51 +1,20 @@
 import type { CaseSummary } from "@hackfusion/shared";
+import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
-import { CasePhoto } from "@/components/case-photo";
-import { StatusBadge } from "@/components/status-badge";
-import { policyText } from "@/lib/i18n/policy-text";
-import { getText } from "@/lib/i18n/server";
-import { raisedTo } from "../raised";
-import { DueDate } from "./due-date";
-import { NextStep } from "./next-step";
+import { CitizenCaseStatus } from "./citizen-case-status";
+import { CitizenCaseSummary } from "./citizen-case-summary";
 
-/** Tells complaints apart, and answers where each one is, who has it and by when. */
-export async function CaseCard({ item }: { item: CaseSummary }) {
-  const { text, language } = await getText();
-  const place = [item.locality, item.taluka && policyText(item.taluka, language)]
-    .filter(Boolean)
-    .join(", ");
-  const raised = raisedTo(item);
+export function CaseCard({ item }: { item: CaseSummary }) {
   return (
     <Link
       href={`/complaints/${item.id}`}
-      className="group flex h-full flex-col gap-4 rounded-2xl bg-card shadow-soft p-4 transition-shadow duration-200 ease-standard hover:shadow-raised md:p-5"
+      className="group grid min-w-0 gap-3 rounded-2xl bg-card p-4 shadow-soft transition-shadow hover:shadow-raised"
     >
-      <div className="flex items-start gap-4">
-        <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-tint">
-          <CasePhoto item={item} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-lg leading-snug font-semibold">
-            {item.category
-              ? policyText(item.category.subcategory, language)
-              : text.cases.untitled}
-          </h3>
-          <p className="text-sm">{place || text.draft.stillNeeded}</p>
-          {item.reference && (
-            <p className="text-sm text-muted-foreground">{item.reference}</p>
-          )}
-        </div>
+      <div className="flex min-w-0 items-start justify-between gap-2 group-hover:underline">
+        <CitizenCaseSummary item={item} showPhoto />
+        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </div>
-      {item.excerpt && <p className="line-clamp-2 text-sm break-words">{item.excerpt}</p>}
-      <div className="mt-auto grid gap-2 border-t pt-4">
-        <StatusBadge status={item.status} />
-        {raised ? (
-          <p className="font-medium">{text.cases.raised[raised]}</p>
-        ) : (
-          <NextStep item={item} />
-        )}
-        <DueDate item={item} className="text-sm font-medium" />
-      </div>
+      <div className="border-t pt-3"><CitizenCaseStatus item={item} /></div>
     </Link>
   );
 }

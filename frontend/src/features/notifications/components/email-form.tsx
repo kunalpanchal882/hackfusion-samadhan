@@ -25,8 +25,9 @@ export function EmailForm() {
         });
       }}
     >
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-wrap items-center gap-2">
         <Input
+          className="min-w-0 flex-[1_1_12rem]"
           type="email"
           name="email"
           required

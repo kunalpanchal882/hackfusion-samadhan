@@ -23,7 +23,7 @@ export function AreaTable({ areas }: { areas: MapArea[] }) {
       (b.overdueIncidents ?? 0) - (a.overdueIncidents ?? 0) || b.incidents - a.incidents,
   );
   return (
-    <Table className="text-base">
+    <Table className="text-sm">
       <TableHeader>
         <TableRow>
           <TableHead className="pl-0">{map.place}</TableHead>

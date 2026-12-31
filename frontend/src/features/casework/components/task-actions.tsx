@@ -51,11 +51,13 @@ export async function TaskActions({
           {!mine && <p className="mt-1 text-muted-foreground">{words.transferWaiting}</p>}
         </div>
       )}
+      {mine && <p className="text-sm text-muted-foreground">{text.staff.today.awaitApproval}</p>}
       {mine && <TransferDecision transferId={mine.id} />}
       {!mine && worksOn(viewer, task) && (
         <TaskButtons
           task={{
             id: task.id,
+            title: policyText(task.title, language),
             status: task.status,
             canStart: task.canStart,
             departmentId: task.department.id,

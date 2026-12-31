@@ -1,5 +1,6 @@
 "use client";
 
+import { EyeIcon } from "lucide-react";
 import { useState } from "react";
 import { FormError } from "@/components/forms/form-error";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function ShowName({ caseId }: { caseId: string }) {
         }
       >
         {pending && <Spinner />}
+        {!pending && <EyeIcon aria-hidden="true" />}
         {reveal.show}
       </Button>
       <p className="text-sm text-muted-foreground">{reveal.recorded}</p>

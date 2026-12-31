@@ -1,7 +1,8 @@
+import { GitCompareArrowsIcon } from "lucide-react";
 import type { DuplicateMatch, MatchedReport } from "@hackfusion/shared";
-import { LinkIcon } from "lucide-react";
+import { DataTable } from "@/components/data-table";
+import { TableCell, TableRow } from "@/components/ui/table";
 import Link from "next/link";
-import { EmptyPanel } from "@/components/empty-panel";
 import { fill, formatDate } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -19,9 +20,9 @@ export async function MatchList() {
     <Link
       key={item.id}
       href={`/work/cases/${item.id}`}
-      className="block rounded-lg bg-muted p-4 transition-colors duration-200 hover:bg-secondary"
+      className="block text-link hover:underline hover:underline-offset-4"
     >
-      <p className="line-clamp-3 break-words">{item.description ?? "—"}</p>
+      <p className="line-clamp-3 wrap-anywhere">{item.description ?? "—"}</p>
       <p className="mt-2 text-sm text-muted-foreground">
         {[
           item.reference,
@@ -47,24 +48,34 @@ export async function MatchList() {
           : fill(patterns.daysApart, { count: String(Math.round(hoursApart / 24)) }),
     ].join(" · ");
 
-  const card = (match: DuplicateMatch) => (
-    <li key={`${match.sourceId}-${match.candidateId}`} className="grid gap-4 rounded-2xl bg-card shadow-soft p-5">
-      <div className="grid gap-3 md:grid-cols-2">{match.reports.map(report)}</div>
-      <p className="text-sm">{reasonOf(match)}</p>
-      <MatchDecision sourceId={match.sourceId} candidateId={match.candidateId} />
-    </li>
+  const row = (match: DuplicateMatch) => (
+    <TableRow key={match.sourceId + "-" + match.candidateId}>
+      <TableCell>
+        <div className="grid gap-3 md:grid-cols-2 md:divide-x md:[&>*:first-child]:pr-3">{match.reports.map(report)}</div>
+      </TableCell>
+      <TableCell>
+        <p className="mb-2 text-sm text-muted-foreground">{reasonOf(match)}</p>
+        <MatchDecision sourceId={match.sourceId} candidateId={match.candidateId} />
+      </TableCell>
+    </TableRow>
   );
 
   return (
     <section className="grid grid-cols-1 gap-4">
       <div>
-        <h2 className="text-xl font-medium">{patterns.related}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <GitCompareArrowsIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          {patterns.related} ({matches.length})
+        </h2>
         <p className="mt-1 text-muted-foreground">{patterns.relatedText}</p>
       </div>
       {matches.length > 0 ? (
-        <ul className="stagger-in grid grid-cols-1 gap-4">{matches.map(card)}</ul>
+        <DataTable label={patterns.related} columns={[
+          { label: patterns.related, className: "w-[55%] md:w-2/3" },
+          { label: text.staff.case.actions },
+        ]}>{matches.map(row)}</DataTable>
       ) : (
-        <EmptyPanel Icon={LinkIcon} title={patterns.noneRelated} />
+        <p className="rounded-xl bg-card p-4 text-sm">{patterns.noneRelated}</p>
       )}
     </section>
   );

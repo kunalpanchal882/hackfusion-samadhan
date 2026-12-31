@@ -1,5 +1,6 @@
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { DataTable } from "@/components/data-table";
 import { EmptyPanel } from "@/components/empty-panel";
 import { FilterPills } from "@/components/filter-pills";
 import { LinkButton } from "@/components/link-button";
@@ -56,9 +57,12 @@ export async function Activity({ view, cursor }: { view: ActivityView; cursor?: 
         }))}
       />
       {isEmpty ? (
-        <EmptyPanel Icon={CheckIcon} title={today.none} />
+        <EmptyPanel illustration="work" Icon={CheckIcon} title={today.none} />
       ) : (
-        <ul className="divide-y">{rows}</ul>
+        <DataTable label={admin[view]} columns={[
+          { label: admin.what, className: "w-2/3 sm:w-3/4" },
+          { label: admin.when },
+        ]}>{rows}</DataTable>
       )}
       {nextCursor && (
         <LinkButton

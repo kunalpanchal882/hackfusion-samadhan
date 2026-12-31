@@ -1,3 +1,4 @@
+import { HistoryIcon } from "lucide-react";
 import type { TimelineEntry } from "@hackfusion/shared";
 import { fill, formatDate } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
@@ -24,9 +25,9 @@ export async function Timeline({ id }: { id: string }) {
   };
 
   return (
-    <section>
-      <h2 className="text-xl font-medium">{cases.progress}</h2>
-      <ol className="mt-5">
+    <section className="min-w-0 max-w-[65ch]">
+      <h2 className="flex items-center gap-2 text-lg font-semibold"><HistoryIcon className="size-5 shrink-0 text-primary" aria-hidden="true" />{cases.progress}</h2>
+      <ol className="mt-3">
         {newestFirst.map((entry, index) => {
           // Staff read the reason that was recorded. Citizens get it in plain words.
           const why = entry.reason
@@ -35,7 +36,7 @@ export async function Timeline({ id }: { id: string }) {
               ? cases.raisedWhy[entry.cause]
               : notes[entry.event];
           return (
-            <li key={`${entry.at}-${index}`} className="relative flex gap-4 pb-6 last:pb-0">
+            <li key={`${entry.at}-${index}`} className="relative flex gap-3 pb-4 last:pb-0">
               {index < newestFirst.length - 1 && (
                 <span
                   className="absolute top-4 bottom-0 left-1.5 -ml-px w-0.5 bg-border"
@@ -52,7 +53,7 @@ export async function Timeline({ id }: { id: string }) {
               <div className="min-w-0">
                 <p className="font-medium">{titleOf(entry)}</p>
                 {entry.publicUpdate && (
-                  <p className="mt-1.5 rounded-lg bg-card px-3 py-2 text-sm break-words shadow-soft">
+                  <p className="mt-1.5 rounded-lg bg-card px-3 py-2 text-sm break-words wrap-anywhere shadow-soft">
                     {entry.publicUpdate}
                   </p>
                 )}

@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { SkipLink } from "./skip-link";
 
-/**
- * A rounded frame that fills the screen: the menu on top, and a blue panel with an optional side
- * menu. Inside it, every page scrolls its own sheets. A phone has no frame and scrolls normally.
- */
+/** Desktop pages scroll inside the shell. On phones the document scrolls. */
 export function AppShell({
   header,
   side,
@@ -17,13 +14,16 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-background md:h-dvh md:p-2 xl:p-3">
+    <div className="min-h-dvh bg-panel md:h-dvh md:p-2 xl:p-3">
       <SkipLink />
-      <div className="flex min-h-dvh flex-col bg-panel md:h-full md:min-h-0 md:rounded-3xl md:bg-frame md:px-3 md:pb-3 md:shadow-frame">
+      <div className="flex min-h-dvh flex-col md:h-full md:min-h-0 md:px-3 md:pb-3">
         {header}
-        <div className="flex min-h-0 flex-1 gap-3 md:rounded-2xl md:bg-panel md:p-3">
+        <div className="flex min-h-0 flex-1 gap-3 md:p-3">
           {side}
-          <main id="content" className="flex min-w-0 flex-1 flex-col pb-20 md:min-h-0 md:pb-0">
+          <main
+            id="content"
+            className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:min-h-0 md:pb-0"
+          >
             {children}
           </main>
         </div>

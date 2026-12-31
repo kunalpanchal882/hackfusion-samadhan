@@ -1,3 +1,4 @@
+import { BookOpenCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
@@ -24,17 +25,18 @@ export default function PoliciesPage() {
 
 async function Policies() {
   await requireStaff("/admin/policies", ["ADMIN"]);
-  const [{ text, language }, { versions, imports }] = await Promise.all([
-    getText(),
-    getPolicyLog(),
-  ]);
+  const [{ text, language }, { versions, imports }] = await Promise.all([getText(), getPolicyLog()]);
   const { admin } = text.staff;
   const active = versions.find(({ status }) => status === "ACTIVE");
   return (
-    <PageFrame title={admin.policyTitle} className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-5">
-      <div className="grid gap-5 lg:col-span-5">
+    <PageFrame
+      Icon={BookOpenCheckIcon}
+      title={admin.policyTitle}
+      className="grid grid-cols-1 items-start gap-x-6 gap-y-10 xl:grid-cols-5"
+    >
+      <div className="grid gap-5 xl:col-span-5">
         <div>
-          <p className="text-rating font-bold">{active?.id ?? "—"}</p>
+          <p className="text-3xl font-bold">{active?.id ?? "—"}</p>
           <p className="font-semibold">{admin.activeVersion}</p>
           {active?.activatedAt && (
             <p className="text-muted-foreground">
@@ -44,12 +46,17 @@ async function Policies() {
         </div>
         {active && <PolicyVersions active={active.id} />}
       </div>
-      <div className="grid grid-cols-1 gap-10 lg:order-last lg:col-span-2">
-        {active && <BrokenPolicyTest active={active.id} />}
+      <div className="grid grid-cols-1 gap-10 xl:order-last xl:col-span-2">
         <ImportPolicy />
         <PolicyHistory imports={imports} />
+        {active && (
+          <details className="rounded-2xl bg-card p-4 shadow-soft">
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold">{text.common.demoTools}</summary>
+            <BrokenPolicyTest active={active.id} />
+          </details>
+        )}
       </div>
-      <div className="min-w-0 lg:col-span-3">
+      <div className="min-w-0 xl:col-span-3">
         <CategoryTable />
       </div>
     </PageFrame>

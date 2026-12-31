@@ -1,6 +1,7 @@
 "use client";
 
 import { type Priority, prioritySchema } from "@hackfusion/shared";
+import { ListOrderedIcon } from "lucide-react";
 import { ActionDialog, QUIET_BUTTON } from "@/components/forms/action-dialog";
 import { NoteField } from "@/components/forms/note-field";
 import { useText } from "@/lib/i18n/text-provider";
@@ -27,11 +28,12 @@ export function ChangeOrder({
   /** The case waits for this decision. */
   main: boolean;
 }) {
-  const { plan, case: words } = useText().text.staff;
+  const { plan, case: words, today } = useText().text.staff;
   return (
     <ActionDialog
       label={decides ? plan.decide : plan.change}
       description={decides ? plan.decideText : plan.changeText}
+      icon={<ListOrderedIcon aria-hidden="true" />}
       button={main ? { size: "compact" } : QUIET_BUTTON}
       onSubmit={(form) =>
         changePlan(caseId, {
@@ -46,6 +48,7 @@ export function ChangeOrder({
         })
       }
     >
+      <p className="rounded-xl bg-info-tint p-3 text-sm">{plan.priorityHelp} {today.orderHelp}</p>
       {tasks.map((task) => (
         <TaskOrder key={task.id} task={task} tasks={tasks} />
       ))}

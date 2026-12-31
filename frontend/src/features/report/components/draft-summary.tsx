@@ -1,7 +1,7 @@
 "use client";
 
 import type { CaseDetail } from "@hackfusion/shared";
-import { ShieldCheckIcon } from "lucide-react";
+import { PencilLineIcon, ShieldCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LANGUAGES } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
@@ -56,6 +56,7 @@ export function DraftSummary({
         disabled={pending}
         className="justify-self-start"
       >
+        <PencilLineIcon aria-hidden="true" />
         {text.common.edit}
       </Button>
     </div>

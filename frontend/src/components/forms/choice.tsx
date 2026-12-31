@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useText } from "@/lib/i18n/text-provider";
 
 export interface Option {
@@ -34,6 +35,7 @@ export interface ChoiceProps {
   defaultValue?: string;
   required?: boolean;
   disabled?: boolean;
+  compact?: boolean;
   onValueChange?: (value: string) => void;
 }
 
@@ -41,6 +43,7 @@ export interface ChoiceProps {
 export function Choice({
   id,
   "aria-label": ariaLabel,
+  compact,
   options,
   empty,
   required,
@@ -63,7 +66,7 @@ export function Choice({
       <SelectTrigger
         id={id}
         aria-label={ariaLabel}
-        className="w-full rounded-lg px-3 text-base data-[size=default]:h-14"
+        className={cn("w-full rounded-lg px-3", compact ? "text-sm data-[size=default]:h-11" : "text-base data-[size=default]:h-14")}
       >
         <SelectValue placeholder={empty ?? text.common.choose} className="truncate" />
       </SelectTrigger>

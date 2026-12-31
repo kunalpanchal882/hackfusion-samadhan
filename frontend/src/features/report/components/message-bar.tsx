@@ -9,23 +9,12 @@ import { COMPLAINT_FILE_TYPES } from "@/lib/api/limits";
 import { useText } from "@/lib/i18n/text-provider";
 import { VoiceTools } from "./voice-tools";
 
-/** One bar to show, write or speak a problem. The same on the home page and in the chat. */
-export function MessageBar({
-  value,
-  placeholder,
-  busy = false,
-  canSend,
-  field,
-  onChange,
-  onSend,
-  onFiles,
-  onVoice,
-  children,
-}: {
+interface MessageBarProps {
   value: string;
   placeholder: string;
   busy?: boolean;
   canSend: boolean;
+  fieldId?: string;
   field?: Ref<HTMLTextAreaElement>;
   onChange: (change: (written: string) => string) => void;
   onSend: () => void;
@@ -34,7 +23,22 @@ export function MessageBar({
   onVoice: () => void;
   /** Above the text, such as chosen files. */
   children?: ReactNode;
-}) {
+}
+
+/** One bar to show, write or speak a problem. The same on the home page and in the chat. */
+export function MessageBar({
+  value,
+  placeholder,
+  busy = false,
+  canSend,
+  field,
+  fieldId,
+  onChange,
+  onSend,
+  onFiles,
+  onVoice,
+  children,
+}: MessageBarProps) {
   const { text } = useText();
   const [speechProblem, setSpeechProblem] = useState<string | null>(null);
 
@@ -46,14 +50,26 @@ export function MessageBar({
 
   return (
     <form
-      className="@container grid gap-3 rounded-3xl bg-card p-2 shadow-raised focus-within:ring-2 focus-within:ring-ring"
+      className="@container grid gap-2 rounded-3xl bg-card p-2 shadow-soft ring-1 ring-panel-line transition-shadow focus-within:shadow-raised focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy) onSend();
+        if (!busy && canSend) onSend();
       }}
     >
       {children}
-      <div className="flex items-end gap-1 max-md:flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-y-1">
+        <textarea
+          id={fieldId}
+          ref={field}
+          rows={1}
+          aria-label={placeholder}
+          placeholder={placeholder}
+          value={value}
+          onChange={({ target }) => onChange(() => target.value)}
+          onKeyDown={sendOnEnter}
+          maxLength={5000}
+          className="field-sizing-content max-h-48 min-h-11 min-w-0 flex-1 resize-none bg-transparent order-first basis-full px-2 py-2.5 outline-none placeholder:text-muted-foreground"
+        />
         <FileDrop
           compact
           multiple
@@ -62,25 +78,15 @@ export function MessageBar({
           accept={COMPLAINT_FILE_TYPES}
           onFiles={onFiles}
         />
-        <textarea
-          ref={field}
-          rows={1}
-          aria-label={text.report.placeholder}
-          placeholder={placeholder}
-          value={value}
-          onChange={({ target }) => onChange(() => target.value)}
-          onKeyDown={sendOnEnter}
-          maxLength={5000}
-          className="field-sizing-content max-h-48 min-h-11 min-w-0 flex-1 resize-none bg-transparent max-md:order-first max-md:basis-full px-2 py-2.5 outline-none placeholder:text-muted-foreground"
-        />
-        <span className="flex-1 md:hidden" />
-        <VoiceTools
-          busy={busy}
-          onChange={onChange}
-          onProblem={setSpeechProblem}
-          onVoice={onVoice}
-        />
-        <Button type="submit" size="icon" disabled={busy || !canSend} aria-label={text.report.send}>
+        <span className="hidden flex-1 @xs:block" />
+        <VoiceTools busy={busy} onChange={onChange} onProblem={setSpeechProblem} onVoice={onVoice} />
+        <Button
+          type="submit"
+          size="icon"
+          className="ms-auto @xs:ms-1"
+          disabled={busy || !canSend}
+          aria-label={text.report.send}
+        >
           {busy ? <Spinner /> : <ArrowUpIcon className="size-5" />}
         </Button>
       </div>

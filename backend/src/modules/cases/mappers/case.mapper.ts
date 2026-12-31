@@ -9,6 +9,7 @@ import {
   type PolicyRules,
 } from '../../policy/domain/policy-rules.js';
 import { VERY_URGENT } from '../../../constants/cases.js';
+import { toAttachment, uploader } from './attachment.mapper.js';
 import { departmentTasks, toDepartments } from './department.mapper.js';
 import { causeOf } from './timeline.mapper.js';
 import { type Answers, missingBasics } from '../domain/case-rules.js';
@@ -32,7 +33,7 @@ export const detailInclude = {
   ...summaryInclude,
   assignee: person,
   escalationOwner: person,
-  attachments: { orderBy: { createdAt: 'asc' } },
+  attachments: { orderBy: { createdAt: 'asc' }, include: uploader },
   tasks: departmentTasks,
   resolutions: { orderBy: { resolvedAt: 'desc' }, take: 1 },
   escalations: {
@@ -159,14 +160,7 @@ export function toDetail(
           response: resolution.response,
         }
       : null,
-    attachments: item.attachments.map((file) => ({
-      id: file.id,
-      purpose: file.purpose,
-      taskId: file.taskId,
-      mimeType: file.mimeType,
-      sizeBytes: Number(file.sizeBytes),
-      createdAt: file.createdAt.toISOString(),
-    })),
+    attachments: item.attachments.map(toAttachment),
     staff: isStaff ? staffView(item, hide) : null,
   };
 }

@@ -32,8 +32,12 @@ export async function StaffSide() {
       }
     >
       <SideUpdates />
-      <SideHeading>{isAdmin ? nav.system : nav.today}</SideHeading>
-      {isAdmin ? <SideSystem /> : <SideQueue counts={countByFilter(await listTasks())} />}
+      {isAdmin ? (
+        <>
+          <SideHeading>{nav.system}</SideHeading>
+          <SideSystem />
+        </>
+      ) : <SideQueue counts={countByFilter(await listTasks())} />}
     </SideMenu>
   );
 }

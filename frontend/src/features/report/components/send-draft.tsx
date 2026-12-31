@@ -1,13 +1,15 @@
 "use client";
 
 import type { CaseDetail } from "@hackfusion/shared";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SendIcon } from "lucide-react";
 import { FormError } from "@/components/forms/form-error";
 import { LinkButton } from "@/components/link-button";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/hooks/use-action";
 import { useText } from "@/lib/i18n/text-provider";
+import { reviewAddress } from "../report-address";
 import { submitDraft } from "../actions";
 import { DiscardDraft } from "./discard-draft";
 import { SendUrgent } from "./send-urgent";
@@ -26,7 +28,7 @@ export function SendDraft({
 }) {
   const { text } = useText();
   const router = useRouter();
-  const pathname = usePathname();
+  const chat = useSearchParams().get("chat");
   const { run, pending, error } = useAction();
 
   const send = () =>
@@ -38,16 +40,13 @@ export function SendDraft({
 
   return (
     <div className="grid gap-3 border-t pt-6">
-      {!draft.readyToSubmit && (
-        <p className="text-sm text-muted-foreground">{text.draft.stillNeeded}</p>
-      )}
       {draft.readyToSubmit && draft.openQuestions.length > 0 && (
         <p className="text-sm">{text.draft.urgent}</p>
       )}
       <FormError error={error} />
       {signedIn ? (
         <Button size="lg" onClick={send} disabled={!draft.readyToSubmit || pending}>
-          {pending && <Spinner />}
+          {pending ? <Spinner /> : <SendIcon aria-hidden="true" />}
           {text.draft.submit}
         </Button>
       ) : draft.veryUrgent ? (
@@ -55,7 +54,8 @@ export function SendDraft({
       ) : (
         <>
           <LinkButton
-            href={{ pathname: "/sign-in", query: { next: pathname } }} size="lg"
+            href={{ pathname: "/sign-in", query: { next: chat ? reviewAddress(chat) : "/report" } }}
+            size="lg"
           >
             {text.draft.signInToSubmit}
           </LinkButton>

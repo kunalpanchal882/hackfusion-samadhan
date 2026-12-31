@@ -1,4 +1,5 @@
 import { UsersIcon } from "lucide-react";
+import { DataTable } from "@/components/data-table";
 import { EmptyPanel } from "@/components/empty-panel";
 import { FilterSelect } from "@/components/forms/filter-select";
 import { FilterPills } from "@/components/filter-pills";
@@ -10,13 +11,7 @@ import { AddPerson } from "./add-person";
 import { FindPerson } from "./find-person";
 import { PersonRow } from "./person-row";
 
-export async function PeopleList({
-  query,
-  ownId,
-}: {
-  query: PeopleQuery;
-  ownId: string;
-}) {
+export async function PeopleList({ query, ownId }: { query: PeopleQuery; ownId: string }) {
   const [{ text, language }, { items, nextCursor }, departments] = await Promise.all([
     getText(),
     listStaff(query),
@@ -44,26 +39,34 @@ export async function PeopleList({
         />
         <AddPerson departments={options} />
       </div>
-      <FilterPills
-        label={admin.role}
-        pills={STAFF_ROLES.map((value) => ({
-          href: { pathname: "/admin/people", query: { ...kept, role: value } },
-          label: roles[value],
-          active: value === role,
-        }))}
-      />
-      {items.length === 0 && <EmptyPanel Icon={UsersIcon} title={admin.noneFound} />}
-      <ul className="divide-y">
-        {items.map((person) => (
-          <PersonRow
-            key={person.id}
-            person={{ ...person, role }}
-            department={departmentOf(person.departmentId)}
-            departments={options}
-            isSelf={person.id === ownId}
-          />
-        ))}
-      </ul>
+      <div className="grid gap-2">
+        <h2 className="text-sm font-semibold">{admin.role}</h2>
+        <FilterPills
+          label={admin.role}
+          pills={STAFF_ROLES.map((value) => ({
+            href: { pathname: "/admin/people", query: { ...kept, role: value } },
+            label: roles[value],
+            active: value === role,
+          }))}
+        />
+      </div>
+      {items.length === 0 ? <EmptyPanel Icon={UsersIcon} title={admin.noneFound} /> : (
+        <DataTable label={admin.peopleTitle} columns={[
+          { label: admin.name, className: "w-[55%] sm:w-1/3" },
+          { label: admin.department, className: "hidden sm:table-cell" },
+          { label: text.staff.case.actions },
+        ]}>
+          {items.map((person) => (
+            <PersonRow
+              key={person.id}
+              person={{ ...person, role }}
+              department={departmentOf(person.departmentId)}
+              departments={options}
+              isSelf={person.id === ownId}
+            />
+          ))}
+        </DataTable>
+      )}
       {nextCursor && (
         <LinkButton
           href={{ pathname: "/admin/people", query: { ...kept, role, cursor: nextCursor } }}

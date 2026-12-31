@@ -1,16 +1,16 @@
 "use client";
 
+import { CivicSkyline } from "@/components/civic-skyline";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
-import { BrandMark } from "@/components/layout/brand";
+import { useState } from "react";
 import { useText } from "@/lib/i18n/text-provider";
 import { uuid } from "@/lib/uuid";
 import { keepReport } from "../pending-report";
-import { ChosenFile } from "./chosen-file";
+import { ChosenFile } from "@/components/chosen-file";
 import { MessageBar } from "./message-bar";
 
 /** The first thing to do here: write, speak or show the problem. The rest is asked later. */
-export function NewReport({ topics }: { topics: ReactNode }) {
+export function NewReport() {
   const { text } = useText();
   const router = useRouter();
   const [problem, setProblem] = useState("");
@@ -26,14 +26,14 @@ export function NewReport({ topics }: { topics: ReactNode }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-6">
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center md:py-10">
-        <BrandMark className="size-12" />
-        <h2 className="max-w-md text-3xl text-balance md:text-4xl">{text.home.ask}</h2>
-        <p className="max-w-md text-pretty text-muted-foreground">{text.home.subtitle}</p>
+    <div className="grid gap-5">
+      <div className="grid justify-items-center gap-3 text-center">
+        <CivicSkyline className="w-36 md:w-52" />
+        <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{text.home.ask}</h1>
+        <p className="max-w-lg text-pretty text-muted-foreground">{text.home.subtitle}</p>
       </div>
-      {topics}
       <MessageBar
+        fieldId="problem"
         value={problem}
         placeholder={text.report.placeholder}
         canSend={problem.trim() !== "" || files.length > 0}
@@ -46,10 +46,7 @@ export function NewReport({ topics }: { topics: ReactNode }) {
           <ul className="flex flex-wrap gap-4 px-2 pt-3">
             {files.map((file) => (
               <li key={`${file.name}-${file.lastModified}-${file.size}`}>
-                <ChosenFile
-                  file={file}
-                  onRemove={() => setFiles(files.filter((other) => other !== file))}
-                />
+                <ChosenFile file={file} onRemove={() => setFiles(files.filter((other) => other !== file))} />
               </li>
             ))}
           </ul>

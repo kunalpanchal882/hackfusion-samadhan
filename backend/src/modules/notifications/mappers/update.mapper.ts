@@ -81,8 +81,12 @@ function factsOf(
 
 /** The page where the reader can act. It asks them to sign in first. */
 function pathFor({ notification }: Delivery, hidden: boolean): string {
-  const { grievanceId, recipient } = notification;
-  if (recipient.role === 'ADMIN') return '/admin';
+  const { grievanceId, recipient, topic } = notification;
+  if (recipient.role === 'ADMIN') {
+    if (topic === 'whatsapp.unlinked') return '/account#whatsapp-setup';
+    if (topic === 'delivery.failed') return '/admin/activity?show=failedMessages';
+    return '/work/cases';
+  }
   const forStaff = recipient.role !== 'CITIZEN';
   if (hidden || !grievanceId) return forStaff ? '/work/updates' : '/updates';
   if (forStaff) return `/work/cases/${grievanceId}`;

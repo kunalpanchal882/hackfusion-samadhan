@@ -7,5 +7,5 @@ export const homePath: Record<UserRole, Route> = {
   OFFICER: "/work",
   SUPERVISOR: "/work",
   SENIOR_OFFICER: "/work",
-  ADMIN: "/admin",
+  ADMIN: "/work/cases",
 };

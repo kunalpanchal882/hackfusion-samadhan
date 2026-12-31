@@ -1,5 +1,4 @@
 import type {
-  CaseAttachment,
   CaseDetail,
   Conversation,
   CreateDraftInput,
@@ -40,16 +39,9 @@ export const submitUrgent = (id: string, draftVersion: number, phone: string) =>
 
 export const loadCase = (id: string) => request<CaseDetail>(`/grievances/${id}`);
 
-export function uploadFile(id: string, file: File) {
-  const body = new FormData();
-  // The API reads the fields before the file.
-  body.set("purpose", "COMPLAINT");
-  body.set("file", file);
-  return request<CaseAttachment>(`/grievances/${id}/attachments`, {
-    method: "POST",
-    body,
-  });
-}
+/** Only before the complaint is sent. */
+export const removeFile = (id: string) =>
+  request<void>(`/attachments/${id}`, { method: "DELETE" });
 
 /** The questions a department asks for this kind of problem in this taluka. */
 export async function loadQuestions(categoryId: string, taluka: string) {

@@ -18,6 +18,7 @@ import { UrgentSent } from "./urgent-sent";
 export function DraftPanel({
   draft,
   lists,
+  manual,
   signedIn,
   onChange,
   onSave,
@@ -25,6 +26,7 @@ export function DraftPanel({
 }: {
   draft: CaseDetail | null;
   lists: FormLists;
+  manual: boolean;
   signedIn: boolean;
   onChange: (draft: CaseDetail) => void;
   onSave: (fields: DraftFields) => Promise<CaseDetail>;
@@ -33,14 +35,12 @@ export function DraftPanel({
   const { text } = useText();
   const { run, pending, error } = useAction();
   // Null while the form is closed.
-  const [questions, setQuestions] = useState<IntakeQuestion[] | null>(null);
+  const [questions, setQuestions] = useState<IntakeQuestion[] | null>(manual && !draft ? [] : null);
 
   const openForm = () =>
     run(async () => {
       const known = draft?.category && draft.taluka;
-      setQuestions(
-        known ? await loadQuestions(draft.category!.id, draft.taluka!) : [],
-      );
+      setQuestions(known ? await loadQuestions(draft.category!.id, draft.taluka!) : []);
     });
 
   const send = draft && (
@@ -48,10 +48,22 @@ export function DraftPanel({
   );
 
   return (
-    <section className="grid gap-6 p-4 md:p-6" aria-labelledby="draft-title">
-      <h2 id="draft-title" className="text-xl font-medium">
-        {text.draft.title}
-      </h2>
+    <section
+      className={questions ? "flex h-full min-h-0 flex-col gap-3 p-3" : "grid gap-6 p-4 md:p-6"}
+      aria-labelledby="draft-title"
+    >
+      <header className="grid gap-1">
+        <h2 id="draft-title" className="flex items-center gap-2 text-xl font-semibold">
+          <FileTextIcon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+          {draft && !draft.reference && !questions ? text.draft.reviewDraft : text.draft.title}
+        </h2>
+        {questions && <p className="text-sm text-muted-foreground">{text.draft.unsentHint}</p>}
+        {draft && !questions && !draft.reference && (
+          <p role="status" className="text-sm font-medium text-link">
+            {!draft.readyToSubmit ? text.draft.stillNeeded : signedIn ? text.draft.readyHint : text.status.DRAFT}
+          </p>
+        )}
+      </header>
       {questions ? (
         <DraftForm
           draft={draft}
@@ -74,8 +86,7 @@ export function DraftPanel({
           {!draft.veryUrgent && send}
         </>
       ) : (
-        <div className="grid justify-items-start gap-4 rounded-2xl bg-muted p-6">
-          <FileTextIcon className="size-6" aria-hidden="true" />
+        <div className="grid justify-items-start gap-4 rounded-2xl bg-card p-5 shadow-soft">
           <p className="text-muted-foreground">{text.draft.empty}</p>
           <Button variant="outline" onClick={openForm} disabled={pending}>
             {text.draft.fill}

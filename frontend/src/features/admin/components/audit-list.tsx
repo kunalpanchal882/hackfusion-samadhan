@@ -16,6 +16,7 @@ export async function AuditList({ items }: { items: AuditEntry[] }) {
   };
   return items.map(({ id, action, user, actor, at, reference, person, summary }) => (
     <ActivityRow
+      date={formatDate(at, language, true)}
       key={id}
       title={
         reference ? (
@@ -23,7 +24,7 @@ export async function AuditList({ items }: { items: AuditEntry[] }) {
             {readCode(action)} ·{" "}
             <Link
               href={`/work/cases?search=${encodeURIComponent(reference)}`}
-              className="text-primary underline underline-offset-4"
+              className="inline-block text-link underline underline-offset-4"
             >
               {fill(admin.complaint, { reference })}
             </Link>
@@ -37,7 +38,6 @@ export async function AuditList({ items }: { items: AuditEntry[] }) {
         !summary.startsWith(action) && summary,
         user?.name ?? actors[actor],
         user && roles[user.role],
-        formatDate(at, language, true),
       ]}
     />
   ));

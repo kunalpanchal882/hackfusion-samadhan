@@ -10,6 +10,7 @@ import type {
   TimelineEntry,
 } from '@hackfusion/shared';
 import request from 'supertest';
+import { FileStorage } from '../src/integrations/storage/file-storage.js';
 import { ClockService } from '../src/modules/clock/services/clock.service.js';
 import { AgentWorkerService } from '../src/modules/agent/services/agent-worker.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
@@ -461,6 +462,115 @@ describe('Complaint from draft to closure (e2e)', () => {
       const stranger = await signedIn(ctx.app, 'CITIZEN');
       await http().get(path).set('Cookie', stranger.cookie).expect(404);
       await http().get(path).expect(404);
+    });
+  });
+
+  describe('photos after a fix is reported', () => {
+    it('come from both sides until the citizen answers', async () => {
+      const { id, attachments } = await resolved();
+      expect(attachments.every(({ fromStaff }) => fromStaff)).toBe(true);
+      await upload(officer, id, 'AFTER_RESOLUTION').expect(409);
+      await upload(citizen, id, 'COMPLAINT').expect(409);
+      await upload(admin, id, 'EVIDENCE').expect(403);
+      const stranger = await signedIn(ctx.app, 'CITIZEN');
+      await upload(stranger, id, 'EVIDENCE').expect(404);
+
+      await upload(supervisor, id, 'EVIDENCE').expect(201);
+      await upload(officer, id, 'EVIDENCE').expect(201);
+      expect(await told(citizen, 'case.progress', id)).toBe(1);
+      await upload(citizen, id, 'EVIDENCE').expect(201);
+
+      const item = await load(citizen, id);
+      const extra = item.attachments.filter((f) => f.purpose === 'EVIDENCE');
+      expect(extra.map(({ fromStaff }) => fromStaff)).toEqual([
+        true,
+        true,
+        false,
+      ]);
+      // The checked pair still counts, and a dispute keeps what the citizen sent.
+      await answer(item, 'DISPUTE').expect(200);
+      const seen = await load(officer, id);
+      expect(seen.status).toBe('REOPENED');
+      expect(seen.attachments.map((f) => f.id)).toEqual(
+        item.attachments.map((f) => f.id),
+      );
+    });
+
+    it('stop when the complaint is closed', async () => {
+      const item = await resolved();
+      await answer(item, 'CONFIRM').expect(200);
+      await upload(citizen, item.id, 'EVIDENCE').expect(409);
+      await upload(supervisor, item.id, 'EVIDENCE').expect(409);
+    });
+
+    it('tell the officer once a day while work goes on', async () => {
+      const { id } = await submitted();
+      await ctx.prisma.grievance.update({
+        where: { id },
+        data: { assigneeId: officer.user.id },
+      });
+      await upload(citizen, id, 'EVIDENCE').expect(201);
+      await upload(citizen, id, 'EVIDENCE').expect(201);
+      expect(await told(officer, 'details.received', id)).toBe(1);
+    });
+  });
+
+  describe('removing a file', () => {
+    const remove = (cookie: string, id: string) =>
+      http().delete(`${API}/attachments/${id}`).set('Cookie', cookie);
+    const added = async (who: Person, caseId: string) => {
+      const { body } = await upload(who, caseId, 'COMPLAINT').expect(201);
+      return (body as { id: string }).id;
+    };
+
+    it('works on a draft, for its owner only', async () => {
+      const { id } = await draft();
+      const wrong = await added(citizen, id);
+      const kept = await added(citizen, id);
+      const { storageKey } = await ctx.prisma.attachment.findUniqueOrThrow({
+        where: { id: wrong },
+      });
+      const stranger = await signedIn(ctx.app, 'CITIZEN');
+      for (const other of [stranger, officer, admin]) {
+        await remove(other.cookie, wrong).expect(404);
+      }
+      await http().delete(`${API}/attachments/${wrong}`).expect(404);
+
+      const twice = await Promise.all([
+        remove(citizen.cookie, wrong),
+        remove(citizen.cookie, wrong),
+      ]);
+      expect(twice.map(({ status }) => status)).toContain(204);
+      const { attachments } = await load(citizen, id);
+      expect(attachments.map((file) => file.id)).toEqual([kept]);
+      await expect(ctx.app.get(FileStorage).read(storageKey)).rejects.toThrow();
+    });
+
+    it('works for a guest', async () => {
+      const started = await http()
+        .post(`${API}/conversations`)
+        .send({ language: 'EN' })
+        .expect(201);
+      const cookie = started.headers['set-cookie'][0].split(';')[0];
+      const created = await http()
+        .post(`${API}/grievances`)
+        .set('Cookie', cookie)
+        .send({
+          clientSubmissionId: randomUUID(),
+          conversationId: (started.body as { id: string }).id,
+        })
+        .expect(201);
+      const guest = { cookie } as Person;
+      const { id } = created.body as CaseDetail;
+      await remove(cookie, await added(guest, id)).expect(204);
+      expect((await load(guest, id)).attachments).toEqual([]);
+    });
+
+    it('is refused once the complaint is sent', async () => {
+      const { id } = await submitted();
+      const file = await added(citizen, id);
+      await remove(citizen.cookie, file).expect(409);
+      expect((await load(citizen, id)).attachments).toHaveLength(1);
     });
   });
 

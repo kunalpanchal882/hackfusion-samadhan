@@ -169,7 +169,8 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `POST /grievances/:id/answers` | Give details requested after submission |
 | `POST /grievances/:id/cancel` | Cancel a draft |
 | `POST /grievances/:id/resolution-response` | Accept or dispute one resolution |
-| `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check |
+| `POST /grievances/:id/attachments`, `GET /attachments/:id/content` | Upload; download with the same access check. After a fix is reported, both sides may add `EVIDENCE` until the citizen answers. A closed case takes no files. |
+| `DELETE /attachments/:id` | Remove a file from an unsent draft. Only its owner, and never after sending. |
 | `GET /map/areas` | Problems per area. Citizens see talukas with at least three problems. `places` lists every taluka. `atVillage` says whether the position is the village or only the taluka. |
 | `GET /categories`, `GET /departments`, `GET /talukas` | Lists for forms. Public. |
 

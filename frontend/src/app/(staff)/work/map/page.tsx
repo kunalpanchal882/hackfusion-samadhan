@@ -1,3 +1,4 @@
+import { MapPinIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageFrame } from "@/components/layout/page-frame";
@@ -26,7 +27,7 @@ async function MapWithFilters({ searchParams }: PageProps<"/work/map">) {
   const { map } = text.staff;
   const { protectedCases } = result;
   return (
-    <PageFrame title={map.title} className="grid grid-cols-1 gap-8">
+    <PageFrame Icon={MapPinIcon} title={map.title} className="grid grid-cols-1 gap-4">
       <MapFilters query={query} />
       <ProblemMap result={result} />
       {protectedCases !== null && protectedCases > 0 && (

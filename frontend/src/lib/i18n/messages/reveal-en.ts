@@ -1,5 +1,14 @@
 /** Votes on showing a hidden name. */
 export const revealEn = {
+  privacy: "Citizen privacy",
+  request: "Request a privacy vote",
+  review: "Review privacy vote",
+  allow: "Vote to allow access",
+  keep: "Vote to keep the name private",
+  effect: "Your vote helps decide whether a senior officer may view the name.",
+  requestReason: "Why access was requested",
+  voteReason: "Reason for your vote",
+  submit: "Submit vote",
   title: "The name is hidden",
   text: "Supervisors of other departments can vote to show it. Only a senior officer then sees it.",
   ask: "Ask for a vote",

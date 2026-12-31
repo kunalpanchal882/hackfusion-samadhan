@@ -7,6 +7,14 @@ export type CaseDuty = "lead" | "waiting" | "finished" | "otherDepartment" | "ot
 export function dutyOn(viewer: Viewer, item: CaseDetail): CaseDuty {
   if (item.status === "RESOLVED") return "waiting";
   if (item.status === "CLOSED" || item.status === "CANCELLED") return "finished";
+  return positionOn(viewer, item);
+}
+
+/** The same, whatever the state of the case. */
+export function positionOn(
+  viewer: Viewer,
+  item: CaseDetail,
+): Extract<CaseDuty, "lead" | "otherDepartment" | "otherOfficer"> {
   if (viewer.role === "SENIOR_OFFICER") return "lead";
   if (viewer.departmentId !== item.department?.id) return "otherDepartment";
   const officer = item.staff?.officer;

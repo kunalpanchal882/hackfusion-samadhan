@@ -22,14 +22,15 @@ function useIsActive(links: NavLink[]) {
   const longest = links
     .filter(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
     .toSorted((a, b) => b.href.length - a.href.length)[0];
-  return ({ href, also }: NavLink) => longest?.href === href || also === pathname;
+  return ({ href, also }: NavLink) =>
+    (href === "/admin" ? pathname === href : longest?.href === href) || also === pathname;
 }
 
 /** The places of the app in the header pill. */
 export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
   const isActive = useIsActive(links);
   return (
-    <nav aria-label={label} className="hidden items-center gap-1 md:flex">
+    <nav aria-label={label} className="hidden flex-wrap items-center gap-1 md:flex">
       {links.map((link) => {
         const { href, label: name, badge } = link;
         const active = isActive(link);
@@ -39,7 +40,7 @@ export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-11 items-center rounded-full px-4 text-sm transition-colors duration-200 lg:px-5",
+              "flex h-11 items-center rounded-full px-2.5 text-sm transition-colors duration-150 xl:px-4",
               active ? "bg-ink text-ink-foreground" : "hover:bg-muted",
             )}
           >
@@ -53,7 +54,15 @@ export function TopTabs({ links, label }: { links: NavLink[]; label: string }) {
 }
 
 /** The same places as a bar at the bottom of a phone. */
-export function BottomBar({ links, label }: { links: NavLink[]; label: string }) {
+export function BottomBar({
+  links,
+  label,
+  children,
+}: {
+  links: NavLink[];
+  label: string;
+  children?: ReactNode;
+}) {
   const isActive = useIsActive(links);
   return (
     <nav
@@ -83,6 +92,7 @@ export function BottomBar({ links, label }: { links: NavLink[]; label: string })
           </Link>
         );
       })}
+      {children}
     </nav>
   );
 }

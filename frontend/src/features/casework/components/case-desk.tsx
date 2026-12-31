@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
 import type { CaseDetail, DepartmentTask } from "@hackfusion/shared";
 import { Deadline } from "@/components/deadline";
-import { fill, formatDate } from "@/lib/i18n/language";
+import { ReviewNotice } from "@/components/review-notice";
+import { fill } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
 import { type CaseDuty, dutyOn } from "../case-duty";
@@ -10,6 +12,7 @@ import type { Viewer } from "../task-access";
 import { CaseActions } from "./case-actions";
 import { CasePeople } from "./case-people";
 import { FirstTasks } from "./first-tasks";
+import { PhotosLink } from "./photos-link";
 
 /** By when, who, and what to do next. */
 export async function CaseDesk({
@@ -17,11 +20,16 @@ export async function CaseDesk({
   viewer,
   tasks,
   tasksDone,
+  beside = false,
+  children,
 }: {
   item: CaseDetail;
   viewer: Viewer;
   tasks: DepartmentTask[];
   tasksDone: boolean;
+  /** Open next to a list. */
+  beside?: boolean;
+  children?: ReactNode;
 }) {
   const [{ text, language }, categories] = await Promise.all([getText(), getCategories()]);
   const { case: words } = text.staff;
@@ -29,6 +37,7 @@ export async function CaseDesk({
   const running = duty !== "waiting" && duty !== "finished";
   const department = item.department ? policyText(item.department.name, language) : "";
   const { attentionReason } = item.staff ?? {};
+  const remaining = tasksToFinish(tasks, viewer, duty);
   const why: Partial<Record<CaseDuty, string>> = {
     waiting: words.waitCitizen,
     finished: words.finished,
@@ -36,23 +45,19 @@ export async function CaseDesk({
     otherOfficer: words.otherOfficer,
   };
   return (
-    <section
-      aria-label={words.actions}
-      className="grid gap-5 rounded-2xl bg-card shadow-soft p-5 md:p-6"
-    >
+    <section aria-label={words.actions} className="grid min-w-0 gap-3 rounded-2xl bg-card p-4 shadow-soft md:p-5">
+      <ReviewNotice item={item} forStaff />
       {running && item.dueAt && (
         <div>
-          <p className="text-sm text-muted-foreground">{words.promised}</p>
+          <p className="text-sm text-muted-foreground">{item.escalationDueAt ? text.cases.originalDue : words.promised}</p>
           <Deadline dueAt={item.dueAt} overdue={item.overdue} className="text-xl font-medium" />
-          {item.escalationDueAt && (
-            <p className="mt-1 font-medium">
-              {fill(words.raisedDue, { date: formatDate(item.escalationDueAt, language) })}
-            </p>
-          )}
         </div>
       )}
-      {attentionReason && <p className="rounded-lg bg-muted p-3 text-sm">{policyText(attentionReason, language)}</p>}
-      <FirstTasks tasks={tasksToFinish(tasks, viewer, duty)} viewer={viewer} />
+      {attentionReason && (
+        <p className="rounded-lg bg-muted p-3 text-sm">{policyText(attentionReason, language)}</p>
+      )}
+      {children}
+      <FirstTasks tasks={remaining} viewer={viewer} />
       {duty === "lead" ? (
         <CaseActions
           item={{
@@ -67,6 +72,7 @@ export async function CaseDesk({
       ) : (
         <p className="text-sm">{why[duty]}</p>
       )}
+      <PhotosLink item={item} viewer={viewer} beside={beside} />
       <CasePeople item={item} />
     </section>
   );

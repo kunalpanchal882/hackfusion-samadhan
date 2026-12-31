@@ -155,6 +155,8 @@ export interface CaseSummary {
 export interface CaseAttachment {
   id: string;
   purpose: z.infer<typeof attachmentPurposeSchema>;
+  /** Added by a department, not by the citizen. */
+  fromStaff: boolean;
   taskId: string | null;
   mimeType: string;
   sizeBytes: number;

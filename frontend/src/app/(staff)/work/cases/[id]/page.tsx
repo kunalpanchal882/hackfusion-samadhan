@@ -7,6 +7,7 @@ import { requireStaff, STAFF_ROLES } from "@/features/auth/queries";
 import { CaseHeader } from "@/features/cases/components/case-header";
 import { getCase } from "@/features/cases/queries";
 import { CaseDesk } from "@/features/casework/components/case-desk";
+import { WorkPlan } from "@/features/plans/components/work-plan";
 import { getCaseTasks } from "@/features/casework/queries";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -33,17 +34,20 @@ async function Case({ params }: PageProps<"/work/cases/[id]">) {
   ]);
   return (
     <PageFrame
-      title={
-        item.category ? policyText(item.category.subcategory, language) : text.cases.untitled
-      }
+      detail
+      title={item.category ? policyText(item.category.subcategory, language) : text.cases.untitled}
       note={item.reference && `${text.cases.reference} ${item.reference}`}
-      className="grid grid-cols-1 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]"
+      className="grid min-w-0 grid-cols-1 items-start gap-4 @4xl/detail:grid-cols-[minmax(0,1fr)_21rem] @4xl/detail:grid-rows-[auto_minmax(0,1fr)]"
     >
       <CaseHeader item={item} forStaff titled={false} />
-      <aside className="lg:sticky lg:top-0 lg:row-span-2">
-        <CaseDesk item={item} viewer={user} tasks={tasks} tasksDone={allRequiredComplete} />
+      <aside className="min-w-0 @4xl/detail:col-start-2 @4xl/detail:row-span-2 @4xl/detail:row-start-1">
+        <CaseDesk item={item} viewer={user} tasks={tasks} tasksDone={allRequiredComplete}>
+          {item.departments.length > 1 && <WorkPlan caseId={item.id} tasks={tasks} decisionOnly />}
+        </CaseDesk>
       </aside>
-      <StaffCase item={item} tasks={tasks} viewer={user} />
+      <div className="min-w-0 @4xl/detail:col-start-1">
+        <StaffCase item={item} tasks={tasks} viewer={user} />
+      </div>
     </PageFrame>
   );
 }

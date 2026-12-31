@@ -21,10 +21,10 @@ export function Composer({
   const [value, setValue] = useState(starter);
   const message = value.trim();
   return (
-    <div className="shrink-0 p-3 md:p-4">
+    <div className="mx-auto w-full max-w-3xl shrink-0 px-3 pb-3 pt-2 md:px-6 md:pb-6">
       <MessageBar
         value={value}
-        placeholder={text.report.placeholder}
+        placeholder={text.report.reply}
         busy={busy}
         canSend={message !== ""}
         onChange={setValue}
