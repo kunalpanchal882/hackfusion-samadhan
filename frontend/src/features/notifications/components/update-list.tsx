@@ -42,7 +42,7 @@ export async function UpdateList({
   return (
     <div className="mx-auto grid max-w-4xl gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <p className="text-sm text-muted-foreground sm:text-base">{updates[audience]}</p>
+        <p className="text-muted-foreground max-md:hidden">{updates[audience]}</p>
         {items.length > 0 && <MarkAllRead pageHasUnread={items.some(({ readAt }) => !readAt)} />}
       </div>
       {items.length === 0 ? (

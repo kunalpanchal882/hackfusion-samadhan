@@ -30,7 +30,7 @@ export function NewReport() {
       <div className="grid justify-items-center gap-3 text-center">
         <CivicSkyline className="w-36 md:w-52" />
         <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{text.home.ask}</h1>
-        <p className="max-w-lg text-pretty text-muted-foreground">{text.home.subtitle}</p>
+        <p className="max-w-lg text-pretty text-muted-foreground max-md:hidden">{text.home.subtitle}</p>
       </div>
       <MessageBar
         fieldId="problem"

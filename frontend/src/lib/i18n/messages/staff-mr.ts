@@ -1,3 +1,4 @@
+import { groupMr } from "./group-mr";
 import { queueMr } from "./queue-mr";
 import { adminMr } from "./admin-mr";
 import { assessmentMr } from "./assessment-mr";
@@ -163,6 +164,7 @@ export const staffMr: StaffText = {
       REJECTED: "नाकारले",
     },
   },
+  group: groupMr,
   patterns: {
     likeness: { high: "दोन्हींत तेच लिहिले आहे", medium: "दोन्ही मजकूर मिळतेजुळते आहेत" },
     samePlace: "तेच ठिकाण",

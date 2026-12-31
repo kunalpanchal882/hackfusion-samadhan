@@ -2,6 +2,7 @@ import type { CaseSummary } from "@hackfusion/shared";
 import { ReviewSummary } from "./review-summary";
 import { CaseHint } from "@/components/case-hint";
 import { CaseRowLink, type ListPlace } from "@/components/case-row-link";
+import { GroupBadge } from "@/components/group-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
@@ -17,6 +18,7 @@ export async function CaseRow({ item, list }: { item: CaseSummary; list: ListPla
         </span>
         <StatusBadge status={item.status} forStaff />
       </span>
+      <GroupBadge group={item.group} />
       <ReviewSummary item={item} />
       <CaseHint {...item} priorityLabel={text.staff.today.casePriority} />
       <span className="flex flex-wrap justify-between gap-x-3 text-sm">

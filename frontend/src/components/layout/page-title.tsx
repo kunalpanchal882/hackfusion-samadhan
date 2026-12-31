@@ -16,7 +16,7 @@ export function PageTitle({
     <header className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 px-2 pt-2 md:px-3">
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3 wrap-anywhere">
         {Icon && (
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-card/80 text-primary shadow-soft md:size-11">
+          <span className="hidden size-11 shrink-0 place-items-center rounded-xl bg-card/80 text-primary shadow-soft md:grid">
             <Icon aria-hidden="true" className="size-5" />
           </span>
         )}

@@ -20,10 +20,17 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { useText } from "@/lib/i18n/text-provider";
+import { fill } from "@/lib/i18n/language";
+import { CountBadge } from "./count-badge";
 import { BottomBar, type NavLink, TopTabs } from "./nav-links";
 
 /** Each role sees the screens it works with. Updates sit behind the bell in the header. */
-export function StaffNav({ placement, role }: { placement: "header" | "bottom"; role: StaffRole }) {
+export function StaffNav({ placement, role, waitingMatches = 0 }: {
+  placement: "header" | "bottom";
+  role: StaffRole;
+  /** Reports that may be the same problem, and wait for a person to decide. */
+  waitingMatches?: number;
+}) {
   const { text } = useText();
   const pathname = usePathname();
   const router = useRouter();
@@ -50,7 +57,17 @@ export function StaffNav({ placement, role }: { placement: "header" | "bottom"; 
       : [
           { href: "/work", label: nav.today, Icon: SunIcon },
           cases,
-          { href: "/work/patterns", label: nav.patterns, Icon: RepeatIcon },
+          {
+            href: "/work/patterns",
+            label: nav.patterns,
+            Icon: RepeatIcon,
+            badge: (
+              <CountBadge
+                count={waitingMatches}
+                label={fill(text.staff.group.toDecide, { count: String(waitingMatches) })}
+              />
+            ),
+          },
           map,
           ...(role === "OFFICER" ? [] : [reports]),
         ];

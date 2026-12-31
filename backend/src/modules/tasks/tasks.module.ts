@@ -32,6 +32,11 @@ import { TaskWorkService } from './services/task-work.service.js';
     TaskTransfersService,
     TaskWorkService,
   ],
-  exports: [TaskPlanningService, TaskQueriesService, TaskTransfersService],
+  exports: [
+    TaskPlanningService,
+    TaskQueriesService,
+    TaskTransfersService,
+    TaskWorkService,
+  ],
 })
 export class TasksModule {}

@@ -1,6 +1,7 @@
 import type { CaseDetail } from "@hackfusion/shared";
 import { CircleCheckIcon, ShieldCheckIcon } from "lucide-react";
 import { PriorityLabel } from "@/components/priority-label";
+import { GroupBadge } from "@/components/group-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { fill } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
@@ -51,6 +52,7 @@ export async function CaseHeader({
       {forStaff ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <StatusBadge status={item.status} forStaff />
+          <GroupBadge group={item.group} />
           {item.priority && (
             <span className="flex flex-wrap items-center gap-1.5 text-sm">
               <span className="text-muted-foreground">{text.staff.today.casePriority}</span>

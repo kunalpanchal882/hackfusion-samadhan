@@ -63,6 +63,9 @@ src/
 - Red (`destructive`) only means late, wrong or cannot be undone. Unread counts and selected items are blue.
 - A citizen's complaint always shows the progress tracker, the next step in one sentence, and the deadline.
 - A case says first what to do now: the next step or the needed tasks with their button, then facts, then history. One filled button per step, and quiet ones for the rest.
+- Linked reports of one problem share a row (`lib/linked.ts`) under the most urgent one. Never leave a report out.
+- The site can be installed (`app/manifest.ts`). `public/sw.js` keeps only `/offline.html` on the device. Never cache pages, photos or API answers there: they are private, and phones are shared.
+- On a phone a table stacks its cells (`DataTable`). Leave out helper texts and controls that only make sense on a wide screen.
 - Updates are grouped by complaint, newest first, and a repeated reminder shows once.
 - Filters apply when they are chosen, without a second button, and live in the address.
 - Below ten cases show counts ("2 of 2"), not a percentage.

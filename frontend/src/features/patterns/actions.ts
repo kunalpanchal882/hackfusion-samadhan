@@ -1,4 +1,4 @@
-import type { Hotspot } from "@hackfusion/shared";
+import type { GroupFinished, Hotspot } from "@hackfusion/shared";
 import { request } from "@/lib/api/client";
 
 interface Pair {
@@ -11,6 +11,9 @@ export const confirmMatch = (pair: Pair) =>
 
 export const dismissMatch = (pair: Pair) =>
   request<unknown>("/duplicate-matches/dismiss", { method: "POST", body: pair });
+
+export const finishGroup = (incidentId: string, description: string) =>
+  request<GroupFinished>(`/incidents/${incidentId}/finish`, { method: "POST", body: { description } });
 
 export const unlinkReport = (incidentId: string, caseId: string) =>
   request<unknown>(`/incidents/${incidentId}/reports/${caseId}`, { method: "DELETE" });

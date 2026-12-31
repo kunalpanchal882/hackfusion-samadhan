@@ -45,13 +45,13 @@ export async function StaffCase({
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <nav
         aria-label={text.staff.nav.cases}
-        className="flex flex-wrap gap-x-3 rounded-xl bg-card px-3 shadow-soft md:sticky md:top-0 md:z-10"
+        className="flex gap-x-4 rounded-xl bg-card px-3 shadow-soft max-md:overflow-x-auto md:sticky md:flex-wrap md:gap-x-3 md:top-0 md:z-10"
       >
         {links.map(([id, label]) => (
           <a
             key={id}
             href={`#${section(id)}`}
-            className="flex min-h-11 max-w-full items-center text-sm font-medium wrap-anywhere text-link hover:underline"
+            className="flex min-h-11 max-w-full shrink-0 items-center text-sm font-medium wrap-anywhere text-link hover:underline"
           >
             {label}
           </a>

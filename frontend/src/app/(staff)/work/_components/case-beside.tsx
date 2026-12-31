@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CaseHeader } from "@/features/cases/components/case-header";
 import { getCase } from "@/features/cases/queries";
 import { CaseDesk } from "@/features/casework/components/case-desk";
+import { ProblemGroup } from "@/features/patterns/components/problem-group";
 import { WorkPlan } from "@/features/plans/components/work-plan";
 import { getCaseTasks } from "@/features/casework/queries";
 import type { Viewer } from "@/features/casework/task-access";
@@ -51,7 +52,10 @@ async function OpenCase({
         </div>
         <CaseHeader item={item} forStaff />
       </div>
-      <CaseDesk beside item={item} viewer={viewer} tasks={tasks} tasksDone={allRequiredComplete}>
+      <CaseDesk
+        beside item={item} viewer={viewer} tasks={tasks} tasksDone={allRequiredComplete}
+        linked={<ProblemGroup caseId={item.id} group={item.group} role={viewer.role} />}
+      >
         {item.departments.length > 1 && <WorkPlan caseId={item.id} tasks={tasks} decisionOnly />}
       </CaseDesk>
       <StaffCase beside item={item} tasks={tasks} viewer={viewer} />

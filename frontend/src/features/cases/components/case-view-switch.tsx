@@ -9,9 +9,10 @@ export async function CaseViewSwitch({ query, base = "/work/cases" }: {
 }) {
   const { text } = await getText();
   return (
+    // A phone shows one kind of list, so there is nothing to choose.
     <nav aria-label={text.cases.viewLabel} className={cn(
-      "w-fit shrink-0 rounded-full bg-card shadow-soft",
-      base === "/complaints" ? "inline-flex p-1" : "hidden md:inline-flex",
+      "hidden w-fit shrink-0 rounded-full bg-card shadow-soft md:inline-flex",
+      base === "/complaints" && "p-1",
     )}>
       {(["table", "cards"] as const).map((view) => {
         const Icon = view === "table" ? Table2Icon : LayoutGridIcon;

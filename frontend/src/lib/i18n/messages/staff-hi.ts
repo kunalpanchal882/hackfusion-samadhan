@@ -1,3 +1,4 @@
+import { groupHi } from "./group-hi";
 import { queueHi } from "./queue-hi";
 import { adminHi } from "./admin-hi";
 import { assessmentHi } from "./assessment-hi";
@@ -163,6 +164,7 @@ export const staffHi: StaffText = {
       REJECTED: "अस्वीकृत",
     },
   },
+  group: groupHi,
   patterns: {
     likeness: { high: "दोनों में एक ही बात लिखी है", medium: "दोनों की बात मिलती-जुलती है" },
     samePlace: "एक ही जगह",

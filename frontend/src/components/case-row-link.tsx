@@ -24,7 +24,7 @@ export function CaseRowLink({
   children: ReactNode;
 }) {
   const open = list.openCase === caseId;
-  const look = cn("min-w-0 grid-cols-1 gap-1.5 wrap-anywhere transition-colors duration-200", compact ? "rounded-lg p-2" : "px-4 py-3");
+  const look = cn("min-w-0 grid-cols-1 gap-1.5 wrap-anywhere transition-colors duration-200", compact ? "rounded-lg p-2 max-md:px-0" : "px-4 py-3");
   return (
     <>
       <Link href={`/work/cases/${caseId}`} className={cn("grid hover:bg-muted @4xl/desk:hidden", look)}>

@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   rewrites: async () => [
     { source: "/api/v1/:path*", destination: `${API_URL}/api/v1/:path*` },
   ],
+  headers: async () => [
+    {
+      // A new version of the service worker must reach every phone at once.
+      source: "/sw.js",
+      headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+    },
+  ],
   experimental: {
     // The assistant may think for longer than the default 30 seconds without sending anything.
     proxyTimeout: 180_000,

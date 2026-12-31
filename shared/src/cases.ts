@@ -127,6 +127,13 @@ export interface CurrentConversation {
 /** How a complaint reached us, or how a message travels. */
 export type CommunicationChannel = "WEB" | "PHONE_CALL" | "WHATSAPP" | "SMS" | "EMAIL";
 
+/** Reports of one problem that a person linked. Every report keeps its own reference and deadline. */
+export interface CaseGroup {
+  id: string;
+  /** All linked reports, this one included. At least two. */
+  reports: number;
+}
+
 export interface CaseSummary {
   id: string;
   reference: string | null;
@@ -150,6 +157,8 @@ export interface CaseSummary {
   escalationLevel: EscalationLevel;
   /** Deadline of the current escalation level, once escalated. */
   escalationDueAt: string | null;
+  /** Staff only. */
+  group: CaseGroup | null;
 }
 
 export interface CaseAttachment {

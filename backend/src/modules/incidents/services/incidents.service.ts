@@ -1,14 +1,9 @@
-import type {
-  DuplicateMatch,
-  Incident,
-  MatchedReport,
-} from '@hackfusion/shared';
+import type { DuplicateMatch, Incident } from '@hackfusion/shared';
 import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { redact } from '../../../common/redact.js';
 import type { Grievance, Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { Actor } from '../../auth/decorators/actor.js';
@@ -17,6 +12,11 @@ import { recordAudit, recordHistory } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { notifyCitizen } from '../../case-core/citizen-updates.js';
 import { ClockService } from '../../clock/services/clock.service.js';
+import {
+  incidentInclude,
+  toIncident,
+  toReport,
+} from '../mappers/incident.mapper.js';
 
 type Tx = Prisma.TransactionClient;
 interface Pair {
@@ -35,16 +35,14 @@ export class IncidentsService {
     private readonly clock: ClockService,
   ) {}
 
+  /** Matches that wait for a person's decision. */
+  countMatches(actor: Actor): Promise<number> {
+    return this.prisma.duplicateMatch.count({ where: openMatches(actor) });
+  }
+
   async listMatches(actor: Actor): Promise<DuplicateMatch[]> {
-    const scope = caseScope(actor);
     const matches = await this.prisma.duplicateMatch.findMany({
-      where: {
-        status: 'PENDING',
-        OR: [{ source: scope }, { candidate: scope }],
-        // A report can become protected after it was matched.
-        source: { sensitive: false, identityHiding: false },
-        candidate: { sensitive: false, identityHiding: false },
-      },
+      where: openMatches(actor),
       include: { source: true, candidate: true },
       orderBy: { combinedScore: 'desc' },
       take: 100,
@@ -141,20 +139,20 @@ export class IncidentsService {
   async list(actor: Actor): Promise<Incident[]> {
     const incidents = await this.prisma.incident.findMany({
       where: { grievances: { some: caseScope(actor) } },
-      include: { grievances: { orderBy: { submittedAt: 'asc' } } },
+      include: incidentInclude,
       orderBy: { startedAt: 'desc' },
       take: 100,
     });
-    return incidents.map(toIncident);
+    return incidents.map((item) => toIncident(item, actor, this.clock.now()));
   }
 
   async get(actor: Actor, id: string): Promise<Incident> {
     const incident = await this.prisma.incident.findFirst({
       where: { id, grievances: { some: caseScope(actor) } },
-      include: { grievances: { orderBy: { submittedAt: 'asc' } } },
+      include: incidentInclude,
     });
     if (!incident) throw new NotFoundException('Incident not found');
-    return toIncident(incident);
+    return toIncident(incident, actor, this.clock.now());
   }
 
   private async decide(
@@ -232,27 +230,13 @@ export class IncidentsService {
   }
 }
 
-const toReport = (item: Grievance): MatchedReport => ({
-  id: item.id,
-  reference: item.reference,
-  status: item.status,
-  description: item.description && redact(item.description),
-  taluka: item.taluka,
-  locality: item.locality,
-  submittedAt: item.submittedAt?.toISOString() ?? null,
-  incidentId: item.incidentId,
-});
-
-const toIncident = (
-  item: Prisma.IncidentGetPayload<{ include: { grievances: true } }>,
-): Incident => ({
-  id: item.id,
-  summary: item.summary,
-  taluka: item.taluka,
-  locality: item.locality,
-  startedAt: item.startedAt.toISOString(),
-  reports: item.grievances.map((report) => {
-    const { description: _description, ...rest } = toReport(report);
-    return rest;
-  }),
-});
+function openMatches(actor: Actor): Prisma.DuplicateMatchWhereInput {
+  const scope = caseScope(actor);
+  return {
+    status: 'PENDING',
+    OR: [{ source: scope }, { candidate: scope }],
+    // A report can become protected after it was matched.
+    source: { sensitive: false, identityHiding: false },
+    candidate: { sensitive: false, identityHiding: false },
+  };
+}

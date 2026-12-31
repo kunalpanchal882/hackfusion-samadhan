@@ -5,6 +5,7 @@ import { DataTable } from "@/components/data-table";
 import { EmptyPanel } from "@/components/empty-panel";
 import { FilterSelect } from "@/components/forms/filter-select";
 import { TextLink } from "@/components/text-link";
+import { byProblem, type Linked } from "@/lib/linked";
 import { getText } from "@/lib/i18n/server";
 import { getWorkload } from "../queries";
 import { isDecider, type Viewer } from "../task-access";
@@ -29,10 +30,10 @@ export async function MyTasks({
   const counts = countByFilter(tasks);
   const senior = viewer.role === "SENIOR_OFFICER";
   const list: ListPlace = { path: "/work", query: { show: filter, ...(senior && { desk: "tasks" }) }, openCase };
-  const row = (task: DepartmentTask) => {
+  const row = ({ first: task, others }: Linked<DepartmentTask>) => {
     const choices = officers.filter(({ departmentId }) => departmentId === task.department.id);
     return (
-      <TaskRow key={task.id} task={task} list={list} showOwner={isDecider(viewer)}>
+      <TaskRow key={task.id} task={task} linked={others} list={list} showOwner={isDecider(viewer)}>
         {!task.responsible && choices.length > 0 && (
           <AssignTask
             taskId={task.id}
@@ -66,7 +67,7 @@ export async function MyTasks({
         </div>
       </div>
       {shown.length > 0 && (
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground max-md:hidden">
           {filter === "waiting" ? today.waitingGuide : isDecider(viewer) ? today.teamGuide : today.officerGuide}
         </p>
       )}
@@ -74,7 +75,7 @@ export async function MyTasks({
         <DataTable label={today.tasks} columns={[
           { label: today.tasks, className: "w-3/5" },
           { label: text.cases.statusHeading },
-        ]}>{shown.map(row)}</DataTable>
+        ]}>{byProblem(shown, ({ case: { group } }) => group).map(row)}</DataTable>
       ) : filter !== "all" ? (
         <EmptyPanel illustration="work" Icon={CoffeeIcon} title={today.filteredEmpty}>
           <TextLink href={senior ? "/work?desk=tasks" : "/work"}>{today.allTasks}</TextLink>

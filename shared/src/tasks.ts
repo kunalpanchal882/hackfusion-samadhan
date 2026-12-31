@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { UserRole } from "./auth.js";
-import { type CommunicationChannel, type Priority, prioritySchema } from "./cases.js";
+import { type CaseGroup, type CommunicationChannel, type Priority, prioritySchema } from "./cases.js";
 
 const reason = z.string().trim().min(5, "Give a short reason").max(500);
 
@@ -64,6 +64,8 @@ export interface DepartmentTask {
     priority: Priority | null;
     source: CommunicationChannel;
     submittedAt: string | null;
+    /** Staff only. Other reports of the same problem. */
+    group: CaseGroup | null;
   };
   title: string;
   categoryId: string;

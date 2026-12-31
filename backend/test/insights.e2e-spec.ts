@@ -1,16 +1,23 @@
 import type {
   AuditEntry,
+  CaseDetail,
+  CaseSummary,
   CategorySettings,
+  DepartmentTask,
   DuplicateMatch,
+  GroupFinished,
   Hotspot,
   HotspotCheck,
   Incident,
   IntegrationStatus,
   MapResult,
   OfficerWorkload,
+  Page,
   PerformanceReport,
 } from '@hackfusion/shared';
 import request from 'supertest';
+import { SESSION_COOKIE } from '../src/constants/auth.js';
+import { SessionsService } from '../src/modules/auth/services/sessions.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
 import { createTestApp } from './create-app.js';
 import { v1 } from './policy-fixtures.js';
@@ -191,6 +198,135 @@ describe('Incidents, hotspots and insights (e2e)', () => {
         where: { id: { in: [a, b] } },
       });
       expect(apart.every((item) => item.incidentId === null)).toBe(true);
+    });
+
+    describe('finishing a group', () => {
+      const spot = { taluka: 'Hadgaon', locality: 'Bus Stand' };
+      const fix = { description: 'The broken pipe was replaced.' };
+      const linked = async (count: number) => {
+        const ids: string[] = [];
+        for (let n = 0; n < count; n++) ids.push(await report(spot));
+        for (const id of ids.slice(1)) {
+          const pair = await match(ids[0], id);
+          await post(water, '/duplicate-matches/confirm', pair).expect(200);
+        }
+        const { incidentId } = await ctx.prisma.grievance.findUniqueOrThrow({
+          where: { id: ids[0] },
+        });
+        return { ids, incidentId: incidentId! };
+      };
+      const statusOf = async (id: string) =>
+        (await ctx.prisma.grievance.findUniqueOrThrow({ where: { id } }))
+          .status;
+
+      it('counts waiting matches for the people who can decide them', async () => {
+        const before = await read<{ count: number }>(
+          water,
+          '/duplicate-matches/count',
+        );
+        await match(await report(spot), await report(spot));
+        const counts = await Promise.all(
+          [water, other].map((who) =>
+            read<{ count: number }>(who, '/duplicate-matches/count'),
+          ),
+        );
+        expect(counts).toEqual([{ count: before.count + 1 }, { count: 0 }]);
+        await get(admin, '/duplicate-matches/count').expect(403);
+      });
+
+      it('tells staff how many people reported it, and citizens nothing', async () => {
+        const { ids, incidentId } = await linked(3);
+        const group = { id: incidentId, reports: 3 };
+        const cases = await read<Page<CaseSummary>>(waterBoss, '/grievances', {
+          taluka: spot.taluka,
+        });
+        expect(cases.items.find(({ id }) => id === ids[0])?.group).toEqual(
+          group,
+        );
+        const tasks = await read<Page<DepartmentTask>>(waterBoss, '/tasks', {
+          limit: 100,
+        });
+        const task = tasks.items.find((item) => item.grievanceId === ids[1]);
+        expect(task?.case.group).toEqual(group);
+
+        const { identity } = await ctx.prisma.grievance.findUniqueOrThrow({
+          where: { id: ids[0] },
+          select: { identity: { select: { conversation: true } } },
+        });
+        const citizen = await ctx.prisma.user.findUniqueOrThrow({
+          where: { id: identity!.conversation.citizenId! },
+        });
+        const { token } = await ctx.app.get(SessionsService).create(citizen);
+        const own = await http()
+          .get(`${API}/grievances/${ids[0]}`)
+          .set('Cookie', `${SESSION_COOKIE}=${token}`)
+          .expect(200);
+        expect((own.body as CaseDetail).group).toBeNull();
+      });
+
+      it('reports one fix for every case, and leaves each citizen their own answer', async () => {
+        const { ids, incidentId } = await linked(3);
+        const path = `/incidents/${incidentId}/finish`;
+        await post(other, path, fix).expect(404);
+        await post(admin, path, fix).expect(403);
+        await post(waterBoss, path, { description: 'Done' }).expect(400);
+
+        const done = (await post(waterBoss, path, fix).expect(200))
+          .body as GroupFinished;
+        expect(done.finished.map(({ id }) => id)).toEqual(ids);
+        expect(done.open).toEqual([]);
+        expect(await Promise.all(ids.map(statusOf))).toEqual(
+          ids.map(() => 'RESOLVED'),
+        );
+        expect(await told('case.resolved', ids)).toBe(3);
+        expect(
+          await ctx.prisma.resolution.count({
+            where: { grievanceId: { in: ids }, response: null },
+          }),
+        ).toBe(3);
+        await post(waterBoss, path, fix).expect(409);
+      });
+
+      it('leaves protected cases, unfinished work and cases of a colleague open', async () => {
+        const { ids, incidentId } = await linked(5);
+        const [plain, hidden, photos, shared, colleague] = ids;
+        const change = (id: string, data: object) =>
+          ctx.prisma.grievance.update({ where: { id }, data });
+        await change(hidden, { sensitive: true });
+        await change(photos, { evidenceMode: 'BEFORE_AFTER' });
+        await change(colleague, { departmentId: 'D010', assigneeId: null });
+        const task = await ctx.prisma.departmentTask.findFirstOrThrow({
+          where: { grievanceId: shared },
+        });
+        await ctx.prisma.departmentTask.create({
+          data: {
+            grievanceId: shared,
+            departmentId: 'D010',
+            categoryId: task.categoryId,
+            title: 'Close the road',
+            slaDays: task.slaDays,
+            dueAt: task.dueAt,
+          },
+        });
+
+        const { finished, open } = (
+          await post(waterBoss, `/incidents/${incidentId}/finish`, fix).expect(
+            200,
+          )
+        ).body as GroupFinished;
+        expect(finished.map(({ id }) => id)).toEqual([plain]);
+        expect(
+          Object.fromEntries(open.map(({ id, reason }) => [id, reason])),
+        ).toEqual({
+          [hidden]: 'PROTECTED',
+          [photos]: 'PHOTOS',
+          [shared]: 'TASKS',
+          [colleague]: 'NOT_YOURS',
+        });
+        expect(await statusOf(hidden)).toBe('ASSIGNED');
+        expect(await statusOf(colleague)).toBe('ASSIGNED');
+        expect(await told('case.resolved', ids)).toBe(1);
+      });
     });
   });
 

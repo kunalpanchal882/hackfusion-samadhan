@@ -228,6 +228,14 @@ export const en = {
     empty: "You will see news about your complaints here.",
     unread: "New",
   },
+  install: {
+    title: "Install the app",
+    text: "Opens from your home screen, like any other app.",
+    manual: "In Safari, tap Share and then “Add to Home Screen”.",
+    action: "Install",
+    offlineTitle: "You are offline",
+    offlineText: "Check your internet connection. This page opens again by itself when you are back online.",
+  },
   profile: {
     preferences: "Preferences",
     system: "System settings",

@@ -1,11 +1,14 @@
 import type { CaseSummary, Page } from "@hackfusion/shared";
 import Link from "next/link";
 import { PriorityLabel } from "@/components/priority-label";
+import { GroupBadge } from "@/components/group-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { policyText } from "@/lib/i18n/policy-text";
+import { byProblem } from "@/lib/linked";
 import { getText } from "@/lib/i18n/server";
 import { DueDate } from "./due-date";
+import { LinkedCases } from "./linked-cases";
 import { ReviewSummary } from "./review-summary";
 import { MoreCases } from "./more-cases";
 
@@ -27,7 +30,7 @@ export async function CaseTable({ page, query }: { page: Page<CaseSummary>; quer
             </TableRow>
           </TableHeader>
           <TableBody>
-            {page.items.map((item) => (
+            {byProblem(page.items, ({ group }) => group).map(({ first: item, others }) => (
               <TableRow key={item.id} className="hover:bg-muted">
                 <TableCell>
                   <Link href={`/work/cases/${item.id}`} className="grid min-h-11 gap-1 text-link hover:underline">
@@ -36,6 +39,8 @@ export async function CaseTable({ page, query }: { page: Page<CaseSummary>; quer
                     </span>
                     <span className="text-xs text-muted-foreground">{item.reference}</span>
                   </Link>
+                  <GroupBadge group={item.group} />
+                  <LinkedCases cases={others} />
                 </TableCell>
                 <TableCell>
                   {item.department ? policyText(item.department.name, language) : "—"}

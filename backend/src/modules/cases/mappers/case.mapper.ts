@@ -2,6 +2,7 @@ import { redact } from '../../../common/redact.js';
 import type { CaseDetail, CaseSummary } from '@hackfusion/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { isFinished } from '../../case-core/case-status.js';
+import { groupInclude, toGroup } from '../../case-core/case-group.js';
 import { excerptOf } from '../../case-core/excerpt.js';
 import { dueState } from '../../case-core/due-state.js';
 import {
@@ -22,6 +23,7 @@ const SHOWN_IN_BROWSERS = ['image/jpeg', 'image/png', 'image/webp'];
 export const summaryInclude = {
   category: { select: { id: true, category: true, subcategory: true } },
   department: { select: { id: true, name: true } },
+  incident: groupInclude,
   attachments: {
     where: { purpose: 'COMPLAINT', mimeType: { in: SHOWN_IN_BROWSERS } },
     orderBy: { createdAt: 'asc' },
@@ -69,7 +71,11 @@ function firstPhoto({ attachments }: SummaryRecord): string | null {
 }
 
 /** Never contains an identity, and nothing the citizen wrote in a protected case. */
-export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
+export function toSummary(
+  item: SummaryRecord,
+  isStaff: boolean,
+  now: Date,
+): CaseSummary {
   return {
     source: item.source,
     excerpt: excerptOf(item),
@@ -92,6 +98,7 @@ export function toSummary(item: SummaryRecord, now: Date): CaseSummary {
     ...dueState(isFinished(item.status) ? null : item.dueAt, now),
     escalationLevel: item.escalationLevel,
     escalationDueAt: item.escalationDueAt?.toISOString() ?? null,
+    group: isStaff ? toGroup(item.incident) : null,
   };
 }
 
@@ -115,7 +122,7 @@ export function toDetail(
   const veryUrgent = policy?.category.defaultPriority === VERY_URGENT;
   const [resolution] = item.resolutions;
   return {
-    ...toSummary(item, now),
+    ...toSummary(item, isStaff, now),
     draftVersion: item.draftVersion,
     description:
       hide && item.description ? redact(item.description) : item.description,

@@ -6,6 +6,7 @@ import { keepReport, takeReport } from "../src/features/report/pending-report";
 import { raisedTo } from "../src/features/cases/raised";
 import { safePath } from "../src/features/auth/safe-path";
 import { reportAddress, reviewAddress } from "../src/features/report/report-address";
+import { byProblem } from "../src/lib/linked";
 import { savedTheme } from "../src/lib/theme";
 
 test("citizens see confirmations and drafts first without losing or mutating results", () => {
@@ -77,4 +78,13 @@ test("review responsibility ends when the citizen is asked to confirm or the cas
       expect(raisedTo({ status, escalationLevel })).toBeNull();
     }
   }
+});
+
+test("reports of one problem share a row under the most urgent one, and none is lost", () => {
+  const item = (id, group) => ({ id, group: group && { id: group, reports: 2 } });
+  const items = [item(1, "A"), item(2, null), item(3, "B"), item(4, "A"), item(5, null), item(6, "A")];
+  const rows = byProblem(items, ({ group }) => group);
+  expect(rows.map(({ first }) => first.id)).toEqual([1, 2, 3, 5]);
+  expect(rows[0].others.map(({ id }) => id)).toEqual([4, 6]);
+  expect(rows.flatMap(({ first, others }) => [first, ...others])).toHaveLength(items.length);
 });

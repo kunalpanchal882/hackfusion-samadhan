@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { StaffNav } from "@/components/layout/staff-nav";
 import { SignOutItem } from "@/features/auth/components/sign-out-item";
 import { getUser } from "@/features/auth/queries";
+import { countMatches } from "@/features/patterns/queries";
 import { LiveUpdates } from "@/features/notifications/components/live-updates";
 import { UpdatesBell } from "@/features/notifications/components/updates-bell";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
@@ -49,7 +50,8 @@ async function Nav({ placement }: { placement: "header" | "bottom" }) {
   const user = await getUser();
   // The page itself sends guests and citizens away.
   if (!user || user.role === "CITIZEN") return null;
-  return <StaffNav placement={placement} role={user.role} />;
+  const waiting = user.role === "ADMIN" ? 0 : await countMatches();
+  return <StaffNav placement={placement} role={user.role} waitingMatches={waiting} />;
 }
 
 async function Account() {

@@ -1,6 +1,7 @@
 import type { DepartmentTask } from '@hackfusion/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { Actor } from '../../auth/decorators/actor.js';
+import { groupInclude, toGroup } from '../../case-core/case-group.js';
 import { excerptOf } from '../../case-core/excerpt.js';
 import { dueState } from '../../case-core/due-state.js';
 import { waitingOn } from '../domain/task-rules.js';
@@ -19,6 +20,7 @@ export const taskInclude = {
       priority: true,
       source: true,
       submittedAt: true,
+      incident: groupInclude,
     },
   },
   department: { select: { id: true, name: true } },
@@ -69,6 +71,7 @@ export function toTaskView(
       priority: task.grievance.priority,
       source: task.grievance.source,
       submittedAt: task.grievance.submittedAt?.toISOString() ?? null,
+      group: staff ? toGroup(task.grievance.incident) : null,
     },
     title: task.title,
     categoryId: task.categoryId,

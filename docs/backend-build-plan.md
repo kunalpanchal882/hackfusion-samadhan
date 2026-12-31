@@ -196,6 +196,8 @@ All paths start with `/api/v1`. Lists use cursor pagination. Bodies are validate
 | `GET /grievances/:id/ai-review` | Staff | Summary, similar cases, suggested tasks, policy reason |
 | `GET /duplicate-matches`, `POST /duplicate-matches/confirm`, `POST /duplicate-matches/dismiss` | Staff | Body carries both grievance IDs. A match gives its likeness, same place or not, and the hours between, so that the screen can say why in any language. |
 | `GET /incidents`, `GET /incidents/:id`, `DELETE /incidents/:id/reports/:grievanceId` | Staff | Grouped reports, and undoing a wrong grouping |
+| `GET /duplicate-matches/count` | Staff | How many matches wait for a decision, for the menu |
+| `POST /incidents/:id/finish` | Staff | One fix for every linked case that this person leads: finishes the lead department's tasks and reports the fix, with the same checks as for one case. Answers which cases stay open and why (protected, review, someone else's, unfinished tasks, photos). Every citizen still confirms their own |
 | `GET /hotspots`, `GET /hotspots/check` | Staff | Recurring problems, and why one place is or is not recurring |
 | `POST /hotspots/scan` | Senior officer, admin | Search now. It also runs every night. |
 | `POST /hotspots/:id/decide` | Supervisor, senior officer | Approve an inspection or dismiss |

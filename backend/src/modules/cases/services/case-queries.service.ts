@@ -88,7 +88,9 @@ export class CaseQueriesService {
     });
     const page = items.slice(0, limit);
     return {
-      items: page.map((item) => toSummary(item, this.clock.now())),
+      items: page.map((item) =>
+        toSummary(item, isStaff({ actor }), this.clock.now()),
+      ),
       nextCursor: items.length > limit ? page[page.length - 1].id : null,
     };
   }

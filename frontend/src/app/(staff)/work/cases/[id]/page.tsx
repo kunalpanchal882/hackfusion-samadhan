@@ -7,6 +7,7 @@ import { requireStaff, STAFF_ROLES } from "@/features/auth/queries";
 import { CaseHeader } from "@/features/cases/components/case-header";
 import { getCase } from "@/features/cases/queries";
 import { CaseDesk } from "@/features/casework/components/case-desk";
+import { ProblemGroup } from "@/features/patterns/components/problem-group";
 import { WorkPlan } from "@/features/plans/components/work-plan";
 import { getCaseTasks } from "@/features/casework/queries";
 import { policyText } from "@/lib/i18n/policy-text";
@@ -41,7 +42,10 @@ async function Case({ params }: PageProps<"/work/cases/[id]">) {
     >
       <CaseHeader item={item} forStaff titled={false} />
       <aside className="min-w-0 @4xl/detail:col-start-2 @4xl/detail:row-span-2 @4xl/detail:row-start-1">
-        <CaseDesk item={item} viewer={user} tasks={tasks} tasksDone={allRequiredComplete}>
+        <CaseDesk
+          item={item} viewer={user} tasks={tasks} tasksDone={allRequiredComplete}
+          linked={<ProblemGroup caseId={item.id} group={item.group} role={user.role} />}
+        >
           {item.departments.length > 1 && <WorkPlan caseId={item.id} tasks={tasks} decisionOnly />}
         </CaseDesk>
       </aside>

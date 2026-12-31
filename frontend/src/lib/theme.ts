@@ -4,7 +4,14 @@ export type Theme = (typeof THEMES)[number];
 const STORAGE_KEY = "samadhan_theme";
 const CHANGE_EVENT = "samadhan-theme";
 /** The top of the page, for the browser's own bar on a phone. Matches the start of `--panel` in globals.css. */
-const BAR = { light: "#eaf0fb", dark: "#16213a" };
+export const BAR_COLORS = { light: "#eaf0fb", dark: "#16213a" };
+
+/** True when a page must start dark. For scripts that run before or without React. */
+export const SAVED_THEME_IS_DARK = `(() => {
+  let saved = null;
+  try { saved = localStorage.getItem("${STORAGE_KEY}"); } catch {}
+  return saved === "dark" || (saved === "device" && matchMedia("(prefers-color-scheme: dark)").matches);
+})()`;
 
 /**
  * Runs in <head> before the first paint, so a dark page never flashes white.
@@ -14,9 +21,7 @@ const BAR = { light: "#eaf0fb", dark: "#16213a" };
 export const THEME_SCRIPT = `(() => {
   const device = matchMedia("(prefers-color-scheme: dark)");
   const apply = () => {
-    let saved = null;
-    try { saved = localStorage.getItem("${STORAGE_KEY}"); } catch {}
-    const dark = saved === "dark" || (saved === "device" && device.matches);
+    const dark = ${SAVED_THEME_IS_DARK};
     document.documentElement.classList.toggle("dark", dark);
     let bar = document.querySelector('meta[name="theme-color"]');
     if (!bar) {
@@ -24,7 +29,7 @@ export const THEME_SCRIPT = `(() => {
       bar.name = "theme-color";
       document.head.append(bar);
     }
-    bar.content = dark ? "${BAR.dark}" : "${BAR.light}";
+    bar.content = dark ? "${BAR_COLORS.dark}" : "${BAR_COLORS.light}";
   };
   apply();
   device.addEventListener("change", apply);

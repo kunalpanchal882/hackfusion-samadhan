@@ -1,3 +1,4 @@
+import { groupEn } from "./group-en";
 import { queueEn } from "./queue-en";
 import { adminEn } from "./admin-en";
 import { assessmentEn } from "./assessment-en";
@@ -163,6 +164,7 @@ export const staffEn = {
       REJECTED: "Rejected",
     },
   },
+  group: groupEn,
   patterns: {
     likeness: { high: "The texts say the same", medium: "The texts are alike" },
     samePlace: "same place",

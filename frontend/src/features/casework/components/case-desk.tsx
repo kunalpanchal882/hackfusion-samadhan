@@ -21,6 +21,7 @@ export async function CaseDesk({
   tasks,
   tasksDone,
   beside = false,
+  linked,
   children,
 }: {
   item: CaseDetail;
@@ -29,6 +30,8 @@ export async function CaseDesk({
   tasksDone: boolean;
   /** Open next to a list. */
   beside?: boolean;
+  /** Other reports of the same problem. */
+  linked?: ReactNode;
   children?: ReactNode;
 }) {
   const [{ text, language }, categories] = await Promise.all([getText(), getCategories()]);
@@ -72,6 +75,7 @@ export async function CaseDesk({
       ) : (
         <p className="text-sm">{why[duty]}</p>
       )}
+      {linked}
       <PhotosLink item={item} viewer={viewer} beside={beside} />
       <CasePeople item={item} />
     </section>

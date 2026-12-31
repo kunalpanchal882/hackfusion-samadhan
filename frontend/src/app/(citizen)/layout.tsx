@@ -11,6 +11,7 @@ import { UnreadBadge } from "@/features/notifications/components/unread-badge";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
 import { ThemeSwitch } from "@/features/settings/components/theme-switch";
 import { getText } from "@/lib/i18n/server";
+import { cn } from "@/lib/utils";
 import { CitizenSide } from "./_components/citizen-side";
 
 export default function CitizenLayout({ children }: LayoutProps<"/">) {
@@ -40,7 +41,8 @@ async function Account() {
   return (
     <>
       <LanguageSwitch signedIn={user !== null} />
-      <ThemeSwitch />
+      {/* On a phone, someone who is signed in finds it in the profile. */}
+      <div className={cn(user && "max-md:hidden")}><ThemeSwitch /></div>
       {user ? (
         <>
           <LiveUpdates />

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Priority } from "./cases.js";
+import type { CaseStatus, Priority } from "./cases.js";
 import { prioritySchema } from "./cases.js";
 import type { Person } from "./tasks.js";
 
@@ -13,7 +13,7 @@ export const matchPairSchema = z.object({
 export interface MatchedReport {
   id: string;
   reference: string | null;
-  status: string;
+  status: CaseStatus;
   description: string | null;
   taluka: string | null;
   locality: string | null;
@@ -39,7 +39,25 @@ export interface Incident {
   taluka: string;
   locality: string | null;
   startedAt: string;
-  reports: Omit<MatchedReport, "description">[];
+  reports: GroupedReport[];
+}
+
+export interface GroupedReport extends Omit<MatchedReport, "description"> {
+  dueAt: string | null;
+  overdue: boolean;
+  /** False for a case of another department, which answers "not found". */
+  canOpen: boolean;
+  /** This person may report the fix of this case now. */
+  canFinish: boolean;
+}
+
+/** Why a report of a group stays open. */
+export type StaysOpenReason = "PROTECTED" | "REVIEW" | "NOT_YOURS" | "TASKS" | "PHOTOS";
+
+/** One fix, reported for every case of a group that this person leads. */
+export interface GroupFinished {
+  finished: { id: string; reference: string | null }[];
+  open: { id: string; reference: string | null; reason: StaysOpenReason }[];
 }
 
 // Hotspots

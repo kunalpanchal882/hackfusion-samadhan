@@ -5,6 +5,7 @@ import { ChannelIcon } from "@/components/channel-icon";
 import { PageFrame } from "@/components/layout/page-frame";
 import { getText } from "@/lib/i18n/server";
 import { formatPhone } from "@/lib/phone";
+import { InstallApp } from "./install-app";
 import { LanguageSwitch } from "./language-switch";
 import { NameForm } from "./name-form";
 import { ThemeSwitch } from "./theme-switch";
@@ -53,6 +54,7 @@ export async function ProfileFrame({ user, children, signOut }: {
               <dd><ThemeSwitch labelled /></dd>
             </div>
           </dl>
+          <InstallApp />
           <div className="mt-2 border-t pt-3">{signOut}</div>
         </section>
         {children && <div className="grid min-w-0 gap-4 @3xl/profile:col-start-1">{children}</div>}

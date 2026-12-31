@@ -8,7 +8,7 @@ export async function MapFilters({ query }: { query: MapQuery }) {
   const [{ text, language }, departments] = await Promise.all([getText(), getDepartments()]);
   const { map, admin } = text.staff;
   return (
-    <div className="grid gap-2 rounded-2xl bg-card p-3 shadow-soft sm:grid-cols-2 lg:grid-cols-[minmax(9rem,12rem)_minmax(12rem,18rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[2fr_3fr] gap-2 sm:grid-cols-2 rounded-2xl bg-card p-3 shadow-soft lg:grid-cols-[minmax(9rem,12rem)_minmax(12rem,18rem)_minmax(0,1fr)]">
       <FilterSelect
         compact label={map.filter} name="state" empty={map.allProblems}
         value={query.state === "all" ? "" : query.state}
@@ -23,7 +23,7 @@ export async function MapFilters({ query }: { query: MapQuery }) {
           value: id, label: policyText(name, language),
         }))}
       />
-      <div className="min-w-0 sm:col-span-2 lg:col-span-1 lg:justify-self-end">
+      <div className="col-span-2 min-w-0 lg:col-span-1 lg:justify-self-end">
         <MapDateRange from={query.from} to={query.to} />
       </div>
     </div>

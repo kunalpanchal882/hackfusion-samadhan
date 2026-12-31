@@ -1,4 +1,4 @@
-import { matchPairSchema } from '@hackfusion/shared';
+import { matchPairSchema, resolveCaseSchema } from '@hackfusion/shared';
 import {
   Body,
   Controller,
@@ -14,6 +14,7 @@ import {
   CurrentActor,
   Roles,
 } from '../../auth/decorators/actor.js';
+import { GroupFinishService } from '../services/group-finish.service.js';
 import { IncidentsService } from '../services/incidents.service.js';
 
 type Pair = z.output<typeof matchPairSchema>;
@@ -21,11 +22,19 @@ type Pair = z.output<typeof matchPairSchema>;
 @Roles('OFFICER', 'SUPERVISOR', 'SENIOR_OFFICER')
 @Controller()
 export class IncidentsController {
-  constructor(private readonly incidents: IncidentsService) {}
+  constructor(
+    private readonly incidents: IncidentsService,
+    private readonly groupFinish: GroupFinishService,
+  ) {}
 
   @Get('duplicate-matches')
   listMatches(@CurrentActor() actor: Actor) {
     return this.incidents.listMatches(actor);
+  }
+
+  @Get('duplicate-matches/count')
+  async countMatches(@CurrentActor() actor: Actor) {
+    return { count: await this.incidents.countMatches(actor) };
   }
 
   @HttpCode(200)
@@ -54,6 +63,17 @@ export class IncidentsController {
   @Get('incidents/:id')
   get(@CurrentActor() actor: Actor, @Param('id') id: string) {
     return this.incidents.get(actor, id);
+  }
+
+  @HttpCode(200)
+  @Post('incidents/:id/finish')
+  finish(
+    @CurrentActor() actor: Actor,
+    @Param('id') id: string,
+    @Body({ schema: resolveCaseSchema })
+    { description }: z.output<typeof resolveCaseSchema>,
+  ) {
+    return this.groupFinish.finish(actor, id, description);
   }
 
   @HttpCode(204)
