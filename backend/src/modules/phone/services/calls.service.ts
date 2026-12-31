@@ -59,7 +59,7 @@ export class CallsService {
           webhookUrl: new URL('/api/v1/webhooks/vapi', this.env.API_URL).href,
           callToken: this.crypto.keyedHash('call', id),
           greeting: GREETING,
-          ownVoice: this.speech.available,
+          voice: this.voiceSource(),
           backupVoice: this.env.PHONE_VOICE,
         }),
       };
@@ -69,6 +69,12 @@ export class CallsService {
       if (event.status === 'ended') this.lines.delete(id);
     }
     return null;
+  }
+
+  /** Sarvam needs a key. Without one the Azure voice speaks. */
+  private voiceSource() {
+    const source = this.env.PHONE_VOICE_SOURCE;
+    return source === 'sarvam' && !this.speech.available ? 'azure' : source;
   }
 
   /** Answers what the caller said or typed. `speak` receives the text while it is written. */

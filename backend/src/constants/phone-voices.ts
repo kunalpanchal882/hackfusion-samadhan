@@ -3,7 +3,7 @@ import type { Language } from '@hackfusion/shared';
 export const SPEECH_MODEL = 'bulbul:v4-flash';
 
 /**
- * One person in every language, each time in a voice made for that language. The Hindi one also
+ * Sarvam: one person in every language, each time in a voice made for that language. The Hindi one also
  * reads English words, because callers and complaints mix both.
  */
 export const PHONE_VOICES: Record<Language, { code: string; speaker: string }> =
@@ -12,6 +12,16 @@ export const PHONE_VOICES: Record<Language, { code: string; speaker: string }> =
     HI: { code: 'hi-IN', speaker: 'ishita_enhi_customer' },
     EN: { code: 'en-IN', speaker: 'ishita_en_customer' },
   };
+
+/**
+ * Sayali, made for Marathi customer support. One voice reads the whole call, because Vapi sets it
+ * when the call starts. Other voices: https://cartesia.ai/voices/library?language=mr
+ */
+export const CARTESIA_VOICE = {
+  voiceId: 'fc0401bc-6eb0-4468-946c-fea5594522b4',
+  model: 'sonic-3.6',
+  language: 'mr',
+};
 
 /** The first sound must come quickly, or the backup voice takes over. */
 export const SPEECH_START_TIMEOUT_MS = 5_000;

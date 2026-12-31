@@ -136,8 +136,9 @@ Follow the steps for `VAPI_WEBHOOK_SECRET` in `backend/.env.example`. Calls cost
 
 - [ ] A complaint in English, Hindi and Marathi, from the greeting to the reference number
 - [ ] Marathi and mixed speech are understood on a noisy line, and the voice sounds natural
-- [ ] The greeting changes voice with each language, and each language sounds native to someone who speaks it
-- [ ] With a wrong `SARVAM_API_KEY` the call goes on in the Azure voice
+- [ ] The Cartesia voice has no static, and is easy to follow in Marathi, Hindi and English
+- [ ] With `PHONE_VOICE_SOURCE=sarvam` the greeting changes voice with each language, and each language sounds native to someone who speaks it
+- [ ] With `sarvam` and a wrong `SARVAM_API_KEY` the call goes on in the Azure voice
 - [ ] The wait before an answer is acceptable
 - [ ] The code typed on the keypad arrives, also in two parts
 - [ ] The caller interrupts the summary, then has to hear it again before sending

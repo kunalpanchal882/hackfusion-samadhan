@@ -47,6 +47,8 @@ export default async function setup() {
     EMAIL_DRIVER: 'mock',
     DEMO_CLOCK: 'true',
     VAPI_WEBHOOK_SECRET: 'test-vapi-secret-with-32-characters',
+    // The only voice whose sound passes our server.
+    PHONE_VOICE_SOURCE: 'sarvam',
     UPLOAD_DIR: join(tmpdir(), 'samadhan-test-uploads'),
   });
   execFileSync('bunx prisma migrate deploy', { shell: true, stdio: 'pipe' });

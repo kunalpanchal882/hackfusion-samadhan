@@ -3,6 +3,7 @@ import {
   KEYPAD_PAUSE_SECONDS,
   MAX_CALL_SECONDS,
 } from '../../constants/phone.js';
+import { type PhoneVoiceSource, vapiVoice } from './vapi-voice.js';
 
 /**
  * Settings for one call. Vapi only listens and speaks: every answer comes from our own server, so
@@ -13,13 +14,11 @@ export const vapiAssistant = (options: {
   webhookUrl: string;
   callToken: string;
   greeting: string;
-  /** Our own server makes the speech. Otherwise the Azure voice does. */
-  ownVoice: boolean;
+  voice: PhoneVoiceSource;
   /** An Azure voice. */
   backupVoice: string;
 }) => {
   const headers = { [CALL_TOKEN_HEADER]: options.callToken };
-  const azure = { provider: 'azure', voiceId: options.backupVoice };
   return {
     name: 'Samadhan helpline',
     firstMessage: options.greeting,
@@ -31,21 +30,11 @@ export const vapiAssistant = (options: {
       headers,
       timeoutSeconds: 60,
     },
-    voice: options.ownVoice
-      ? {
-          provider: 'custom-voice',
-          server: {
-            url: `${options.webhookUrl}/voice`,
-            headers,
-            timeoutSeconds: 20,
-          },
-          // Complaints are read aloud, so Vapi must not keep the sound.
-          cachingEnabled: false,
-          // Vapi would write numbers out in English words.
-          chunkPlan: { formatPlan: { enabled: false } },
-          fallbackPlan: { voices: [azure] },
-        }
-      : azure,
+    voice: vapiVoice({
+      source: options.voice,
+      backupVoice: options.backupVoice,
+      server: { url: `${options.webhookUrl}/voice`, headers },
+    }),
     transcriber: {
       provider: 'openai',
       model: 'gpt-4o-transcribe',

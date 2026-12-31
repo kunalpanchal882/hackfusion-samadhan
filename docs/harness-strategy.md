@@ -158,7 +158,7 @@ Uploading an "after" photo queues a check. Code looks at the facts first: copies
 | Embeddings | `gemini-embedding-2` | Fixed, because past and new cases must use the same one |
 | Browser voice | `gpt-live-1.2` | `LIVE_MODEL` |
 | Voice notes | `gpt-4o-transcribe` | Code |
-| Phone voice | Sarvam `bulbul:v4-flash`, with Azure behind it | `constants/phone-voices.ts`, `PHONE_VOICE` |
+| Phone voice | Cartesia `sonic-3.6`, with Azure behind it. Sarvam `bulbul:v4-flash` on request | `PHONE_VOICE_SOURCE`, `constants/phone-voices.ts`, `PHONE_VOICE` |
 
 Only `model-registry.ts` knows the provider for conversation, triage and embeddings. OpenAI, Anthropic and Google are supported.
 
