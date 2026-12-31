@@ -109,6 +109,7 @@ export class DeadlineChecksService {
         this.remind(tx, item, now),
       ),
       votesClosed: await this.reveals.closeEnded(),
+      votersReminded: await this.reveals.remindVoters(),
       plansClosed: await this.plans.closeEnded(),
     };
   }

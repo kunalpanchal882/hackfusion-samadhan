@@ -11,23 +11,33 @@ export function votableCases(actor: Actor): Prisma.GrievanceWhereInput {
   };
 }
 
+type Tx = Prisma.TransactionClient;
+
 /** Active supervisors of every department that does not work on the case. */
-export async function findVoters(
-  tx: Prisma.TransactionClient,
-  grievanceId: string,
-): Promise<string[]> {
+export const findVoters = async (tx: Tx, grievanceId: string) =>
+  supervisors(tx, { notIn: await departmentsOn(tx, grievanceId) });
+
+/** Active supervisors of the departments that work on the case. */
+export const findCaseSupervisors = async (tx: Tx, grievanceId: string) =>
+  supervisors(tx, { in: await departmentsOn(tx, grievanceId) });
+
+async function departmentsOn(tx: Tx, grievanceId: string): Promise<string[]> {
   const { departmentId, tasks } = await tx.grievance.findUniqueOrThrow({
     where: { id: grievanceId },
     select: { departmentId: true, tasks: { select: { departmentId: true } } },
   });
   const involved = [departmentId, ...tasks.map((task) => task.departmentId)];
-  const voters = await tx.user.findMany({
-    where: {
-      role: 'SUPERVISOR',
-      disabledAt: null,
-      departmentId: { notIn: involved.filter((id) => id !== null) },
-    },
+  return involved.filter((id) => id !== null);
+}
+
+async function supervisors(
+  tx: Tx,
+  departmentId: Prisma.StringNullableFilter,
+): Promise<string[]> {
+  const found = await tx.user.findMany({
+    where: { role: 'SUPERVISOR', disabledAt: null, departmentId },
     select: { id: true },
+    orderBy: [{ departmentId: 'asc' }, { id: 'asc' }],
   });
-  return voters.map(({ id }) => id);
+  return found.map(({ id }) => id);
 }

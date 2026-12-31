@@ -1,10 +1,16 @@
 import type {
+  InboxItem,
   CaseDetail,
   CaseRevealState,
   RevealToVote,
 } from '@hackfusion/shared';
 import request from 'supertest';
-import { REVEAL_VOTE_MS } from '../src/constants/reveals.js';
+import {
+  REVEAL_REMINDER_MS,
+  REVEAL_VOTE_MS,
+} from '../src/constants/reveals.js';
+import { ENV } from '../src/config/config.module.js';
+import type { Env } from '../src/config/env.js';
 import { DeadlineChecksService } from '../src/modules/cases/services/deadline-checks.service.js';
 import { ClockService } from '../src/modules/clock/services/clock.service.js';
 import { PolicyImportService } from '../src/modules/policy/services/policy-import.service.js';
@@ -171,6 +177,150 @@ describe('Votes on a hidden name (e2e)', () => {
     await vote(voters[1], voteId, true).expect(409);
     await ctx.app.get(DeadlineChecksService).run();
     expect((await state(id)).latest!.status).toBe('REJECTED');
+  });
+
+  describe('tells', () => {
+    /** Who got each update about this vote. */
+    const told = async (voteId: string, topic: string) => {
+      const found = await ctx.prisma.notification.findMany({
+        where: { topic: `reveal.${topic}`, deduplicationKey: voteId },
+        orderBy: { recipientId: 'asc' },
+      });
+      return found.map(({ recipientId }) => recipientId);
+    };
+    const ids = (...people: Person[]) =>
+      people.map(({ user }) => user.id).toSorted((a, b) => (a < b ? -1 : 1));
+    const updatesOf = async (who: Person) =>
+      (
+        (await get(who, '/notifications').expect(200)).body as {
+          items: InboxItem[];
+        }
+      ).items;
+
+    it('every voter, and the supervisor on the case when a senior officer asks', async () => {
+      const { id } = await report();
+      const { body } = await post(senior, `/grievances/${id}/name-reveal`, {
+        reason: 'Needed to protect this person',
+      }).expect(201);
+      const voteId = (body as CaseRevealState).latest!.id;
+      expect(await told(voteId, 'vote-needed')).toEqual(ids(...voters));
+      expect(await told(voteId, 'vote-started')).toEqual(ids(boss));
+
+      for (const voter of voters.slice(0, 3)) {
+        await vote(voter, voteId, true).expect(204);
+      }
+      expect(await told(voteId, 'approved')).toEqual(ids(boss, senior));
+      expect(await told(voteId, 'voter-approved')).toEqual(
+        ids(...voters.slice(0, 3)),
+      );
+    });
+
+    it('nobody that they asked for the vote themselves', async () => {
+      const { voteId } = await ask();
+      expect(await told(voteId, 'vote-started')).toEqual([]);
+    });
+
+    it('those who have not voted once more on the last day, and only once', async () => {
+      const { id, voteId } = await ask();
+      const checks = ctx.app.get(DeadlineChecksService);
+      await vote(voters[0], voteId, true).expect(204);
+      await checks.run();
+      expect(await told(voteId, 'vote-reminder')).toEqual([]);
+
+      const lastDay = REVEAL_VOTE_MS - REVEAL_REMINDER_MS + 60_000;
+      await ctx.app.get(ClockService).set(new Date(Date.now() + lastDay));
+      await checks.run();
+      expect(await told(voteId, 'vote-reminder')).toEqual(
+        ids(...voters.slice(1)),
+      );
+      expect((await checks.run()).votersReminded).toBe(0);
+
+      const { reference } = await ctx.prisma.grievance.findUniqueOrThrow({
+        where: { id },
+      });
+      const [reminder] = await updatesOf(voters[1]);
+      expect(reminder).toMatchObject({
+        topic: 'reveal.vote-reminder',
+        grievanceId: null,
+        case: null,
+      });
+      expect(reminder.body).toContain(reference);
+      expect(JSON.stringify(reminder)).not.toContain(NAME);
+    });
+
+    it('only the people who voted how it ended, without opening the case', async () => {
+      const { voteId } = await ask();
+      await vote(voters[0], voteId, false).expect(204);
+      await vote(voters[1], voteId, false).expect(204);
+      expect(await told(voteId, 'voter-rejected')).toEqual(
+        ids(voters[0], voters[1]),
+      );
+      expect((await updatesOf(voters[0]))[0]).toMatchObject({
+        topic: 'reveal.voter-rejected',
+        grievanceId: null,
+      });
+    });
+  });
+
+  describe('demo panel', () => {
+    const fill = (who: Person, id: string, approvePercent: number) =>
+      post(who, `/demo/name-reveals/${id}/votes`, { approvePercent });
+
+    it('fills in votes in order, without supervisors on the case', async () => {
+      const { id, voteId } = await ask();
+      const { body: open } = await get(boss, '/demo/name-reveals').expect(200);
+      expect(open).toContainEqual(
+        expect.objectContaining({ id: voteId, waiting: 4 }),
+      );
+      const { body } = await fill(boss, voteId, 75).expect(200);
+      expect(body).toMatchObject({
+        status: 'APPROVED',
+        approvals: 3,
+        rejections: 1,
+      });
+      const votes = await ctx.prisma.revealVote.findMany({
+        where: { requestId: voteId },
+      });
+      const byVoter = new Map(votes.map((v) => [v.voterId, v.approve]));
+      expect(voters.map(({ user }) => byVoter.get(user.id))).toEqual([
+        true,
+        true,
+        true,
+        false,
+      ]);
+      expect(byVoter.has(boss.user.id)).toBe(false);
+      await show(senior, id).expect(200);
+      await fill(boss, voteId, 75).expect(409);
+    });
+
+    it('keeps votes already cast, and a tie keeps the name hidden', async () => {
+      const { voteId } = await ask();
+      await vote(voters[0], voteId, false).expect(204);
+      const { body } = await fill(senior, voteId, 67).expect(200);
+      expect(body).toMatchObject({
+        status: 'REJECTED',
+        approvals: 2,
+        rejections: 2,
+      });
+    });
+
+    it('is refused for others, for a wrong percent and outside a demo', async () => {
+      const { voteId } = await ask();
+      await fill(citizen, voteId, 50).expect(403);
+      await fill(officer, voteId, 50).expect(403);
+      await fill(senior, voteId, 101).expect(400);
+      const env = ctx.app.get<Env>(ENV);
+      env.DEMO_CLOCK = false;
+      try {
+        await get(senior, '/demo/name-reveals').expect(403);
+        await fill(senior, voteId, 50).expect(403);
+      } finally {
+        env.DEMO_CLOCK = true;
+      }
+      expect(
+        await ctx.prisma.revealVote.count({ where: { requestId: voteId } }),
+      ).toBe(0);
+    });
   });
 
   it('refuses a second vote on one case, an officer and a case without a hidden name', async () => {

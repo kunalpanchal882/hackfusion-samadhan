@@ -1,5 +1,6 @@
 import { CITIZEN_MESSAGES } from './citizen-messages.js';
 import { PLAN_MESSAGES } from './plan-messages.js';
+import { REVEAL_MESSAGES } from './reveal-messages.js';
 import { STAFF_MESSAGES } from './staff-messages.js';
 import type { LocalizedText } from './text.js';
 
@@ -8,6 +9,7 @@ export const MESSAGES = {
   ...CITIZEN_MESSAGES,
   ...STAFF_MESSAGES,
   ...PLAN_MESSAGES,
+  ...REVEAL_MESSAGES,
 };
 export type Topic = keyof typeof MESSAGES;
 

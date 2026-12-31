@@ -21,7 +21,7 @@ const envSchema = z
         'Use prefixes such as +91,+1',
       ),
 
-    /** Lets an admin shift case deadlines for a demo. */
+    /** For a demo: an admin can shift case deadlines, and staff can fill in votes on a hidden name. */
     DEMO_CLOCK: z.stringbool().default(false),
 
     /** Where uploaded evidence is kept. Private in both cases. */

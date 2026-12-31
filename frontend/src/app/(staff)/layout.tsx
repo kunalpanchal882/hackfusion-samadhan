@@ -8,6 +8,7 @@ import { getUser } from "@/features/auth/queries";
 import { countMatches } from "@/features/patterns/queries";
 import { LiveUpdates } from "@/features/notifications/components/live-updates";
 import { UpdatesBell } from "@/features/notifications/components/updates-bell";
+import { DemoVotes } from "@/features/reveals/components/demo-votes";
 import { LanguageSwitch } from "@/features/settings/components/language-switch";
 import { ThemeSwitch } from "@/features/settings/components/theme-switch";
 import { getText } from "@/lib/i18n/server";
@@ -61,6 +62,7 @@ async function Account() {
   return (
     <>
       <LiveUpdates />
+      {user.role !== "CITIZEN" && user.role !== "OFFICER" && <DemoVotes />}
       <div className="flex max-lg:hidden">
         <LanguageSwitch signedIn />
         <ThemeSwitch />

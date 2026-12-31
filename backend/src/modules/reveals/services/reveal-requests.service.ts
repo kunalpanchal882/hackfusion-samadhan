@@ -15,7 +15,7 @@ import { notify, recordAudit } from '../../case-core/case-events.js';
 import { lockCase } from '../../case-core/case-lock.js';
 import { ClockService } from '../../clock/services/clock.service.js';
 import { toCaseReveal, withVotes } from '../mappers/reveal.mapper.js';
-import { findVoters } from './reveal-voters.js';
+import { findCaseSupervisors, findVoters } from './reveal-voters.js';
 
 /** For people who work on a case with a hidden name: ask for the vote, and read its result. */
 @Injectable()
@@ -91,6 +91,12 @@ export class RevealRequestsService {
       });
       // Without the case, because voters may not open it.
       await notify(tx, voters, { topic: 'reveal.vote-needed', key: id });
+      const onCase = await findCaseSupervisors(tx, grievanceId);
+      await notify(
+        tx,
+        onCase.filter((userId) => userId !== actor.userId),
+        { topic: 'reveal.vote-started', key: id, grievanceId },
+      );
       await recordAudit(tx, {
         actor,
         action: 'NAME_REVEAL_REQUESTED',

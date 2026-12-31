@@ -31,12 +31,14 @@ export function valuesOf(
   const { grievance } = item;
   const deadline = grievance?.escalationDueAt ?? grievance?.dueAt;
   // An update about one of several departments names that one, not the lead.
-  const { taluka, department } = item.variables as {
+  const { ref, taluka, department } = item.variables as {
+    /** For people who may know the number but not open the case. */
+    ref?: string;
     taluka?: string;
     department?: string;
   };
   return {
-    ref: grievance?.reference,
+    ref: grievance?.reference ?? ref,
     department: department ?? grievance?.department?.name,
     dueDate: deadline && shortDate(deadline, language),
     taluka,

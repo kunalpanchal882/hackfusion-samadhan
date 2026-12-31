@@ -27,6 +27,18 @@ export const revealEn = {
   votesText: "Should the senior officer see the name of the person who complained?",
   yes: "Show the name",
   no: "Keep it hidden",
+  demo: {
+    title: "Demo votes",
+    text: "For demos only. Fills in the votes of supervisors who do not work on the case.",
+    vote: "Open vote",
+    share: "Share of yes votes",
+    yes: "Yes {percent}%",
+    no: "No {percent}%",
+    preview: "{voters} supervisors left to vote: {yes} yes, {no} no",
+    submit: "Cast votes",
+    none: "No vote is open. Request a privacy vote on a case first.",
+    open: "The vote is still open",
+  },
 };
 
 export type RevealText = typeof revealEn;

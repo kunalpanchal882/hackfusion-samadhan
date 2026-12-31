@@ -40,3 +40,11 @@ export interface RevealedName {
   /** Null when the citizen never gave a name. */
   name: string | null;
 }
+
+/** Demo only: how many of the supervisors who have not voted say yes. The rest say no. */
+export const demoVotesSchema = z.object({ approvePercent: z.int().min(0).max(100) });
+
+export interface DemoReveal extends RevealToVote {
+  /** Supervisors who may vote and have not. */
+  waiting: number;
+}
