@@ -2,6 +2,7 @@ import type { CaseSummary } from "@hackfusion/shared";
 import { CasePhoto } from "@/components/case-photo";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
+import { DepartmentNames } from "@/components/department-names";
 
 export async function CitizenCaseSummary({ item, showPhoto }: { item: CaseSummary; showPhoto?: boolean }) {
   const { text, language } = await getText();
@@ -17,6 +18,7 @@ export async function CitizenCaseSummary({ item, showPhoto }: { item: CaseSummar
       <span className="grid min-w-0 gap-0.5 wrap-anywhere">
         <span className="font-semibold leading-snug text-link">{title}</span>
         {place && <span className="text-xs text-muted-foreground">{place}</span>}
+        <DepartmentNames item={item} className="text-xs text-muted-foreground" />
         {item.reference && <span className="text-xs text-muted-foreground tabular-nums">{item.reference}</span>}
       </span>
     </span>

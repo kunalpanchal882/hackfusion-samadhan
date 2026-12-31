@@ -6,6 +6,7 @@ import { keepReport, takeReport } from "../src/features/report/pending-report";
 import { raisedTo } from "../src/features/cases/raised";
 import { safePath } from "../src/features/auth/safe-path";
 import { reportAddress, reviewAddress } from "../src/features/report/report-address";
+import { involvedDepartments } from "../src/lib/involved";
 import { byProblem } from "../src/lib/linked";
 import { savedTheme } from "../src/lib/theme";
 
@@ -87,4 +88,12 @@ test("reports of one problem share a row under the most urgent one, and none is 
   expect(rows.map(({ first }) => first.id)).toEqual([1, 2, 3, 5]);
   expect(rows[0].others.map(({ id }) => id)).toEqual([4, 6]);
   expect(rows.flatMap(({ first, others }) => [first, ...others])).toHaveLength(items.length);
+});
+
+test("a case names every department once, the lead first even without a task", () => {
+  const [water, road, light] = ["D022", "D021", "D005"].map((id) => ({ id, name: id }));
+  const names = (item) => involvedDepartments(item).map(({ name }) => name);
+  expect(names({ department: water, departments: [road, water, light] })).toEqual(["D022", "D021", "D005"]);
+  expect(names({ department: water, departments: [road, light] })).toEqual(["D022", "D021", "D005"]);
+  expect(names({ department: null, departments: [] })).toEqual([]);
 });

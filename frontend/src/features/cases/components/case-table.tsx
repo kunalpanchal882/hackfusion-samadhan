@@ -6,12 +6,12 @@ import { StatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { policyText } from "@/lib/i18n/policy-text";
 import { byProblem } from "@/lib/linked";
+import { involvedDepartments } from "@/lib/involved";
 import { getText } from "@/lib/i18n/server";
 import { DueDate } from "./due-date";
 import { LinkedCases } from "./linked-cases";
 import { ReviewSummary } from "./review-summary";
 import { MoreCases } from "./more-cases";
-import { OtherDepartments } from "./other-departments";
 
 export async function CaseTable({ page, query }: { page: Page<CaseSummary>; query: Record<string, string> }) {
   const { text, language } = await getText();
@@ -44,8 +44,11 @@ export async function CaseTable({ page, query }: { page: Page<CaseSummary>; quer
                   <LinkedCases cases={others} />
                 </TableCell>
                 <TableCell>
-                  {item.department ? policyText(item.department.name, language) : "—"}
-                  <OtherDepartments item={item} />
+                  {item.department ? (
+                    <ul className="grid gap-1">
+                      {involvedDepartments(item).map(({ id, name }) => <li key={id}>{policyText(name, language)}</li>)}
+                    </ul>
+                  ) : "—"}
                   <ReviewSummary item={item} />
                 </TableCell>
                 <TableCell><StatusBadge status={item.status} forStaff /></TableCell>

@@ -2,19 +2,17 @@ import type { CaseDetail } from "@hackfusion/shared";
 import type { ReactNode } from "react";
 import { ChannelIcon } from "@/components/channel-icon";
 import { CaseSource } from "@/components/case-source";
-import { policyText } from "@/lib/i18n/policy-text";
+import { DepartmentNames } from "@/components/department-names";
 import { getText } from "@/lib/i18n/server";
 import { formatPhone } from "@/lib/phone";
 
 /** Who has the case, who sent it and how, with a number to call. */
 export async function CasePeople({ item }: { item: CaseDetail }) {
-  const { text, language } = await getText();
+  const { text } = await getText();
   const { case: words, assessment } = text.staff;
   const { citizen, officer, escalationOwner } = item.staff ?? {};
-  const department = item.department && policyText(item.department.name, language);
   const people: [string, ReactNode][] = [
-    // Several departments have their own list.
-    [text.cases.department, item.departments.length < 2 && department],
+    [text.cases.department, item.department && <DepartmentNames key="departments" item={item} />],
     [words.officer, officer?.name ?? words.noOfficer],
     [words.escalatedTo, escalationOwner?.name],
     [words.source, <CaseSource key="source" source={item.source} />],

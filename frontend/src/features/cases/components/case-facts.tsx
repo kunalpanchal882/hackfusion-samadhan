@@ -4,9 +4,10 @@ import { AttachmentList } from "@/components/attachment-list";
 import { CaseSource } from "@/components/case-source";
 import { UploadPhoto } from "@/components/upload-photo";
 import { COMPLAINT_FILE_TYPES } from "@/lib/api/limits";
-import { formatDate, LANGUAGES } from "@/lib/i18n/language";
+import { formatDate, joinNames, LANGUAGES } from "@/lib/i18n/language";
 import { policyText } from "@/lib/i18n/policy-text";
 import { getText } from "@/lib/i18n/server";
+import { involvedDepartments } from "@/lib/involved";
 
 /** What the citizen sent. */
 export async function CaseFacts({
@@ -23,8 +24,9 @@ export async function CaseFacts({
   const { text, language } = await getText();
   const { locale } = LANGUAGES[language];
   const answered = questions.filter(({ fieldId }) => fieldId in item.answers);
+  const departments = involvedDepartments(item).map(({ name }) => policyText(name, language));
   const facts = [
-    [text.cases.department, item.department && policyText(item.department.name, language)],
+    [text.cases.department, joinNames(departments, language)],
     [text.draft.people, item.affectedPopulation?.toLocaleString(locale)],
     ...answered.map(({ fieldId, prompt }) => {
       const answer = item.answers[fieldId];
