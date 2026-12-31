@@ -20,12 +20,13 @@ const request = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('SarvamSpeechProvider', () => {
-  it('asks for a Marathi voice and raw audio', async () => {
-    const fetched = vi.fn().mockResolvedValue(new Response('sound'));
+  it('asks for a Marathi voice and raw audio in whole values', async () => {
+    const fetched = vi.fn().mockResolvedValue(new Response('sounds!'));
     vi.stubGlobal('fetch', fetched);
     const audio = await provider.speak(request);
 
-    expect(await text(audio)).toBe('sound');
+    // Two bytes make one value, so the seventh byte is left out.
+    expect(await text(audio)).toBe('sounds');
     const [, init] = fetched.mock.calls[0] as [string, { body: string }];
     expect(JSON.parse(init.body)).toMatchObject({
       text: request.text,

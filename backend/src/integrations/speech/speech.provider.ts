@@ -13,6 +13,6 @@ export interface SpeechRequest {
 export abstract class SpeechProvider {
   /** False without a key. Vapi then speaks with the backup voice. */
   abstract readonly available: boolean;
-  /** Raw 16-bit mono audio, as it is made. Rejects before the first byte when nothing can be said. */
+  /** Raw 16-bit mono audio in whole values, as it is made. Rejects before the first byte when nothing can be said. */
   abstract speak(request: SpeechRequest): Promise<AsyncIterable<Uint8Array>>;
 }

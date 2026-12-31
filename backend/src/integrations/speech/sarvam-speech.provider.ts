@@ -7,6 +7,7 @@ import {
   SPEECH_START_TIMEOUT_MS,
 } from '../../constants/phone-voices.js';
 import { type SpeechRequest, SpeechProvider } from './speech.provider.js';
+import { wholeSamples } from './whole-samples.js';
 
 /** Sarvam's voices are made for Indian languages. */
 @Injectable()
@@ -47,7 +48,7 @@ export class SarvamSpeechProvider extends SpeechProvider {
         // The error text can repeat what was to be said.
         throw new Error(`Sarvam refused the text (HTTP ${response.status})`);
       }
-      return response.body;
+      return wholeSamples(response.body);
     } finally {
       clearTimeout(timer);
     }
