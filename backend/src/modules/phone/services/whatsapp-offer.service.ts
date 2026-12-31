@@ -21,8 +21,12 @@ export class WhatsAppOfferService {
       caller.say('whatsappFailed');
       return;
     }
-    caller.step = { name: 'whatsapp', wants: 'continue' };
-    caller.say('offerContinue');
+    this.ask(caller, 'continue');
+  }
+
+  ask(caller: Caller, wants: 'updates' | 'continue') {
+    caller.step = { name: 'whatsapp', wants };
+    caller.say(wants === 'updates' ? 'offerUpdates' : 'offerContinue');
   }
 
   async offerUpdates(caller: Caller, { userId }: Actor): Promise<void> {
@@ -30,8 +34,7 @@ export class WhatsAppOfferService {
       (choice) => choice.channel === 'WHATSAPP',
     );
     if (!channel?.available || channel.enabled) return;
-    caller.step = { name: 'whatsapp', wants: 'updates' };
-    caller.say('offerUpdates');
+    this.ask(caller, 'updates');
   }
 
   async accept(caller: Caller, wants: 'updates' | 'continue'): Promise<void> {

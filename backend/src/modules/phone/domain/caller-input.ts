@@ -7,9 +7,13 @@ export interface Turn {
   /** Position of our last answer. The same position twice means the caller did not hear it. */
   since: number;
   input: CallerInput;
+  /** Everything a live voice said so far. Missing when our own text is spoken as it is. */
+  voice?: string;
 }
 
-const KEYS = /User's Keypad Entry:\s*([\d*]+)/g;
+/** How Vapi writes typed keys into the conversation. */
+export const KEYPAD_ENTRY = "User's Keypad Entry:";
+const KEYS = new RegExp(`${KEYPAD_ENTRY}\\s*([\\d*]+)`, 'g');
 
 /**
  * What the caller said or typed since we last spoke. We keep our own history, so the rest of the
@@ -27,13 +31,13 @@ export function readTurn(
     .trim();
   if (!said) return null;
   const number = messages.filter((m) => m.role === 'user').length;
-  // Keys win over speech, and are never mixed with it: they may be a code.
+  return { number, since: lastAnswer, input: inputOf(said) };
+}
+
+/** Keys win over speech, and are never mixed with it: they may be a code. */
+export function inputOf(said: string): CallerInput {
   const keys = [...said.matchAll(KEYS)].map((match) => match[1]).join('');
-  return {
-    number,
-    since: lastAnswer,
-    input: keys ? { kind: 'keys', keys } : { kind: 'speech', text: said },
-  };
+  return keys ? { kind: 'keys', keys } : { kind: 'speech', text: said };
 }
 
 const YES =

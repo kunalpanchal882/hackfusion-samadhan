@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { CryptoService } from '../../../common/crypto.service.js';
 import { WhatsAppSender } from '../../../integrations/whatsapp/whatsapp.sender.js';
@@ -13,13 +14,16 @@ import { ConversationsService } from '../../cases/services/conversations.service
 import { DraftsService } from '../../cases/services/drafts.service.js';
 import { SubmissionService } from '../../cases/services/submission.service.js';
 import type { CallerInput } from '../domain/caller-input.js';
+import { wasReadOut } from '../domain/live-transcript.js';
 import { speakSummary, spell } from '../domain/speech.js';
-import type { Caller, Confirmed, DraftVersion } from './caller.js';
+import type { Caller, Confirmed, DraftVersion, Step } from './caller.js';
 import { WhatsAppOfferService } from './whatsapp-offer.service.js';
 
 /** Reads a draft aloud and acts on the key or word that answers it. */
 @Injectable()
 export class SpokenReviewService {
+  private readonly logger = new Logger(SpokenReviewService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
@@ -35,7 +39,8 @@ export class SpokenReviewService {
     const draft = await this.queries.get(caller.call.viewer, draftId);
     if (draft.status !== 'DRAFT' || !draft.readyToSubmit) return;
     const { draftVersion } = draft;
-    caller.step = { name: 'review', draftId, draftVersion };
+    const heardFrom = caller.voice?.length ?? 0;
+    caller.step = { name: 'review', draftId, draftVersion, heardFrom };
     if (draft.veryUrgent) {
       return caller.say('urgentReview', { summary: speakSummary(draft) });
     }
@@ -45,6 +50,27 @@ export class SpokenReviewService {
     if (this.canMove(caller) && !draft.identityProtected) {
       caller.say('reviewWhatsApp');
     }
+  }
+
+  /**
+   * A live voice hears every "yes" while it talks and can leave words out. So only a key sends the
+   * complaint, and only after it was really read aloud. Says what is missing when it is not.
+   */
+  async mayConfirmLive(
+    caller: Caller,
+    step: Extract<Step, { name: 'review' }>,
+    input: CallerInput,
+  ): Promise<boolean> {
+    if (input.kind !== 'keys') {
+      caller.say('reviewKeys');
+      return false;
+    }
+    const draft = await this.queries.get(caller.call.viewer, step.draftId);
+    const spoken = caller.voice!.slice(step.heardFrom);
+    if (wasReadOut(draft.description ?? '', spoken)) return true;
+    this.logger.warn('The live voice did not read the complaint out in full');
+    await this.read(caller, step.draftId);
+    return false;
   }
 
   edit(caller: Caller) {

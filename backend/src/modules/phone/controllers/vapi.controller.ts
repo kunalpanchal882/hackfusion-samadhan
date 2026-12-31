@@ -12,6 +12,7 @@ import type { z } from 'zod';
 import { CompletionStream } from '../../../integrations/vapi/completion-stream.js';
 import {
   vapiEventSchema,
+  vapiLiveSchema,
   vapiSpeechSchema,
   type VapiTurn,
   vapiTurnSchema,
@@ -50,6 +51,22 @@ export class VapiController {
     const stream = new CompletionStream(response, turn.call.id);
     await this.calls.turn(turn, (text) => stream.say(text));
     stream.end();
+  }
+
+  /** Tells a live voice what to say next. */
+  @HttpCode(200)
+  @Post('live')
+  async live(
+    @Body({ schema: vapiLiveSchema })
+    { message }: z.output<typeof vapiLiveSchema>,
+  ) {
+    const result = await this.calls.liveTurn(message);
+    return {
+      results: message.toolCallList.map(({ id }) => ({
+        toolCallId: id,
+        result: result || 'Nothing new to say. Go on listening.',
+      })),
+    };
   }
 
   /** Reads one piece of an answer aloud. An error makes Vapi use its backup voice. */

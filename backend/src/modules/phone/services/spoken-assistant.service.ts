@@ -53,7 +53,11 @@ export class SpokenAssistantService {
     }
     let next: { draftId: string } | 'verify-phone' | 'offer-whatsapp' | null =
       null;
-    const filler = setTimeout(() => caller.say('oneMoment'), FILLER_AFTER_MS);
+    // A live voice fills the wait by itself.
+    const filler =
+      caller.voice === null
+        ? setTimeout(() => caller.say('oneMoment'), FILLER_AFTER_MS)
+        : undefined;
     const emit = (event: AgentEvent) => {
       if (event.type === 'text') {
         clearTimeout(filler);

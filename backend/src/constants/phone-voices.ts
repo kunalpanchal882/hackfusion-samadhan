@@ -23,6 +23,16 @@ export const CARTESIA_VOICE = {
   language: 'mr',
 };
 
+/** A Hindi voice, the nearest to Marathi that GPT Live has. */
+export const LIVE_PHONE_VOICE = 'nira';
+
+/** It only passes our answer on, so it must be quick rather than clever. */
+export const LIVE_PHONE_REASONER = {
+  provider: 'openai',
+  model: 'gpt-6-luna',
+  reasoningEffort: 'none',
+};
+
 /** The first sound must come quickly, or the backup voice takes over. */
 export const SPEECH_START_TIMEOUT_MS = 5_000;
 /** English words in a row before a text without Devanagari counts as English. */

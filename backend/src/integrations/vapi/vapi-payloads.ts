@@ -37,6 +37,45 @@ export const vapiSpeechSchema = z.object({
 });
 export type VapiSpeech = z.output<typeof vapiSpeechSchema>['message'];
 
+/** One line of the call as Vapi recorded it. */
+export interface CallMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+const ROLES: Record<string, CallMessage['role'] | undefined> = {
+  user: 'user',
+  bot: 'assistant',
+  assistant: 'assistant',
+};
+
+/** The live voice asks what to say next. The messages come from Vapi, not from the model. */
+export const vapiLiveSchema = z.object({
+  message: z.object({
+    type: z.literal('tool-calls'),
+    call: callSchema,
+    customer: partySchema,
+    toolCallList: z
+      .array(z.object({ id: z.string() }))
+      .min(1)
+      .max(20),
+    artifact: z
+      .object({
+        messages: z
+          .array(z.object({ role: z.string(), message: z.string().nullish() }))
+          .nullish(),
+      })
+      .nullish()
+      .transform((artifact): CallMessage[] =>
+        (artifact?.messages ?? []).flatMap(({ role, message }) => {
+          const speaker = ROLES[role];
+          return speaker && message ? [{ role: speaker, text: message }] : [];
+        }),
+      ),
+  }),
+});
+export type VapiLiveRequest = z.output<typeof vapiLiveSchema>['message'];
+
 /** The OpenAI chat format, plus the call it belongs to. */
 export const vapiTurnSchema = z.object({
   call: callSchema,

@@ -3,6 +3,9 @@ import { CARTESIA_VOICE } from '../../constants/phone-voices.js';
 /** Cartesia and Azure are built into Vapi. For Sarvam, our own server makes the sound. */
 export type PhoneVoiceSource = 'cartesia' | 'sarvam' | 'azure';
 
+/** `live` replaces the whole chain of listening, answering and speaking. */
+export type PhoneVoice = PhoneVoiceSource | 'live';
+
 /** Who speaks in a call. Azure takes over when the chosen voice fails. */
 export const vapiVoice = (options: {
   source: PhoneVoiceSource;

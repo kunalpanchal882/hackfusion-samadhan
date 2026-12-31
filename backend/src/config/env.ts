@@ -44,9 +44,12 @@ const envSchema = z
 
     /** Lets Vapi reach us for phone calls. Without it there is no phone channel. */
     VAPI_WEBHOOK_SECRET: z.string().min(32).optional(),
-    /** Who speaks in phone calls. `sarvam` has a voice per language, but the sound passes our server. */
+    /**
+     * Who speaks in phone calls. `sarvam` has a voice per language, but the sound passes our server.
+     * `live` is LIVE_MODEL, which listens while it speaks but has no Marathi voice.
+     */
     PHONE_VOICE_SOURCE: z
-      .enum(['cartesia', 'sarvam', 'azure'])
+      .enum(['cartesia', 'sarvam', 'azure', 'live'])
       .default('cartesia'),
     /** For `sarvam`. Without it, and when it fails, PHONE_VOICE speaks. */
     SARVAM_API_KEY: z.string().optional(),

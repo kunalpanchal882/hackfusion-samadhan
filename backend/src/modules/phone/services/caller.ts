@@ -18,7 +18,8 @@ export interface Confirmed extends DraftVersion {
 /** What the next key or word means. Kept in memory: after a restart the caller simply goes on talking. */
 export type Step =
   | { name: 'talk' }
-  | ({ name: 'review' } & DraftVersion)
+  /** `heardFrom` is where the live voice was when it got the summary. */
+  | ({ name: 'review'; heardFrom: number } & DraftVersion)
   /** The caller ID is hidden, so they type their mobile number. */
   | {
       name: 'number';
@@ -47,6 +48,8 @@ export class Caller {
     /** Identifies this turn, for saving it once. */
     readonly turnId: string,
     private readonly speak: (text: string) => void,
+    /** What a live voice said so far, in its own words. Null when our text is spoken as it is. */
+    readonly voice: string | null = null,
   ) {}
 
   get language() {

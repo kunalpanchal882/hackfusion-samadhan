@@ -11,6 +11,7 @@ import { vapiAssistant } from '../../../integrations/vapi/vapi-assistant.js';
 import {
   callerNumber,
   type VapiEvent,
+  type VapiLiveRequest,
   type VapiTurn,
 } from '../../../integrations/vapi/vapi-payloads.js';
 import {
@@ -61,6 +62,7 @@ export class CallsService {
           greeting: GREETING,
           voice: this.voiceSource(),
           backupVoice: this.env.PHONE_VOICE,
+          liveModel: this.env.LIVE_MODEL,
         }),
       };
     }
@@ -81,18 +83,40 @@ export class CallsService {
   async turn(request: VapiTurn, speak: (text: string) => void): Promise<void> {
     const turn = readTurn(request.messages);
     if (!turn) return;
-    const { id } = request.call;
-    const line = this.lines.get(id) ?? new Line();
-    this.lines.set(id, line);
-    await line.take(turn, speak, (step, say) =>
+    await this.lineOf(request).take(turn, speak, (step, say) =>
       this.answer(request, turn, step, say),
     );
   }
 
+  /** What a live voice should say next. It asks us, but the caller's words come from Vapi. */
+  liveTurn(request: VapiLiveRequest): Promise<string> {
+    if (request.artifact.length === 0) {
+      this.logger.warn('Vapi sent a live request without the conversation');
+    }
+    const line = this.lineOf(request);
+    const turn = line.transcript.next(request.artifact);
+    if (!turn) return line.answer;
+    let answer = '';
+    line.answer = line
+      .take(
+        turn,
+        (text) => (answer += text),
+        (step, say) => this.answer(request, turn, step, say),
+      )
+      .then(() => answer.trim());
+    return line.answer;
+  }
+
+  private lineOf({ call }: Pick<VapiTurn, 'call'>): Line {
+    const line = this.lines.get(call.id) ?? new Line();
+    this.lines.set(call.id, line);
+    return line;
+  }
+
   /** Never throws, because the next turn of this call must still be handled. */
   private async answer(
-    request: VapiTurn,
-    { number, input }: Turn,
+    request: Pick<VapiTurn, 'call' | 'customer'>,
+    { number, input, voice }: Turn,
     step: Step,
     speak: (text: string) => void,
   ): Promise<Step> {
@@ -103,7 +127,8 @@ export class CallsService {
       // A typed code must not leave a trace, not even as a hash.
       const secret = step.name === 'code' || step.name === 'number';
       const said = secret ? '' : JSON.stringify(input);
-      caller = new Caller(call, step, `${number}:${digest(said)}`, speak);
+      const turnId = `${number}:${digest(said)}`;
+      caller = new Caller(call, step, turnId, speak, voice ?? null);
       if (!(await this.chooseLanguage(caller, input))) {
         await this.route(caller, input);
       }
@@ -156,13 +181,16 @@ export class CallsService {
     if (step.name === 'code') return this.verify(caller, input);
     if (step.name === 'number') return this.check.takeNumber(caller, input);
     if (step.name === 'review' && answer) {
-      if (answer === '1') return this.send(caller, step, input);
+      if (answer === '1') return this.confirm(caller, step, input);
       if (answer === '2') return this.review.edit(caller);
       if (answer === '3') return this.review.cancel(caller, step);
       if (answer === '4') return this.review.moveToWhatsApp(caller, step);
       return caller.say('reviewKeys');
     }
     if (step.name === 'whatsapp' && (answer === '1' || answer === '2')) {
+      if (caller.voice !== null && answer === '1' && input.kind === 'speech') {
+        return this.offers.ask(caller, step.wants);
+      }
       if (answer === '1') return this.offers.accept(caller, step.wants);
       caller.step = { name: 'talk' };
       return caller.say('declined');
@@ -174,6 +202,17 @@ export class CallsService {
     }
     if (input.keys.length > MAX_ANSWER_KEYS) return caller.say('keysUnclear');
     return this.assistant.reply(caller, input.keys, 'KEYPAD');
+  }
+
+  private async confirm(
+    caller: Caller,
+    step: Extract<Step, { name: 'review' }>,
+    input: CallerInput,
+  ): Promise<void> {
+    const allowed =
+      caller.voice === null ||
+      (await this.review.mayConfirmLive(caller, step, input));
+    if (allowed) await this.send(caller, step, input);
   }
 
   private async send(

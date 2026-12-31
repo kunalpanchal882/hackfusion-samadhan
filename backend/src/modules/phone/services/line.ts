@@ -1,4 +1,5 @@
 import type { Turn } from '../domain/caller-input.js';
+import { LiveTranscript } from '../domain/live-transcript.js';
 import type { Step } from './caller.js';
 
 type Speak = (text: string) => void;
@@ -16,6 +17,10 @@ interface Handled {
  */
 export class Line {
   readonly openedAt = Date.now();
+  /** Only used with a live voice. */
+  readonly transcript = new LiveTranscript();
+  /** Our newest answer to a live voice, for when it asks again without news. */
+  answer = Promise.resolve('');
   private step: Step = { name: 'talk' };
   private queue = Promise.resolve();
   private received = 0;
